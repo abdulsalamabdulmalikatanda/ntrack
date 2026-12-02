@@ -536,18 +536,18 @@ function DeviceManagementPage({role,records,setRecords,notify}:{role:Role;record
   const requestReplacement=(ownerId:string)=>{
     const existing=records.find(record=>record.ownerId===ownerId&&record.status==="Active");
     if(!existing){notify("There is no active registered device to replace. Contact an administrator for help.");return;}
-    setRecords(prev=>prev.map(record=>record.id===existing.id?{...record,status:"Replacement requested"}:record));
+    setRecords(prev=>prev.map(record=>record.id===existing.id?{...record,status:"Replacement requested" as const}:record));
     notify("Phone replacement request submitted in this demo. An administrator must verify your account before approval.");
   };
   const approve=(record:DeviceRecord)=>{
     setRecords(prev=>[
-      ...prev.map(item=>item.ownerId===record.ownerId&&item.status==="Replacement requested"?{...item,status:"Revoked"}:item),
-      {id:"DEV-NEW-"+record.ownerId,owner:record.owner,ownerId:record.ownerId,role:record.role,device:"New phone · awaiting secure sign-in",platform:"Pending",lastSeen:"Not registered yet",status:"Awaiting registration"}
+      ...prev.map(item=>item.ownerId===record.ownerId&&item.status==="Replacement requested"?{...item,status:"Revoked" as const}:item),
+      {id:"DEV-NEW-"+record.ownerId,owner:record.owner,ownerId:record.ownerId,role:record.role,device:"New phone · awaiting secure sign-in",platform:"Pending",lastSeen:"Not registered yet",status:"Awaiting registration" as const}
     ]);
     notify("Old device revoked. The user can register a replacement after secure account verification.");
   };
   const reject=(record:DeviceRecord)=>{
-    setRecords(prev=>prev.map(item=>item.id===record.id?{...item,status:"Request declined"}:item));
+    setRecords(prev=>prev.map(item=>item.id===record.id?{...item,status:"Request declined" as const}:item));
     notify("Replacement request declined in the local demo.");
   };
   const revoke=(record:DeviceRecord)=>{
@@ -555,12 +555,12 @@ function DeviceManagementPage({role,records,setRecords,notify}:{role:Role;record
     notify("Device access revoked in the local demo. Server-side revocation is not connected.");
   };
   return <div className="device-management-page">
-    <div className="hero-row"><div><span className="page-title">{isStaffManager?"Registered device management":"My registered devices"}</span><span className="page-subtitle">{isStaffManager?"Review registered phones, handle replacement requests and revoke lost devices.":"Review the device linked to your NTrack account and request help when your phone changes."}</span></div>{!isStaffManager&&<Action icon="refresh" onClick={()=>requestReplacement(ownId)}>Request phone replacement</Action>}</div>
+    <div className="hero-row"><div><span className="page-title">{isStaffManager?"Registered device management":"My registered devices"}</span><span className="page-subtitle">{isStaffManager?"Review registered phones, handle replacement requests and revoke lost devices.":"Review the device linked to your NTrack account and request help when your phone changes."}</span></div>{!isStaffManager&&<Action icon="id" onClick={()=>requestReplacement(ownId)}>Request phone replacement</Action>}</div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Account protection and recovery</strong><span>A replacement request does not automatically trust a new phone. The previous device must be revoked, then the account owner must complete secure sign-in and verification before a replacement can be registered.</span></div><Badge tone="info">Device controls</Badge></div>
     {!isStaffManager&&<div className="card device-help"><SectionTitle title="If your phone is lost or replaced" subtitle="Use this recovery process to protect your attendance account."/><ol><li>Submit a phone replacement request from your signed-in account.</li><li>An authorised administrator reviews the request and verifies account ownership.</li><li>The old device is revoked after approval.</li><li>Sign in on the replacement phone and complete the institution's verification process.</li></ol><p>Students who cannot access their account should contact the institution through its normal support process. Staff can still record attendance using the approved ID-scanning or manual process.</p></div>}
     <div className="card device-list-card"><SectionTitle title={isStaffManager?"Institution device register":"Your device register"} subtitle={isStaffManager?"Device status and recovery actions for institution accounts.":"Only devices linked to your account are shown here."}/>
       {visibleRecords.length===0?<StateBlock icon="id" title="No registered devices" detail="A device will appear after secure registration is enabled."/>:
-      <div className="device-record-list">{visibleRecords.map(record=><div className="device-record" key={record.id}><div className="device-record__icon"><Icon name={record.platform==="iOS"?"smartphone":record.platform==="Windows"?"laptop":"smartphone"} size={21}/></div><div className="device-record__main"><strong>{record.owner}</strong><span>{record.ownerId} · {record.role}</span><span>{record.device}</span><small>Last seen: {record.lastSeen}</small></div><div className="device-record__status"><Badge tone={record.status==="Active"?"success":record.status==="Replacement requested"?"warning":record.status==="Revoked"?"danger":"info"}>{record.status}</Badge>{isStaffManager&&<div className="device-record__actions">{record.status==="Replacement requested"?<><Action compact onClick={()=>approve(record)}>Approve replacement</Action><Action compact variant="secondary" onClick={()=>reject(record)}>Decline</Action></>:record.status==="Active"?<Action compact variant="secondary" onClick={()=>revoke(record)}>Revoke device</Action>:null}</div>}</div></div>)}</div>}
+      <div className="device-record-list">{visibleRecords.map(record=><div className="device-record" key={record.id}><div className="device-record__icon"><Icon name={"id"} size={21}/></div><div className="device-record__main"><strong>{record.owner}</strong><span>{record.ownerId} · {record.role}</span><span>{record.device}</span><small>Last seen: {record.lastSeen}</small></div><div className="device-record__status"><Badge tone={record.status==="Active"?"success":record.status==="Replacement requested"?"warning":record.status==="Revoked"?"danger":"info"}>{record.status}</Badge>{isStaffManager&&<div className="device-record__actions">{record.status==="Replacement requested"?<><Action compact onClick={()=>approve(record)}>Approve replacement</Action><Action compact variant="secondary" onClick={()=>reject(record)}>Decline</Action></>:record.status==="Active"?<Action compact variant="secondary" onClick={()=>revoke(record)}>Revoke device</Action>:null}</div>}</div></div>)}</div>}
     </div>
     <div className="security-note"><Icon name="alert"/><div><strong>Preview limitation</strong><span>These device records and actions are temporary frontend demo state. Real device registration, trusted-device tokens, email/identity verification, administrator permissions, audit history and revocation must be enforced by the backend. A browser fingerprint or device name alone is not proof of identity.</span></div></div>
   </div>;
