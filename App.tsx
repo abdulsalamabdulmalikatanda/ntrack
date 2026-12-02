@@ -501,7 +501,7 @@ function DigitalId({role,photo,onPhotoChange,notify}:{role:Role;photo:string;onP
           <div className="student-id__top"><img className="id-brand-logo" src="/ntrack-logo.svg" alt="NTrack logo"/><span>OFFICIAL IDENTITY CARD</span></div>
           <div className="id-front-content"><div className="id-photo">{photo?<img src={photo} alt={name+" profile"}/>:initials}</div><div className="id-front-name"><small>{student?"STUDENT IDENTITY":"STAFF IDENTITY"}</small><strong>{name}</strong><span>{student?"Student":role}</span></div></div>
           <div className="id-front-details"><div><span>{student?"STUDENT ID":"STAFF ID"}</span><strong>{id}</strong></div><div><span>DEPARTMENT</span><strong>{department}</strong></div></div>
-          <div className="student-id__foot"><Icon name="shield" size={16}/><span>Issued by NTrack · A product of nTells</span></div>
+          <div className="student-id__foot"><Icon name="shield" size={16}/><span>Issued by nTells</span></div>
         </div>
         <div className={"student-id student-id--light id-face "+(side==="back"?"id-face--selected":"")}>
           <div className="student-id__top"><img className="id-brand-logo" src="/ntrack-logo.svg" alt="NTrack logo"/><span>IDENTITY VERIFICATION</span></div>
