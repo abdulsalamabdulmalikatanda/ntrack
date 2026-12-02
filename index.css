@@ -524,3 +524,27 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
  .academic-module .toolbar,.approval-module .toolbar{align-items:stretch}
  .academic-module .search,.approval-module .search{width:100%;flex:1 1 100%}
 }
+
+/* Timetable and proposal workflow */
+.timetable-list{display:grid;gap:16px;margin-top:18px}
+.timetable-day{padding:18px}
+.timetable-day__head{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.timetable-day__head strong{font-size:15px}
+.timetable-day__head span{font-size:12px;color:var(--muted)}
+.timetable-entry{display:flex;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid var(--border)}
+.timetable-entry:last-child{border-bottom:0;padding-bottom:0}
+.timetable-entry__time{display:grid;gap:4px;min-width:58px}
+.timetable-entry__time strong{font-size:14px}
+.timetable-entry__time span,.timetable-entry__body span,.timetable-entry__body small{font-size:12px;color:var(--muted)}
+.timetable-entry__body{display:grid;gap:4px;flex:1;min-width:0}
+.timetable-entry__body strong{font-size:13px}
+.timetable-entry__actions{display:flex;gap:7px}
+.timetable-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.timetable-list .state-block{padding:20px}
+@media(max-width:640px){
+ .timetable-entry{align-items:flex-start;gap:10px;flex-wrap:wrap}
+ .timetable-entry__body{flex-basis:calc(100% - 80px)}
+ .timetable-entry>.badge{margin-left:68px}
+ .timetable-entry__actions{margin-left:auto}
+ .timetable-form-grid{grid-template-columns:1fr 1fr}
+}
