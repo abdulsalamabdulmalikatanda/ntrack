@@ -25,7 +25,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   ],
   Student: [
     { label: "Dashboard", icon: "grid" }, { label: "My Digital ID", icon: "id" }, { label: "Check In", icon: "scan" },
-    { label: "My Courses", icon: "book" }, { label: "Daily Attendance", icon: "calendar" }, { label: "Session History", icon: "clock" },
+    { label: "My Courses", icon: "book" }, { label: "My Timetable", icon: "calendar" }, { label: "Daily Attendance", icon: "calendar" }, { label: "Session History", icon: "clock" },
     { label: "Notifications", icon: "bell" }, { label: "Awards & Certificates", icon: "award" }, { label: "My Profile", icon: "person" },
   ],
 };
@@ -159,11 +159,11 @@ const seedTimetable:TimetableEntry[]=[
  {id:"TT-004",course:"CSC-201 · Computer Studies",section:"Section B",instructor:"Samuel Reed",day:"Wednesday",start:"13:00",end:"14:30",room:"Lab 2",status:"Published"},
  {id:"TT-005",course:"MAT-203 · Applied Mathematics",section:"Section A",instructor:"Dr. Maya Chen",day:"Thursday",start:"09:00",end:"10:30",room:"Room 06",status:"Published"}
 ];
-function TimetablePage({role,notify}:{role:Role;notify:(t:string)=>void}){
- const [entries,setEntries]=useState(seedTimetable);const [showForm,setShowForm]=useState(false);const [day,setDay]=useState("All days");
+function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:string)=>void;entries:TimetableEntry[];setEntries:(value:TimetableEntry[]|((prev:TimetableEntry[])=>TimetableEntry[]))=>void}){
+ const [showForm,setShowForm]=useState(false);const [day,setDay]=useState("All days");
  const [course,setCourse]=useState("CSC-201 · Computer Studies");const [section,setSection]=useState("Section A");const [date,setDate]=useState("Monday");const [start,setStart]=useState("09:00");const [end,setEnd]=useState("10:30");const [room,setRoom]=useState("Lab 2");const [assignedInstructor,setAssignedInstructor]=useState("Dr. Maya Chen");
- const instructor=role==="Instructor";
- const visible=entries.filter(e=>(!instructor||e.instructor==="Dr. Maya Chen")&&(day==="All days"||e.day===day));
+ const instructor=role==="Instructor"; const student=role==="Student";
+ const visible=entries.filter(e=>e.status==="Published"&&(!instructor||e.instructor==="Dr. Maya Chen")&&(!student||e.section==="Section A")&&(day==="All days"||e.day===day));
  const create=()=>{
   if(start>=end){notify("End time must be later than start time.");return;}
   const conflict=entries.some(e=>e.day===date&&e.room===room&&start<e.end&&end>e.start);
@@ -172,8 +172,8 @@ function TimetablePage({role,notify}:{role:Role;notify:(t:string)=>void}){
   setEntries(v=>[...v,item]);setShowForm(false);
   notify("Timetable published immediately in this local preview. Backend persistence and server-side conflict checks are not connected.");
  };
- return <><div className="hero-row"><div><span className="page-title">{instructor?"My timetable":"Timetable management"}</span><span className="page-subtitle">{instructor?"Create and publish timetable entries directly for your assigned courses and sections.":"Create and publish institutional timetable entries, including schedules for your own teaching responsibilities."}</span></div><Action icon="plus" onClick={()=>setShowForm(true)}>Create timetable</Action></div>
- <div className="status-banner"><Icon name="calendar"/><div><strong>{instructor?"Instructor self-service publishing":"Admin timetable management"}</strong><span>{instructor?"Instructors can create and publish their own assigned-course timetables without waiting for Admin approval.":"Admins can create and publish timetables directly. Admin oversight is not a publication gate."} All entries here are sample preview data.</span></div><Badge tone="success">{instructor?"Self-service":"Admin control"}</Badge></div>
+ return <><div className="hero-row"><div><span className="page-title">{student||instructor?"My timetable":"Timetable management"}</span><span className="page-subtitle">{student?"Your published classes, filtered to your enrolled section.":"Create and publish timetable entries directly for your assigned courses and sections."}</span></div>{!student&&<Action icon="plus" onClick={()=>setShowForm(true)}>Create timetable</Action>}</div>
+ {!student&&<div className="status-banner"><Icon name="calendar"/><div><strong>{instructor?"Instructor self-service publishing":"Admin timetable management"}</strong><span>{instructor?"Instructors can create and publish their own assigned-course timetables without waiting for Admin approval.":"Admins can create and publish timetables directly. Admin oversight is not a publication gate."} Published entries are shared with enrolled students.</span></div><Badge tone="success">{instructor?"Self-service":"Admin control"}</Badge></div>}{student&&<div className="status-banner"><Icon name="calendar"/><div><strong>Your published timetable</strong><span>Only published timetable entries for your enrolled section appear here.</span></div><Badge tone="success">Student view</Badge></div>}
  <div className="toolbar card"><SelectControl label="Day" options={["All days","Monday","Tuesday","Wednesday","Thursday","Friday"]} value={day} onChange={setDay}/><Badge tone="success">{entries.filter(e=>e.status==="Published").length} published</Badge></div>
  <div className="timetable-list">{["Monday","Tuesday","Wednesday","Thursday","Friday"].filter(d=>day==="All days"||day===d).map(d=><section className="card timetable-day" key={d}><div className="timetable-day__head"><strong>{d}</strong><span>{visible.filter(e=>e.day===d).length} classes</span></div>{visible.filter(e=>e.day===d).sort((a,b)=>a.start.localeCompare(b.start)).map(e=><div className="timetable-entry" key={e.id}><div className="timetable-entry__time"><strong>{e.start}</strong><span>{e.end}</span></div><div className="timetable-entry__body"><strong>{e.course}</strong><span>{e.section} · {e.instructor}</span><small>{e.room}</small></div><Badge tone={e.status==="Published"?"success":"danger"}>{e.status}</Badge></div>)}{visible.filter(e=>e.day===d).length===0&&<StateBlock icon="calendar" title="No classes scheduled" detail="No timetable entries for this day in the current view."/>}</section>)}</div>
  <div className="security-note"><Icon name="alert"/><div><strong>Conflict checks and publication</strong><span>This preview checks overlapping room bookings. Production must also validate instructor, section, academic-period and room conflicts on the server before publication.</span></div></div>
@@ -348,7 +348,7 @@ export default function App() {
   const [scannerOpen,setScannerOpen]=useState(false);
   const [offlineOpen,setOfflineOpen]=useState(false);
   const [toast,setToast]=useState("");
-  const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);
+  const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);\n  const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
@@ -359,7 +359,7 @@ export default function App() {
   const page=useMemo(()=>{
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
     if(active==="Student Approvals" || active==="My Students") return <StudentApprovalsPage role={role} notify={notify}/>;
-    if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify}/>;
+    if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify}/>;
     if(["Students","Instructors","Instructor Oversight","Admin Management"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
@@ -370,7 +370,7 @@ export default function App() {
     if(active==="My Digital ID") return <DigitalId notify={notify}/>;
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role,attendanceAudit]);
+  },[active,role,attendanceAudit,timetableEntries]);
   if(!signedIn) return <AuthScreen onPreview={()=>{setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}/>;
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
