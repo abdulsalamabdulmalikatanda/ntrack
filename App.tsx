@@ -8,18 +8,18 @@ import { users } from "./data/demoData";
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
     { label: "Dashboard", icon: "grid" }, { label: "Admin Management", icon: "shield" }, { label: "Instructor Oversight", icon: "users" },
-    { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Attendance", icon: "scan" },
+    { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Attendance", icon: "scan" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
     { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
-    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Enrolments", icon: "book" },
+    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Reports", icon: "chart" },
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Settings", icon: "settings" },
   ],
   Instructor: [
-    { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" },
+    { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
     { label: "Class Sessions", icon: "calendar" }, { label: "QR Attendance Scanner", icon: "scan" }, { label: "Manual Attendance", icon: "person" },
     { label: "Attendance History", icon: "clock" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
@@ -150,6 +150,37 @@ function StudentApprovalsPage({role,notify}:{role:Role;notify:(t:string)=>void})
  <div className="security-note"><Icon name="alert"/><div><strong>Production security requirement</strong><span>The instructor assignment restriction shown here is only a frontend demonstration. Supabase RLS and server-side approval functions must independently verify active assignments before accepting a decision.</span></div></div></>;
 }
 
+
+type TimetableEntry={id:string;course:string;section:string;instructor:string;day:string;start:string;end:string;room:string;status:"Published"|"Pending approval"|"Rejected"};
+const seedTimetable:TimetableEntry[]=[
+ {id:"TT-001",course:"CSC-201 · Computer Studies",section:"Section A",instructor:"Dr. Maya Chen",day:"Monday",start:"09:00",end:"10:30",room:"Lab 2",status:"Published"},
+ {id:"TT-002",course:"BUS-105 · Business Fundamentals",section:"Section A",instructor:"James Okafor",day:"Monday",start:"11:00",end:"12:30",room:"Room 04",status:"Published"},
+ {id:"TT-003",course:"DES-110 · Design Principles",section:"Section A",instructor:"Amara Bello",day:"Tuesday",start:"10:00",end:"11:30",room:"Studio 1",status:"Published"},
+ {id:"TT-004",course:"CSC-201 · Computer Studies",section:"Section B",instructor:"Samuel Reed",day:"Wednesday",start:"13:00",end:"14:30",room:"Lab 2",status:"Published"},
+ {id:"TT-005",course:"MAT-203 · Applied Mathematics",section:"Section A",instructor:"Dr. Maya Chen",day:"Thursday",start:"09:00",end:"10:30",room:"Room 06",status:"Pending approval"}
+];
+function TimetablePage({role,notify}:{role:Role;notify:(t:string)=>void}){
+ const [entries,setEntries]=useState(seedTimetable);const [showForm,setShowForm]=useState(false);const [day,setDay]=useState("All days");
+ const [course,setCourse]=useState("CSC-201 · Computer Studies");const [section,setSection]=useState("Section A");const [date,setDate]=useState("Monday");const [start,setStart]=useState("09:00");const [end,setEnd]=useState("10:30");const [room,setRoom]=useState("Lab 2");
+ const instructor=role==="Instructor";const visible=entries.filter(e=>(!instructor||e.instructor==="Dr. Maya Chen")&&(day==="All days"||e.day===day));
+ const create=()=>{if(start>=end){notify("End time must be later than start time.");return;}const conflict=entries.some(e=>e.day===date&&e.room===room&&start<e.end&&end>e.start);if(conflict){notify("Room/time conflict detected. Choose another time or room.");return;}
+ const item:TimetableEntry={id:"TT-"+String(entries.length+1).padStart(3,"0"),course,section,instructor:"Dr. Maya Chen",day:date,start,end,room,status:instructor?"Pending approval":"Published"};
+ setEntries(v=>[...v,item]);setShowForm(false);notify(instructor?"Timetable proposal submitted for Admin approval.":"Timetable entry added and published in this local preview.");};
+ const decide=(id:string,status:"Published"|"Rejected")=>{setEntries(v=>v.map(e=>e.id===id?{...e,status}:e));notify(status==="Published"?"Timetable entry approved and published in preview.":"Timetable proposal rejected in preview.");};
+ return <><div className="hero-row"><div><span className="page-title">{instructor?"My timetable":"Timetable management"}</span><span className="page-subtitle">{instructor?"View your assigned timetable and propose changes for Admin approval.":"Review timetable proposals, check conflicts and publish approved schedules."}</span></div><Action icon="plus" onClick={()=>setShowForm(true)}>{instructor?"Propose change":"Add timetable entry"}</Action></div>
+ <div className="status-banner"><Icon name="calendar"/><div><strong>{instructor?"Instructor proposals require approval":"Admin publication control"}</strong><span>{instructor?"Proposals remain pending until an Admin approves them.":"Only approved timetable entries are treated as published schedules."} All entries here are sample preview data.</span></div><Badge tone={instructor?"warning":"success"}>{instructor?"Proposal mode":"Admin control"}</Badge></div>
+ <div className="toolbar card"><SelectControl label="Day" options={["All days","Monday","Tuesday","Wednesday","Thursday","Friday"]} value={day} onChange={setDay}/><Badge tone="success">{entries.filter(e=>e.status==="Published").length} published</Badge><Badge tone="warning">{entries.filter(e=>e.status==="Pending approval").length} awaiting approval</Badge></div>
+ <div className="timetable-list">{["Monday","Tuesday","Wednesday","Thursday","Friday"].filter(d=>day==="All days"||day===d).map(d=><section className="card timetable-day" key={d}><div className="timetable-day__head"><strong>{d}</strong><span>{visible.filter(e=>e.day===d).length} classes</span></div>{visible.filter(e=>e.day===d).sort((a,b)=>a.start.localeCompare(b.start)).map(e=><div className="timetable-entry" key={e.id}><div className="timetable-entry__time"><strong>{e.start}</strong><span>{e.end}</span></div><div className="timetable-entry__body"><strong>{e.course}</strong><span>{e.section} · {e.instructor}</span><small>{e.room}</small></div><Badge tone={e.status==="Published"?"success":e.status==="Rejected"?"danger":"warning"}>{e.status}</Badge>{!instructor&&e.status==="Pending approval"&&<div className="timetable-entry__actions"><Action size="sm" variant="secondary" onClick={()=>decide(e.id,"Rejected")}>Reject</Action><Action size="sm" onClick={()=>decide(e.id,"Published")}>Approve</Action></div>}</div>)}{visible.filter(e=>e.day===d).length===0&&<StateBlock icon="calendar" title="No classes scheduled" detail="No timetable entries for this day in the current view."/>}</section>)}</div>
+ <div className="security-note"><Icon name="alert"/><div><strong>Conflict checks and publication</strong><span>This preview checks overlapping room bookings. Production must also validate instructor, section, academic-period and room conflicts on the server before approval or publication.</span></div></div>
+ {showForm&&<div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">{instructor?"Propose timetable change":"Add timetable entry"}</span><span>{instructor?"Admin approval is required before publication.":"Admin entries are published in this local preview."}</span></div><div className="icon-action" role="button" tabIndex={0} onClick={()=>setShowForm(false)}><Icon name="close"/></div></div>
+ <label className="field"><span>Course</span><select className="field__control" value={course} onChange={e=>setCourse(e.target.value)}><option>CSC-201 · Computer Studies</option><option>BUS-105 · Business Fundamentals</option><option>DES-110 · Design Principles</option><option>MAT-203 · Applied Mathematics</option></select></label>
+ <label className="field"><span>Section</span><select className="field__control" value={section} onChange={e=>setSection(e.target.value)}><option>Section A</option><option>Section B</option></select></label>
+ <label className="field"><span>Day</span><select className="field__control" value={date} onChange={e=>setDate(e.target.value)}>{["Monday","Tuesday","Wednesday","Thursday","Friday"].map(d=><option key={d}>{d}</option>)}</select></label>
+ <div className="timetable-form-grid"><Field label="Start time" value={start} onChange={setStart} inputType="time"/><Field label="End time" value={end} onChange={setEnd} inputType="time"/></div>
+ <Field label="Room" value={room} onChange={setRoom} placeholder="e.g. Lab 2"/><div className="modal__actions"><Action variant="secondary" onClick={()=>setShowForm(false)}>Cancel</Action><Action onClick={create}>{instructor?"Submit proposal":"Save and publish"}</Action></div></div></div>}
+ </>;
+}
+
 function AttendancePage({ role, page, openScanner, notify }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void }) {
   const [records,setRecords]=useState(attendanceStudents);
   const [sessionState,setSessionState]=useState("In progress");
@@ -246,6 +277,7 @@ export default function App() {
   const page=useMemo(()=>{
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
     if(active==="Student Approvals" || active==="My Students") return <StudentApprovalsPage role={role} notify={notify}/>;
+    if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(["Students","Instructors","Instructor Oversight","Admin Management","Class Sessions"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify}/>;
