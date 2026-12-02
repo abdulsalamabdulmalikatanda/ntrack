@@ -100,7 +100,7 @@ function activate(event: KeyboardEvent<HTMLElement>, action?: () => void) {
   if (event.key === "Enter" || event.key === " ") { event.preventDefault(); action?.(); }
 }
 function Action({ children, variant = "primary", icon, onClick, compact = false, disabled = false }: { children: ReactNode; variant?: "primary" | "secondary" | "ghost" | "danger"; icon?: IconName; onClick?: () => void; compact?: boolean; disabled?: boolean }) {
-  return <div role="button" aria-disabled={disabled} tabIndex={disabled ? -1 : 0} className={`action action--${variant} ${compact ? "action--compact" : ""} ${disabled ? "is-disabled" : ""}`} onClick={disabled ? undefined : onClick} onKeyDown={(e) => activate(e, disabled ? undefined : onClick)}>{icon && <Icon name={icon} size={17}/>}<span>{children}</span></div>;
+  return <button type="button" disabled={disabled} className={`action action--${variant} ${compact ? "action--compact" : ""} ${disabled ? "is-disabled" : ""}`} onClick={onClick}>{icon && <Icon name={icon} size={17}/>}<span>{children}</span></button>;
 }
 function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: string }) {
   return <span className={`badge badge--${tone}`}><span className="badge__dot"/>{children}</span>;
@@ -114,8 +114,8 @@ function toneFor(value: string) {
 function SectionTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return <div className="section-title"><div><span className="section-title__main">{title}</span>{subtitle && <span className="section-title__sub">{subtitle}</span>}</div>{action}</div>;
 }
-function Field({ label, value, placeholder, onChange, secret = false }: { label: string; value: string; placeholder?: string; onChange: (value: string) => void; secret?: boolean }) {
-  return <div className="field"><span>{label}</span><div role="textbox" tabIndex={0} contentEditable suppressContentEditableWarning data-placeholder={placeholder} className="field__control" onInput={(e) => onChange(e.currentTarget.textContent || "")}>{secret && value ? "••••••••" : value}</div></div>;
+function Field({ label, value, placeholder, onChange, secret = false, inputType = "text", autoComplete, required = false }: { label: string; value: string; placeholder?: string; onChange: (value: string) => void; secret?: boolean; inputType?: "text" | "email" | "tel"; autoComplete?: string; required?: boolean }) {
+  return <label className="field"><span>{label}</span><input className="field__control" type={secret ? "password" : inputType} value={value} placeholder={placeholder} autoComplete={autoComplete} required={required} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 function SelectControl({ label, options, value, onChange }: { label?: string; options: string[]; value: string; onChange: (value: string) => void }) {
   const next = () => onChange(options[(options.indexOf(value) + 1) % options.length]);
@@ -129,32 +129,41 @@ function downloadFile(filename: string, content: string, type = "text/csv") {
   const link = document.createElement("a"); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
 }
 
-function AuthScreen({ onLogin }: { onLogin: (role: Role) => void }) {
+function AuthScreen({ onPreview }: { onPreview: () => void }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
-  const [period, setPeriod] = useState("2026/2027");
-  const [course, setCourse] = useState("Computer Studies");
-  const register = () => {
-    if (!name.trim() || !email.includes("@") || password.length < 8) setMessage("Enter your full name, a valid email and at least 8 password characters.");
-    else setMessage("Registration received. Verify your email, then await institutional approval.");
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setMessage(mode === "login"
+      ? "Authentication is not connected in this preview. Your credentials have not been sent or stored."
+      : "Registration is not submitted in this preview. Account creation, email verification and Admin approval will be enabled with authentication.");
   };
   return <div className="auth-shell">
-    <div className="auth-brand"><div className="brand"><div className="brand__mark"><span/><span/><span/></div><span className="brand__name">NTrack</span></div><span>Secure attendance and academic operations for Northbridge Academy.</span><div className="auth-trust"><Icon name="shield" size={30}/><div><strong>Institution-ready governance</strong><span>Role clarity, auditability and reliable attendance workflows.</span></div></div></div>
+    <div className="auth-brand"><div className="brand"><div className="brand__mark"><span/><span/><span/></div><span className="brand__name">NTrack</span></div><span>Institutional attendance and academic management.</span><div className="auth-trust"><Icon name="shield" size={30}/><div><strong>Secure institutional access</strong><span>Your workspace is determined by your approved account permissions.</span></div></div></div>
     <div className="auth-panel">
       <div className="auth-card card">
-        <span className="page-title">{mode === "login" ? "Welcome back" : "Create student account"}</span>
-        <span className="page-subtitle">{mode === "login" ? "Sign in or select a demonstration role." : "Registration requires email verification and Admin approval."}</span>
-        <div className="auth-tabs"><div className={mode === "login" ? "active" : ""} onClick={() => { setMode("login"); setMessage(""); }}>Sign in</div><div className={mode === "register" ? "active" : ""} onClick={() => { setMode("register"); setMessage(""); }}>Student registration</div></div>
-        {mode === "register" && <Field label="Full name" value={name} placeholder="Amelia Kim" onChange={setName}/>}
-        <Field label="Email address" value={email} placeholder="name@northbridge.edu" onChange={setEmail}/>
-        <Field label="Password" value={password} placeholder="Minimum 8 characters" onChange={setPassword} secret/>
-        {mode === "register" && <><SelectControl label="Academic period" options={["2026/2027", "2027/2028"]} value={period} onChange={setPeriod}/><SelectControl label="Course interest" options={["Computer Studies", "Business Studies", "Design Studies"]} value={course} onChange={setCourse}/></>}
-        {message && <div className={`form-message ${message.startsWith("Registration") ? "success" : "error"}`}><Icon name={message.startsWith("Registration") ? "check" : "alert"} size={16}/>{message}</div>}
-        {mode === "login" ? <Action onClick={() => onLogin("Admin")}>Sign in</Action> : <Action onClick={register}>Submit registration</Action>}
-        {mode === "login" && <><div className="divider"><span>Demonstration access</span></div><div className="demo-grid">{(["Super Admin", "Admin", "Instructor", "Student"] as Role[]).map((role) => <Action key={role} variant="secondary" onClick={() => onLogin(role)}>{role}</Action>)}</div><div className="mock-notice"><Icon name="alert" size={16}/><span>Demo only. No real authentication, email or database service is connected.</span></div></>}
+        <span className="page-title">{mode === "login" ? "Welcome back" : "Student registration"}</span>
+        <span className="page-subtitle">{mode === "login" ? "Sign in with your institutional account." : "Create a student application. Approval is required before account activation."}</span>
+        <div className="auth-tabs" role="tablist" aria-label="Account access">
+          <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => { setMode("login"); setMessage(""); }}>Sign in</button>
+          <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => { setMode("register"); setMessage(""); }}>Student registration</button>
+        </div>
+        <form className="auth-form" onSubmit={submit}>
+          {mode === "register" && <Field label="Full name" value={name} placeholder="Enter your full name" onChange={setName} autoComplete="name" required />}
+          <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />
+          <Field label="Password" value={password} placeholder={mode === "register" ? "At least 8 characters" : "Enter your password"} onChange={setPassword} secret autoComplete={mode === "register" ? "new-password" : "current-password"} required />
+          {message && <div className="form-message error" role="status"><Icon name="alert" size={16}/>{message}</div>}
+          {mode === "login" && <button className="auth-forgot" type="button" onClick={() => setMessage("Password recovery will be available when secure authentication is connected.")}>Forgot password?</button>}
+          <button className="action action--primary auth-submit" type="submit">{mode === "login" ? "Sign in" : "Submit student application"}</button>
+        </form>
+        <div className="preview-access">
+          <div className="divider"><span>Interface preview</span></div>
+          <button className="action action--secondary auth-submit" type="button" onClick={onPreview}>Open sample workspace</button>
+          <div className="mock-notice"><Icon name="alert" size={16}/><span>Preview only. Sample records are used; no real account or attendance data is changed.</span></div>
+        </div>
       </div>
     </div>
   </div>;
@@ -292,7 +301,8 @@ function RoleSwitcher({ role, onChange, onClose }:{role:Role;onChange:(r:Role)=>
 }
 
 export default function App() {
-  const [signedIn,setSignedIn]=useState(true);
+  const [demoMode,setDemoMode]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
+  const [signedIn,setSignedIn]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [role,setRole]=useState<Role>("Admin");
   const [active,setActive]=useState("Dashboard");
   const [mobileOpen,setMobileOpen]=useState(false);
@@ -317,21 +327,21 @@ export default function App() {
     if(active==="Audit Logs") return <AuditPage/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role]);
-  if(!signedIn) return <AuthScreen onLogin={(r)=>{setRole(r);setActive("Dashboard");setSignedIn(true);}}/>;
+  if(!signedIn) return <AuthScreen onPreview={()=>{setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}/>;
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
       <div className="brand"><div className="brand__mark"><span/><span/><span/></div><span className="brand__name">NTrack</span></div>
-      <div className="role-card" role="button" tabIndex={0} onClick={()=>setRoleOpen(true)} onKeyDown={(e)=>activate(e,()=>setRoleOpen(true))}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{user.title}</span></div><Icon name="arrow" size={15}/></div>
+      <div className="role-card" role={demoMode ? "button" : undefined} tabIndex={demoMode ? 0 : undefined} onClick={demoMode ? ()=>setRoleOpen(true) : undefined} onKeyDown={demoMode ? (e)=>activate(e,()=>setRoleOpen(true)) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{user.title}</span></div><Icon name="arrow" size={15}/></div>
       <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span>{item.label.includes("Approval")&&<small>12</small>}</div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className="nav-item" onClick={()=>navigate(role==="Student"?"My Profile":"Settings")}><Icon name="person"/><span>Profile</span></div>}<div className="nav-item" onClick={()=>setSignedIn(false)}><Icon name="logout"/><span>Sign out</span></div></nav>
       <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>Demo data online</strong><span>No backend connected</span></div></div><span className="version">NTrack frontend preview · v1.1</span></div>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>Local demo</span></div><div className="icon-action" onClick={()=>navigate("Notifications")}><Icon name="bell"/><i/></div><div className="profile" onClick={()=>setRoleOpen(true)}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
+      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>Local demo</span></div><div className="icon-action" onClick={()=>navigate("Notifications")}><Icon name="bell"/><i/></div><div className="profile" onClick={demoMode ? ()=>setRoleOpen(true) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
       <main className="main-content">{page}</main>
       <div className="mobile-nav">{nav.slice(0,4).map(item=><div className={active===item.label?"active":""} key={item.label} onClick={()=>navigate(item.label)}><Icon name={item.icon}/><span>{item.label.replace(" Management","").replace("Student ","")}</span></div>)}</div>
     </div>
     {mobileOpen&&<div className="sidebar-scrim" onClick={()=>setMobileOpen(false)}/>}
-    {roleOpen&&<RoleSwitcher role={role} onChange={changeRole} onClose={()=>setRoleOpen(false)}/>}
+    {demoMode && roleOpen&&<RoleSwitcher role={role} onChange={changeRole} onClose={()=>setRoleOpen(false)}/>}
     {scannerOpen&&<ScannerPanelModal onClose={()=>setScannerOpen(false)} notify={notify}/>}
     {offlineOpen&&<OfflineModal onClose={()=>setOfflineOpen(false)} notify={notify}/>}
     {toast&&<div className="toast"><Icon name="check" size={18}/><span>{toast}</span><div onClick={()=>setToast("")}><Icon name="close" size={15}/></div></div>}
