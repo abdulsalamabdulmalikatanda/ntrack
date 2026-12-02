@@ -309,7 +309,7 @@ function ClassSessionsPage({ role, notify, sessions, setSessions, setRecords }: 
   const [course,setCourse]=useState("CSC-201 · Computer Studies");
   const [section,setSection]=useState("Section A");
   const [time,setTime]=useState("15:00");
-  const current=sessions.find(s=>s.id===selected) ?? sessions[0];
+  const current=sessions.find(s=>s.id===selected) ?? sessions[0] ?? {id:"No session",course:"No class session",section:"—",instructor:"—",schedule:"No timetable session for today",enrolled:0,checkedIn:0,status:"Scheduled" as SessionStatus,absent:0};
   const isInstructor=role==="Instructor";
   const canManage=role==="Admin"||role==="Super Admin"||isInstructor;
   const update=(id:string,status:SessionStatus)=>{
@@ -325,7 +325,7 @@ function ClassSessionsPage({ role, notify, sessions, setSessions, setRecords }: 
     setSelected(id);setShowSchedule(false);notify("A local draft session was created. Production must validate timetable, enrolment and room conflicts.");
   };
   return <><div className="hero-row"><div><span className="page-title">Class sessions</span><span className="page-subtitle">Open, monitor, close and finalise attendance for scheduled classes.</span></div>{canManage&&<Action icon="plus" onClick={()=>setShowSchedule(true)}>Schedule session</Action>}</div>
-    <div className="status-banner"><Icon name="shield"/><div><strong>Session control and permissions</strong><span>{isInstructor?"You can manage sessions for your assigned courses and sections.":"Institutional session oversight. Admins manage sessions; Super Admin can override lifecycle controls."} Absences are only calculated when a session is finalised.</span></div><Badge tone="success">{role} access</Badge></div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Timetable-based session automation</strong><span>Published sessions open at their timetable start time, move to Closing at the scheduled end, and finalise after a 15-minute close-out window. Staff can still open a session manually when authorised. {isInstructor?"You can manage sessions for your assigned courses and sections.":"Admins manage sessions; Super Admin can override lifecycle controls."}</span></div><Badge tone="success">{role} access</Badge></div>
     <div className="session-management-grid"><div className="card directory-card"><SectionTitle title="Scheduled sessions" subtitle="Select a session to view its attendance and available actions."/>{sessions.map(s=><button type="button" className={`session-manage-row ${selected===s.id?"selected":""}`} key={s.id} onClick={()=>setSelected(s.id)}><span className="session-manage-copy"><strong>{s.course}</strong><span>{s.section} · {s.schedule}</span><small>{s.id} · {s.instructor}</small></span><Badge tone={toneFor(s.status)}>{s.status}</Badge></button>)}</div>
     <div className="card session-detail-card"><SectionTitle title="Session details" subtitle={current.id}/><div className="session-detail-course"><strong>{current.course}</strong><span>{current.section} · {current.schedule}</span><Badge tone={toneFor(current.status)}>{current.status}</Badge></div>
       <div className="session-detail-stats"><div><strong>{current.enrolled}</strong><span>Enrolled</span></div><div><strong>{current.checkedIn}</strong><span>Checked in</span></div><div><strong>{current.status==="Finalised"?current.absent:"—"}</strong><span>Absent</span></div></div>
@@ -339,16 +339,22 @@ function ClassSessionsPage({ role, notify, sessions, setSessions, setRecords }: 
 
 type AttendanceAuditEntry = { timestamp:string; actor:string; action:string; student:string; before:string; after:string; reason:string };
 function AttendancePage({ role, page, openScanner, notify, auditEntries, setAuditEntries, records, setRecords, sessions, setSessions }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void; auditEntries:AttendanceAuditEntry[]; setAuditEntries:(value:AttendanceAuditEntry[] | ((prev:AttendanceAuditEntry[])=>AttendanceAuditEntry[]))=>void; records:AttendanceRecord[]; setRecords:(value:AttendanceRecord[]|((prev:AttendanceRecord[])=>AttendanceRecord[]))=>void; sessions:DemoSession[]; setSessions:(value:DemoSession[]|((prev:DemoSession[])=>DemoSession[]))=>void }) {
-  const activeSession=sessions.find(s=>s.id==="SES-2026-091") ?? sessions[0];
+  const activeSession=sessions.find(s=>s.status==="Open"||s.status==="In progress"||s.status==="Closing") ?? sessions[0];
   const sessionState=activeSession?.status ?? "Scheduled";
   const [editing,setEditing]=useState<(typeof attendanceStudents)[number] | null>(null);
   const [nextStatus,setNextStatus]=useState("Present");
   const [reason,setReason]=useState("");
   const [showAudit,setShowAudit]=useState(false);
   const [manualQuery,setManualQuery]=useState("");
-  const studentCheckIn=()=>notify("Check-in accepted for Amelia Kim. Duplicate attempts will return the existing record.");
-  const studentSession=sessions.find(s=>s.status==="Open"||s.status==="In progress");
+  const studentSession=sessions.find(s=>(s.status==="Open"||s.status==="In progress")&&(demoStudentEnrolments["ONT-26-001"]||[]).some(enrolment=>enrolment.courseCode===s.course.split(" · ")[0].trim()&&enrolment.section===s.section));
   const studentRecord=records.find(r=>r.id==="ONT-26-001");
+  const studentCheckIn=(sessionId:string)=>{
+    const timestamp=new Date();const time=timestamp.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+    setSessions(prev=>prev.map(session=>session.id===sessionId?{...session,checkedIn:session.checkedIn+1,status:"In progress"}:session));
+    setRecords(prev=>prev.some(record=>record.id==="ONT-26-001")?prev.map(record=>record.id==="ONT-26-001"?{...record,status:"Present",time,method:"Student self check-in"}:record):[...prev,{id:"ONT-26-001",name:"Amelia Kim",status:"Present",time,method:"Student self check-in"}]);
+    setAuditEntries(prev=>[{timestamp:timestamp.toLocaleString(),actor:"Amelia Kim",action:"Student self check-in",student:"Amelia Kim · ONT-26-001",before:studentRecord?.status||"No record",after:"Present",reason:"Authenticated student checked in to an open timetable session."},...prev]);
+    notify("Check-in accepted for Amelia Kim.");
+  };
   if(role==="Student" && page==="Check In") return <CheckInPage onCheckIn={studentCheckIn} activeSession={studentSession} existingRecord={studentRecord}/>;
   if(role==="Student") return <StudentHistory page={page}/>;
   if(page==="QR Attendance Scanner") return <ScannerPanel onScan={()=>notify("ONT-26-001 identified. Existing attendance: Present at 09:04.")}/>;
@@ -427,7 +433,7 @@ function InstitutionQrPosterPage({ role, notify }: { role:Role; notify:(message:
   </>;
 }
 
-function CheckInPage({ onCheckIn, activeSession, existingRecord }: { onCheckIn:()=>void; activeSession?:DemoSession; existingRecord?:AttendanceRecord }) {
+function CheckInPage({ onCheckIn, activeSession, existingRecord }: { onCheckIn:(sessionId:string)=>void; activeSession?:DemoSession; existingRecord?:AttendanceRecord }) {
   const [result,setResult]=useState("");
   const [attendanceState,setAttendanceState]=useState<"Not checked in"|"Present"|"Checked out">(existingRecord&&(existingRecord.status==="Present"||existingRecord.status==="Late")?"Present":"Not checked in");
   const sessionAvailable=!!activeSession&&(activeSession.status==="Open"||activeSession.status==="In progress");
@@ -436,7 +442,7 @@ function CheckInPage({ onCheckIn, activeSession, existingRecord }: { onCheckIn:(
     if(checkout){setAttendanceState("Checked out");setResult("Checkout recorded in this demonstration.");return;}
     if(!sessionAvailable){setResult("There is no open attendance session for your timetable right now.");return;}
     if(attendanceState==="Present"){setResult("Your attendance has already been recorded for this session.");return;}
-    setAttendanceState("Present");setResult("Attendance confirmed. Your arrival time has been recorded in this demonstration.");onCheckIn();
+    setAttendanceState("Present");setResult("Attendance confirmed. Your arrival time has been recorded in this demonstration.");onCheckIn(activeSession!.id);
   };
   return <div className="checkin-layout"><div><span className="page-title">Student self-attendance</span><span className="page-subtitle">Signed-in account: Amelia Kim · Your account can submit attendance only for itself.</span></div><div className="checkin-card card"><div className="session-chip"><Badge tone={sessionAvailable?"success":"warning"}>{sessionAvailable?"Session open":"No open session"}</Badge><span>{sessionAvailable?activeSession.course+" · "+activeSession.section+" · "+activeSession.schedule:"No eligible class session is currently open."}</span></div><div className="self-device"><Icon name="id" size={21}/><div><strong>Registered attendance device</strong><span>This phone is recognised in this demonstration.</span></div><Badge tone="success">Recognised</Badge></div><div className="qr-frame"><div className="qr-pattern"/><span>Classroom entry QR</span></div><strong>Classroom QR recognised</strong><span>In a live system, scanning the classroom QR with your phone camera opens this page. Your signed-in account and active session are checked before attendance can be submitted.</span><div className="checkin-actions"><Action icon="check" disabled={!sessionAvailable||attendanceState==="Present"} onClick={()=>confirm()}>Check in</Action><Action variant="secondary" icon="clock" disabled={attendanceState!=="Present"} onClick={()=>confirm(true)}>Check out</Action></div><div className="session-chip"><span>Current attendance status</span><Badge tone={attendanceState==="Present"?"success":attendanceState==="Checked out"?"info":"warning"}>{attendanceState}</Badge></div>{result&&<div className="form-message success"><Icon name="check" size={17}/>{result}</div>}<Action variant="ghost" compact onClick={()=>setDeviceMessage("Device replacement requested. In production, verify account ownership, revoke the old device and register this phone.")}>My phone changed</Action>{deviceMessage&&<div className="form-message info">{deviceMessage}</div>}</div><div className="security-note"><Icon name="shield"/><div><strong>Attendance security</strong><span>The production server must verify the authenticated account, registered device, active enrolment, short-lived session challenge, expiry and duplicate status. Location is supporting evidence only, not the sole proof of presence.</span></div></div><div className="security-note"><Icon name="alert"/><div><strong>Phone sharing limitation</strong><span>A recognised phone cannot prove who is physically holding it. Unusual account/device use should be flagged, and students without phones can use instructor scanning or authorised manual attendance.</span></div></div></div>;
 }
