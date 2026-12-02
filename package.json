@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "vite build",
+    "build": "tsc --noEmit && vite build",
     "check": "npm run typecheck && npm run build",
     "preview": "vite preview",
     "format": "oxfmt"
