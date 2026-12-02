@@ -147,7 +147,7 @@ function StaffManagementPage({page,role,notify}:{page:string;role:Role;notify:(m
   const nextNumber=Math.max(0,...records.map(r=>Number(r.id.replace(prefix+"-",""))||0))+1;
   const record:StaffRecord={id:prefix+"-"+String(nextNumber).padStart(3,"0"),name:name.trim(),email:email.trim(),department:department.trim(),assignments:isAdmin?"Institution-wide":assignments.join("; "),status:"Invited"};
   setRecords(current=>[record,...current]);reset();
-  notify("Invitation record created in this preview only. No email was sent and no account was activated.");
+  notify("Invitation record added to this screen only. No email was sent and no account was activated.");
  };
  if((isAdmin&&role!=="Super Admin")||(!isAdmin&&role==="Instructor")||role==="Student")return <StateBlock icon="shield" title="Access restricted" detail={isAdmin?"Only a Super Admin can manage administrator accounts.":"Only authorised institutional staff can manage instructor accounts."}/>;
  return <>
@@ -161,7 +161,7 @@ function StaffManagementPage({page,role,notify}:{page:string;role:Role;notify:(m
    <Field label={isAdmin?"Department / unit":"Department"} value={department} placeholder={isAdmin?"e.g. Academic Administration":"e.g. Computer Studies"} onChange={setDepartment}/>
    {!isAdmin&&<div className="field"><span>Course and section assignments</span><div className="course-picker">{staffCourseOptions.map(item=><div key={item.course} style={{padding:"8px 0"}}><strong>{item.course}</strong>{item.sections.map(section=>{const value=item.course+" — "+section;return <label className="course-option" key={value}><input type="checkbox" checked={assignments.includes(value)} onChange={()=>toggleAssignment(value)}/><span>{section}</span></label>})}</div>)}</div></div>}
    {error&&<div className="form-message error"><Icon name="alert" size={15}/>{error}</div>}
-   <div className="security-note"><Icon name="alert"/><div><strong>Preview behaviour</strong><span>Saving adds an invitation record to this browser session only. It does not send an email, create a password or grant access.</span></div></div>
+   <div className="security-note"><Icon name="alert"/><div><strong>Preview behaviour</strong><span>Saving adds an invitation record to this open screen only; it is lost when you leave or refresh. It does not send an email, create a password or grant access.</span></div></div>
    <div className="modal__actions"><Action variant="secondary" onClick={reset}>Cancel</Action><Action onClick={create}>{isAdmin?"Create invitation":"Save instructor invitation"}</Action></div>
   </div></div>}
  </>;
