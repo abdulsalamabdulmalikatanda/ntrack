@@ -10,6 +10,7 @@ on:
       - "pnpm-lock.yaml"
       - "capacitor.config.ts"
       - "main.tsx"
+      - "public/**"
       - "App.tsx"
       - "pages/**"
       - "android/**"
