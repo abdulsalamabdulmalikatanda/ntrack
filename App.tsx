@@ -556,7 +556,7 @@ function ScannerPanelModal({onClose,notify,onIdentify}:{onClose:()=>void;notify:
         setCameraState("Camera unavailable · Check permission or use manual ID entry.");
       }
     };
-    if(navigator.mediaDevices?.getUserMedia)void startCamera();
+    if(navigator.mediaDevices)void startCamera();
     else {setCameraSupported(false);setCameraState("Camera access is unavailable in this browser.");}
     return()=>{stopped=true;window.cancelAnimationFrame(frame);stream?.getTracks().forEach(track=>track.stop());};
   },[onIdentify]);
