@@ -229,20 +229,51 @@ function ClassSessionsPage({ role, notify }: { role:Role; notify:(text:string)=>
   </>;
 }
 
-function AttendancePage({ role, page, openScanner, notify }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void }) {
+type AttendanceAuditEntry = { timestamp:string; actor:string; action:string; student:string; before:string; after:string; reason:string };
+function AttendancePage({ role, page, openScanner, notify, auditEntries, setAuditEntries }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void; auditEntries:AttendanceAuditEntry[]; setAuditEntries:React.Dispatch<React.SetStateAction<AttendanceAuditEntry[]>> }) {
   const [records,setRecords]=useState(attendanceStudents);
   const [sessionState,setSessionState]=useState("In progress");
-  const setStatus=(id:string)=>setRecords(records.map((r)=>r.id===id?{...r,status:r.status==="Pending"?"Present":r.status==="Present"?"Late":r.status==="Late"?"Excused":"Present",time:r.time==="—"?"09:21":r.time}:r));
+  const [editing,setEditing]=useState<(typeof attendanceStudents)[number] | null>(null);
+  const [nextStatus,setNextStatus]=useState("Present");
+  const [reason,setReason]=useState("");
+  const [showAudit,setShowAudit]=useState(false);
   const studentCheckIn=()=>notify("Check-in accepted for Amelia Kim. Duplicate attempts will return the existing record.");
   if(role==="Student" && page==="Check In") return <CheckInPage onCheckIn={studentCheckIn}/>;
   if(role==="Student") return <StudentHistory page={page}/>;
   if(page==="QR Attendance Scanner") return <ScannerPanel onScan={()=>notify("NTR-2026-000123 identified. Existing attendance: Present at 09:04.")}/>;
-  return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">CSC-201 · Computer Studies · Today 09:00–10:30 · {sessionState}</span></div><div className="hero-actions"><Action variant="secondary" icon="scan" onClick={openScanner}>Open scanner</Action><Action icon="check" onClick={()=>{setSessionState(sessionState==="Finalised"?"Finalised":"Finalised");notify("Session finalised locally. 1 absence notification queued without duplication.");}} disabled={sessionState==="Finalised"}>{sessionState==="Finalised"?"Finalised":"Finalise session"}</Action></div></div>
-    <div className="status-banner"><Icon name="alert"/><div><strong>Session lifecycle</strong><span>Scheduled → Open → In progress → Closing → Finalised. Absence is assigned only at finalisation.</span></div><Badge tone={toneFor(sessionState)}>{sessionState}</Badge></div>
+  const beginEdit=(record:(typeof attendanceStudents)[number])=>{setEditing(record);setNextStatus(record.status==="Pending"?"Present":record.status);setReason("");};
+  const saveCorrection=()=>{
+    if(!editing)return;
+    if(!reason.trim()){notify("A reason is required before an attendance change can be saved.");return;}
+    if(nextStatus===editing.status){notify("Choose a different attendance status.");return;}
+    const before=editing.status;
+    const after=nextStatus;
+    const timestamp=new Date().toLocaleString();
+    const entry:AttendanceAuditEntry={timestamp,actor:users[role].name,action:sessionState==="Finalised"?"Post-finalisation correction":"Attendance update",student:`${editing.name} · ${editing.id}`,before,after,reason:reason.trim()};
+    setRecords(prev=>prev.map(r=>r.id===editing.id?{...r,status:after,time:r.time==="—"?"09:21":r.time}:r));
+    setAuditEntries(prev=>[entry,...prev]);
+    setEditing(null);setReason("");
+    notify(`Attendance updated for ${editing.name}. The change and reason were added to the audit log.`);
+  };
+  const finalise=()=>{
+    if(sessionState==="Finalised")return;
+    const pending=records.filter(r=>r.status==="Pending");
+    setRecords(prev=>prev.map(r=>r.status==="Pending"?{...r,status:"Absent"}:r));
+    setSessionState("Finalised");
+    const timestamp=new Date().toLocaleString();
+    setAuditEntries(prev=>[{timestamp,actor:users[role].name,action:"Finalised session",student:"CSC-201 · Computer Studies",before:"In progress",after:`Finalised · ${pending.length} absent assigned`,reason:"Session closed by authorised staff."},...prev]);
+    notify(`Session finalised locally. ${pending.length} pending record(s) marked Absent. No email was sent.`);
+  };
+  const exportRows=auditEntries.map(e=>[e.timestamp,e.actor,e.action,e.student,e.before,e.after,e.reason]);
+  return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">CSC-201 · Computer Studies · Today 09:00–10:30 · {sessionState}</span></div><div className="hero-actions"><Action variant="secondary" icon="scan" onClick={openScanner}>Open scanner</Action><Action variant="secondary" icon="clock" onClick={()=>setShowAudit(v=>!v)}> {showAudit?"Hide audit":"View audit trail"} </Action><Action icon="check" onClick={finalise} disabled={sessionState==="Finalised"}>{sessionState==="Finalised"?"Finalised":"Finalise session"}</Action></div></div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Staff-controlled attendance changes</strong><span>Students cannot edit attendance. Every staff change requires a reason and records the previous status, new status, actor and timestamp. Absence is assigned only at finalisation.</span></div><Badge tone={toneFor(sessionState)}>{sessionState}</Badge></div>
     <div className="kpi-grid"><Kpi label="Enrolled" value="42" change="Eligible students" icon="users" tone="blue"/><Kpi label="Present" value={String(records.filter(r=>r.status==="Present").length)} change="Confirmed records" icon="check" tone="green"/><Kpi label="Late" value={String(records.filter(r=>r.status==="Late").length)} change="After 09:15" icon="clock" tone="amber"/><Kpi label="Pending" value={String(records.filter(r=>r.status==="Pending").length)} change="Not absent yet" icon="alert" tone="coral"/></div>
-    <div className="card directory-card"><SectionTitle title="Attendance register" subtitle="Select a status to cycle Present, Late and Excused. Corrections create a local audit entry." action={<Action variant="secondary" icon="download" onClick={()=>downloadFile("CSC-201-attendance.csv","Student ID,Name,Status,Time,Method\n"+records.map(r=>Object.values(r).join(",")).join("\n"))}>Export CSV</Action>}/><div className="attendance-register">{records.map((r)=><div className="register-row" key={r.id}><span className="avatar avatar--blue">{r.name.split(" ").map(n=>n[0]).join("")}</span><div><strong>{r.name}</strong><span>{r.id}</span></div><span>{r.time}</span><span>{r.method}</span><Badge tone={toneFor(r.status)}>{r.status}</Badge><Action variant="secondary" compact onClick={()=>{setStatus(r.id);notify(`Correction recorded for ${r.name}; reason: demonstration adjustment.`);}}>Change</Action></div>)}</div></div>
+    <div className="card directory-card"><SectionTitle title="Attendance register" subtitle="Use Update status for an authorised staff entry or correction. A reason is mandatory." action={<Action variant="secondary" icon="download" onClick={()=>downloadFile("CSC-201-attendance.csv","Student ID,Name,Status,Time,Method\n"+records.map(r=>Object.values(r).join(",")).join("\n"))}>Export CSV</Action>}/><div className="attendance-register">{records.map(r=><div className="register-row" key={r.id}><span className="avatar avatar--blue">{r.name.split(" ").map(n=>n[0]).join("")}</span><div><strong>{r.name}</strong><span>{r.id}</span></div><span>{r.time}</span><span>{r.method}</span><Badge tone={toneFor(r.status)}>{r.status}</Badge><Action variant="secondary" compact onClick={()=>beginEdit(r)}>Update status</Action></div>)}</div></div>
+    {showAudit&&<div className="card directory-card audit-inline"><SectionTitle title="Attendance audit trail" subtitle="Local demonstration log. Production audit records must be append-only and server-authenticated." action={<Action variant="secondary" icon="download" onClick={()=>downloadFile("attendance-audit.csv",["Timestamp,Actor,Action,Student / target,Previous status,New status,Reason",...exportRows.map(row=>row.map(v=>`"${String(v).replaceAll('"','""')} "`).join(","))].join("\n"))}>Export audit</Action>}/>{auditEntries.length===0?<StateBlock icon="file" title="No changes recorded yet" detail="Staff updates and session finalisation will appear here."/>:<DataTable headers={["Timestamp","Actor","Action","Student / target","Previous","New status","Reason"]} rows={exportRows}/>}</div>}
+    {editing&&<div className="modal-backdrop"><div className="modal correction-modal"><div className="modal__head"><div><span className="section-title__main">Update attendance status</span><span>{editing.name} · {editing.id}</span></div><button className="icon-action" onClick={()=>setEditing(null)} aria-label="Close"><Icon name="close"/></button></div><div className="correction-summary"><div><span>Previous status</span><Badge tone={toneFor(editing.status)}>{editing.status}</Badge></div><Icon name="arrow"/><div><span>New status</span><Badge tone={toneFor(nextStatus)}>{nextStatus}</Badge></div></div><label className="field"><span>New attendance status</span><select className="field__control" value={nextStatus} onChange={e=>setNextStatus(e.target.value)}>{["Present","Late","Absent","Excused","Pending"].map(s=><option key={s}>{s}</option>)}</select></label><label className="field"><span>Reason for change <b className="required-mark">*</b></span><textarea className="field__control correction-reason" value={reason} onChange={e=>setReason(e.target.value)} placeholder="Explain why this attendance status needs to be changed." rows={3}/></label><div className="data-note"><Icon name="shield" size={15}/> Actor: {users[role].name}. Timestamp will be recorded automatically. {sessionState==="Finalised"?"This is a post-finalisation correction.":"This is a staff attendance update before finalisation."}</div><div className="modal__actions"><Action variant="secondary" onClick={()=>setEditing(null)}>Cancel</Action><Action onClick={saveCorrection} disabled={!reason.trim()||nextStatus===editing.status}>Save change</Action></div></div></div>}
   </>;
 }
+
 function ScannerPanel({ onScan }: { onScan:()=>void }) {
   const [state,setState]=useState("Camera permission required");
   return <><div className="hero-row"><div><span className="page-title">QR attendance scanner</span><span className="page-subtitle">Validates secure student ID tokens for CSC-201 only.</span></div><Badge tone={state==="Camera active"?"success":"warning"}>{state}</Badge></div><div className="scanner-page card"><div className="scanner"><div className="scanner__beam"/><span className="corner corner--tl"/><span className="corner corner--tr"/><span className="corner corner--bl"/><span className="corner corner--br"/><div className="scanner__content"><Icon name="scan" size={48}/><strong>{state}</strong><span>No camera stream is accessed in this frontend demonstration.</span></div></div><div className="scanner-controls"><Action variant="secondary" onClick={()=>setState("Camera unavailable")}>Test unavailable state</Action><Action onClick={()=>{setState("Camera active");onScan();}}>Simulate valid scan</Action></div><div className="state-strip">{["Success","Duplicate","Not enrolled","Invalid ID","Network unavailable"].map(s=><Badge key={s} tone={s==="Success"?"success":s==="Duplicate"?"warning":"danger"}>{s}</Badge>)}</div></div></>;
@@ -315,6 +346,7 @@ export default function App() {
   const [scannerOpen,setScannerOpen]=useState(false);
   const [offlineOpen,setOfflineOpen]=useState(false);
   const [toast,setToast]=useState("");
+  const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
@@ -328,14 +360,14 @@ export default function App() {
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify}/>;\n    if(["Students","Instructors","Instructor Oversight","Admin Management"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
-    if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify}/>;
+    if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
     if(active==="Notifications") return <NotificationsPage role={role}/>;
     if(active==="My Digital ID") return <DigitalId notify={notify}/>;
-    if(active==="Audit Logs") return <AuditPage/>;
+    if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role]);
+  },[active,role,attendanceAudit]);
   if(!signedIn) return <AuthScreen onPreview={()=>{setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}/>;
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
