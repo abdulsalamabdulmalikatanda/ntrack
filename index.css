@@ -590,3 +590,27 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .demo-password-note { color:var(--muted); font-size:10px; }
 .demo-password-note code { margin-left:5px; padding:3px 6px; border-radius:5px; background:#f0f1f4; color:var(--text); font-size:10px; }
 @media(max-width:560px) { .demo-account-list { grid-template-columns:1fr; } }
+
+
+/* Student timetable PDF export */
+.print-only { display:none; }
+.timetable-print-heading { margin-bottom:20px; padding-bottom:12px; border-bottom:2px solid #252b36; }
+.timetable-print-heading strong { display:block; color:#252b36; font-size:22px; letter-spacing:.04em; }
+.timetable-print-heading span { display:block; margin-top:5px; color:#596273; font-size:11px; }
+@media print {
+  @page { size:A4 portrait; margin:14mm; }
+  body * { visibility:hidden !important; }
+  .timetable-page, .timetable-page * { visibility:visible !important; }
+  .timetable-page { position:absolute !important; inset:0 auto auto 0 !important; width:100% !important; margin:0 !important; padding:0 !important; background:#fff !important; color:#202633 !important; }
+  .timetable-page .print-only { display:block !important; }
+  .timetable-page .hero-actions, .timetable-page .toolbar, .timetable-page .security-note, .timetable-page .status-banner { display:none !important; }
+  .timetable-page .hero-row { margin:0 0 16px !important; }
+  .timetable-page .page-title { color:#202633 !important; font-size:19px !important; }
+  .timetable-page .page-subtitle { color:#596273 !important; }
+  .timetable-page .timetable-list { display:block !important; }
+  .timetable-page .timetable-day { break-inside:avoid; margin:0 0 12px !important; padding:12px !important; border:1px solid #d8dde5 !important; box-shadow:none !important; background:#fff !important; }
+  .timetable-page .timetable-day__head { color:#202633 !important; }
+  .timetable-page .timetable-entry { break-inside:avoid; border-color:#e3e7ed !important; }
+  .timetable-page .timetable-entry__time strong, .timetable-page .timetable-entry__body strong { color:#202633 !important; }
+  .timetable-page .timetable-entry__time span, .timetable-page .timetable-entry__body span, .timetable-page .timetable-entry__body small { color:#596273 !important; }
+}
