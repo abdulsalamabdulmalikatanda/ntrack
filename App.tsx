@@ -276,13 +276,33 @@ function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:str
 }
 
 type SessionStatus = "Scheduled" | "Open" | "In progress" | "Closing" | "Finalised" | "Cancelled";
-type DemoSession = { id:string; course:string; section:string; instructor:string; schedule:string; enrolled:number; checkedIn:number; status:SessionStatus; absent:number };
-const initialSessions:DemoSession[]=[
-    {id:"SES-2026-091",course:"CSC-201 · Computer Studies",section:"Section A",instructor:"Dr. Maya Chen",schedule:"Today · 09:00–10:30 · Lab 04",enrolled:42,checkedIn:34,status:"In progress",absent:0},
-    {id:"SES-2026-092",course:"BUS-105 · Business Fundamentals",section:"Section A",instructor:"James Okafor",schedule:"Today · 11:00–12:30 · Room 12",enrolled:38,checkedIn:0,status:"Scheduled",absent:0},
-    {id:"SES-2026-093",course:"DES-110 · Design Principles",section:"Section A",instructor:"Amara Bello",schedule:"Today · 13:30–15:00 · Studio 2",enrolled:31,checkedIn:0,status:"Scheduled",absent:0},
-    {id:"SES-2026-088",course:"MAT-203 · Applied Mathematics",section:"Section B",instructor:"Samuel Reed",schedule:"Yesterday · 10:00–11:30 · Room 08",enrolled:36,checkedIn:33,status:"Finalised",absent:3},
-  ];
+type DemoSession = { id:string; course:string; section:string; instructor:string; schedule:string; enrolled:number; checkedIn:number; status:SessionStatus; absent:number; dateKey?:string; timetableEntryId?:string; startTime?:string; endTime?:string; autoManaged?:boolean; manualOverride?:boolean };
+function localDateKey(date:Date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
+function timetableSessionStatus(start:string,end:string,now:Date,checkedIn:number):SessionStatus{
+  const [sh,sm]=start.split(":").map(Number),[eh,em]=end.split(":").map(Number);
+  const startAt=new Date(now.getFullYear(),now.getMonth(),now.getDate(),sh,sm);
+  const endAt=new Date(now.getFullYear(),now.getMonth(),now.getDate(),eh,em);
+  if(now<startAt)return "Scheduled";
+  if(now<endAt)return checkedIn>0?"In progress":"Open";
+  if(now.getTime()<endAt.getTime()+15*60*1000)return "Closing";
+  return "Finalised";
+}
+function buildTodaySessions(entries:TimetableEntry[],previous:DemoSession[],now=new Date()):DemoSession[]{
+  const today=localDateKey(now),day=now.toLocaleDateString("en-US",{weekday:"long"});
+  const existing=new Map(previous.filter(s=>s.timetableEntryId).map(s=>[s.timetableEntryId!,s]));
+  const generated=entries.filter(e=>e.status==="Published"&&e.day===day).map(entry=>{
+    const old=existing.get(entry.id);
+    const enrolled=Object.values(demoStudentEnrolments).filter(items=>items.some(item=>item.courseCode===entry.course.split(" · ")[0].trim()&&item.section===entry.section)).length;
+    const automaticStatus=timetableSessionStatus(entry.start,entry.end,now,old?.checkedIn||0);
+    const status=old?.manualOverride&&automaticStatus!=="Closing"&&automaticStatus!=="Finalised"?old.status:automaticStatus;
+    const id="SES-"+today.replaceAll("-","")+"-"+entry.id;
+    return {id,course:entry.course,section:entry.section,instructor:entry.instructor,schedule:`Today · ${entry.start}–${entry.end} · ${entry.room}`,enrolled,checkedIn:old?.checkedIn||0,status,absent:status==="Finalised"?Math.max(0,enrolled-(old?.checkedIn||0)):0,dateKey:today,timetableEntryId:entry.id,startTime:entry.start,endTime:entry.end,autoManaged:true,manualOverride:old?.manualOverride||false} as DemoSession;
+  });
+  const nonTimetable=previous.filter(s=>!s.timetableEntryId);
+  const historical=previous.filter(s=>s.timetableEntryId&&s.dateKey!==today);
+  return [...generated,...nonTimetable,...historical];
+}
+const initialSessions:DemoSession[]=buildTodaySessions(seedTimetable,[],new Date());
 function ClassSessionsPage({ role, notify, sessions, setSessions, setRecords }: { role:Role; notify:(text:string)=>void; sessions:DemoSession[]; setSessions:(value:DemoSession[]|((prev:DemoSession[])=>DemoSession[]))=>void; setRecords:(value:AttendanceRecord[]|((prev:AttendanceRecord[])=>AttendanceRecord[]))=>void }) {
   const [selected,setSelected]=useState("SES-2026-091");
   const [showSchedule,setShowSchedule]=useState(false);
@@ -293,8 +313,7 @@ function ClassSessionsPage({ role, notify, sessions, setSessions, setRecords }: 
   const isInstructor=role==="Instructor";
   const canManage=role==="Admin"||role==="Super Admin"||isInstructor;
   const update=(id:string,status:SessionStatus)=>{
-    setSessions(prev=>prev.map(s=>s.id===id?{...s,status,absent:status==="Finalised"?Math.max(0,s.enrolled-s.checkedIn):s.absent}:s));
-    if(status==="Finalised") setRecords(prev=>prev.map(r=>r.status==="Pending"?{...r,status:"Absent"}:r));
+    setSessions(prev=>prev.map(s=>s.id===id?{...s,status,manualOverride:s.autoManaged?true:s.manualOverride,absent:status==="Finalised"?Math.max(0,s.enrolled-s.checkedIn):s.absent}:s));
     if(status==="Finalised") notify("Session finalised in this demo. Pending records were marked Absent and an absence-notification event was queued. No email was sent.");
     else notify(`Session status changed to ${status} in this local demo.`);
   };
@@ -509,6 +528,7 @@ export default function App() {
   const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);
   const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
   const [profilePhotos,setProfilePhotos]=useState<Partial<Record<Role,string>>>({});
+  useEffect(()=>{const sync=()=>setSessions(previous=>buildTodaySessions(timetableEntries,previous,new Date()));sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
