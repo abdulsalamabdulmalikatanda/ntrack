@@ -10,13 +10,13 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Dashboard", icon: "grid" }, { label: "Admin Management", icon: "shield" }, { label: "Instructor Oversight", icon: "users" },
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Attendance", icon: "scan" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
-    { label: "My Digital ID", icon: "id" }, { label: "Institution Settings", icon: "settings" },
+    { label: "My Digital ID", icon: "id" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
     { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Reports", icon: "chart" },
-    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "My Digital ID", icon: "id" }, { label: "Settings", icon: "settings" },
+    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "My Digital ID", icon: "id" }, { label: "Settings", icon: "settings" },
   ],
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
@@ -379,6 +379,33 @@ function ScannerPanel({ onScan }: { onScan:()=>void }) {
   const [state,setState]=useState("Camera permission required");
   return <><div className="hero-row"><div><span className="page-title">QR attendance scanner</span><span className="page-subtitle">Validates secure student ID tokens for CSC-201 only.</span></div><Badge tone={state==="Camera active"?"success":"warning"}>{state}</Badge></div><div className="scanner-page card"><div className="scanner"><div className="scanner__beam"/><span className="corner corner--tl"/><span className="corner corner--tr"/><span className="corner corner--bl"/><span className="corner corner--br"/><div className="scanner__content"><Icon name="scan" size={48}/><strong>{state}</strong><span>No camera stream is accessed in this frontend demonstration.</span></div></div><div className="scanner-controls"><Action variant="secondary" onClick={()=>setState("Camera unavailable")}>Test unavailable state</Action><Action onClick={()=>{setState("Camera active");onScan();}}>Simulate valid scan</Action></div><div className="state-strip">{["Success","Duplicate","Not enrolled","Invalid ID","Network unavailable"].map(s=><Badge key={s} tone={s==="Success"?"success":s==="Duplicate"?"warning":"danger"}>{s}</Badge>)}</div></div></>;
 }
+function InstitutionQrPosterPage({ role, notify }: { role:Role; notify:(message:string)=>void }) {
+  const [institution,setInstitution]=useState("N-Tels");
+  const attendanceUrl=window.location.origin+"/?attendance=1";
+  const qrImageUrl="https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=18&data="+encodeURIComponent(attendanceUrl);
+  const printPoster=()=>{
+    const win=window.open("","_blank");
+    if(!win){notify("Allow pop-ups to open the printable poster.");return;}
+    const safeInstitution=institution.replace(/[&<>"]/g,"");
+    win.document.write(\`<!doctype html><html><head><title>NTrack attendance QR poster</title><style>
+      *{box-sizing:border-box}body{margin:0;padding:32px;font-family:Arial,sans-serif;color:#25263a;text-align:center}
+      .poster{max-width:720px;margin:0 auto;border:3px solid #25263a;border-radius:22px;padding:38px 30px}
+      .brand{font-size:22px;font-weight:800;letter-spacing:1px;color:#f04d45}.eyebrow{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#6c7080;margin-top:22px}
+      h1{font-size:34px;margin:12px 0}.copy{font-size:17px;line-height:1.5;color:#55596b;max-width:480px;margin:0 auto 20px}
+      img{width:310px;height:310px;object-fit:contain;display:block;margin:14px auto}.steps{font-size:15px;line-height:1.8;margin-top:16px}
+      .url{font-size:10px;color:#777;overflow-wrap:anywhere;margin-top:18px}
+      @media print{body{padding:0}.poster{border:2px solid #222;max-width:none;min-height:95vh;display:flex;flex-direction:column;justify-content:center}}
+    </style></head><body><main class="poster"><div class="brand">NTRACK · \${safeInstitution}</div><div class="eyebrow">Student attendance</div><h1>Scan to access attendance</h1><p class="copy">Use your phone camera to scan this permanent NTrack QR code. Sign in with your own student account and follow the attendance instructions.</p><img src="\${qrImageUrl}" alt="NTrack attendance QR code"/><div class="steps"><b>1.</b> Scan this code &nbsp; <b>2.</b> Sign in &nbsp; <b>3.</b> Check in when your class session is open</div><p class="url">\${attendanceUrl}</p></main><script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>\`);
+    win.document.close();
+  };
+  if(role!=="Admin"&&role!=="Super Admin")return <StateBlock icon="shield" title="Access restricted" detail="Only Admin and Super Admin can generate the institution attendance poster."/>;
+  return <><div className="hero-row"><div><span className="page-title">Institution QR Poster</span><span className="page-subtitle">Generate the permanent QR poster students use to reach NTrack attendance.</span></div><Action icon="printer" onClick={printPoster}>Print / Save as PDF</Action></div>
+    <div className="status-banner"><Icon name="info"/><div><strong>One permanent institution QR code</strong><span>Print this poster once and place it at the institution's approved attendance points. You do not need to replace it for each class or each day.</span></div><Badge tone="success">Permanent entry link</Badge></div>
+    <div className="institution-poster-layout"><section className="card institution-poster-preview"><div className="poster-brand">NTRACK <span>· {institution}</span></div><span className="poster-eyebrow">STUDENT ATTENDANCE</span><h2>Scan to access attendance</h2><p>Scan this code with your phone camera. Sign in with your own student account and follow the attendance instructions.</p><img src={qrImageUrl} alt="Permanent NTrack student attendance QR code" /><strong>Scan · Sign in · Check in</strong><small>Attendance is available only when an eligible class session is open.</small></section>
+    <section className="card institution-poster-controls"><SectionTitle title="Poster settings" subtitle="This preview uses the institution-wide entry point."/><Field label="Institution name on poster" value={institution} onChange={setInstitution}/><div className="poster-url"><span>Permanent attendance link</span><code>{attendanceUrl}</code><Action compact variant="secondary" icon="copy" onClick={()=>{void navigator.clipboard?.writeText(attendanceUrl);notify("Attendance link copied if clipboard access is available.");}}>Copy link</Action></div><div className="security-note"><Icon name="shield"/><div><strong>The poster does not mark attendance by itself</strong><span>It only opens NTrack. A student must sign in, and NTrack must find an eligible open session before allowing check-in. The live session rules are checked separately.</span></div></div><Action block icon="printer" onClick={printPoster}>Print poster / Save as PDF</Action><p className="poster-demo-note">Preview limitation: this frontend demo uses an online QR image service and local demo data. Permanent institution settings and secure attendance validation will require the backend.</p></section></div>
+  </>;
+}
+
 function CheckInPage({ onCheckIn }: { onCheckIn:()=>void }) {
   const [result,setResult]=useState("");
   const [attendanceState,setAttendanceState]=useState<"Not checked in"|"Present"|"Checked out">("Not checked in");
@@ -465,8 +492,8 @@ function RoleSwitcher({ role, onChange, onClose }:{role:Role;onChange:(r:Role)=>
 export default function App() {
   const [demoMode,setDemoMode]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [signedIn,setSignedIn]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
-  const [role,setRole]=useState<Role>("Admin");
-  const [active,setActive]=useState("Dashboard");
+  const [role,setRole]=useState<Role>(()=>new URLSearchParams(window.location.search).get("attendance")==="1"?"Student":"Admin");
+  const [active,setActive]=useState(()=>new URLSearchParams(window.location.search).get("attendance")==="1"?"Check In":"Dashboard");
   const [mobileOpen,setMobileOpen]=useState(false);
   const [roleOpen,setRoleOpen]=useState(false);
   const [scannerOpen,setScannerOpen]=useState(false);
@@ -492,6 +519,7 @@ export default function App() {
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
     if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify}/>;
+    if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
@@ -502,7 +530,7 @@ export default function App() {
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos]);
   if(!signedIn) return <AuthScreen
     onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
-    onDemoLogin={(nextRole)=>{setRole(nextRole);setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
+    onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
   />;
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
