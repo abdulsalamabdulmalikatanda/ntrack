@@ -1,13 +1,40 @@
-# Figma Make and Code Layers files
+# NTrack
 
-This directory contains scripts, configuration, and generated files that Figma
-Make and Code Layers use to install dependencies, run your app, build previews,
-and publish your site.
+NTrack is an institutional academic and attendance management application.
 
-Commit this directory to your repository so Figma Make and Code Layers can reuse
-it the next time this repository is imported and start your preview server right
-away, without setting up the project from scratch.
+## Current application
 
-To learn more about these files, see
-[Use Git with Figma Make and code layers](https://help.figma.com/hc/en-us/articles/44220165255063-Use-Git-with-Figma-Make-and-code-layers#h_01M5X47F86RN1RW0F8565KZHB8)
-in the Figma Help Center.
+The active frontend is a React 19 + TypeScript + Vite application.
+
+- `index.html` is the single web entry point.
+- `main.tsx` mounts the React application.
+- `App.tsx` contains the current interface preview.
+- `index.css` contains the design system and responsive styles.
+- `sw.js` provides a limited static-asset/offline shell cache.
+
+Legacy standalone HTML dashboards and their separate Supabase client have been removed from the active repair branch. The Git history retains the prior files.
+
+## Development scripts
+
+- `pnpm dev` — start the Vite development server.
+- `pnpm typecheck` — run the TypeScript compiler without emitting files.
+- `pnpm build` — create a production build.
+- `pnpm check` — run type checking and the production build.
+- `pnpm preview` — preview a production build locally.
+
+## Important status
+
+The current application is a frontend demonstration. Login, student registration, password recovery, QR scanning, attendance writes, reports, notifications, awards, and offline attendance synchronization are not connected to a live backend.
+
+The "Open sample workspace" option is for interface review only. It is not authentication and must never be used as a production access mechanism.
+
+Supabase has intentionally not been connected as part of this frontend cleanup. Before integration, the product's role model, academic structure, authentication lifecycle, attendance rules, and row-level security policies must be implemented and tested together.
+
+## Product roles
+
+- Super Admin
+- Admin
+- Instructor
+- Student
+
+Roles are intended to be resolved from the authenticated and authorised account, never selected by the user on the production login screen.
