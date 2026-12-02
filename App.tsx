@@ -361,7 +361,8 @@ export default function App() {
     if(active==="Student Approvals" || active==="My Students") return <StudentApprovalsPage role={role} notify={notify}/>;
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
-    if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify}/>;\n    if(["Students","Instructors","Instructor Oversight","Admin Management"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
+    if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify}/>;
+    if(["Students","Instructors","Instructor Oversight","Admin Management"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
