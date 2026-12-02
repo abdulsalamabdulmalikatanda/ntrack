@@ -40,11 +40,7 @@
 .app-shell { min-height: 100vh; display: flex; background: var(--canvas); }
 .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; width: 264px; display: flex; flex-direction: column; padding: 28px 18px 20px; color: #fff; background: var(--slate); transition: transform .25s ease; }
 .brand { height: 42px; display: flex; align-items: center; gap: 12px; padding: 0 10px; }
-.brand__mark { width: 31px; height: 31px; position: relative; transform: rotate(-8deg); }
-.brand__mark span { position: absolute; display: block; width: 8px; border-radius: 5px; background: var(--coral); }
-.brand__mark span:nth-child(1) { height: 17px; left: 2px; bottom: 3px; }
-.brand__mark span:nth-child(2) { height: 25px; left: 11px; bottom: 3px; }
-.brand__mark span:nth-child(3) { height: 12px; left: 20px; bottom: 3px; background: #fff; }
+.brand__mark { width: 31px; height: 31px; flex: 0 0 31px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--coral); color: #fff; font-size: 22px; line-height: 1; font-weight: 800; letter-spacing: -1px; font-family: Arial, sans-serif; }
 .brand__name { font-size: 23px; font-weight: 750; letter-spacing: -.6px; }
 .role-card { display: flex; align-items: center; gap: 10px; margin: 25px 0 18px; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: var(--radius-md); background: rgba(255,255,255,.06); }
 .role-card div { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
