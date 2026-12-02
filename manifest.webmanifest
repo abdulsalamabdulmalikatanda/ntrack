@@ -1,9 +1,12 @@
 {
+  "id": "/",
   "name": "NTrack Institutional Attendance",
   "short_name": "NTrack",
-  "description": "Institutional attendance and academic management",
+  "description": "Institutional academic, timetable and attendance management.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#F5F6F8",
   "theme_color": "#313248",
   "icons": [
@@ -11,13 +14,13 @@
       "src": "/ntrack-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/ntrack-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
