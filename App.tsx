@@ -3,6 +3,7 @@ import type { Role, IconName } from "./types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl, StateBlock, Field, toneFor } from "./components/ui";
 import AuthScreen from "./pages/AuthScreen";
 import Dashboard from "./pages/Dashboard";
+import { users } from "./data/demoData";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
