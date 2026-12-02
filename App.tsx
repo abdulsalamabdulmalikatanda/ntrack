@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import type { Role, IconName } from "./types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl, StateBlock, Field, toneFor } from "./components/ui";
 import AuthScreen from "./pages/AuthScreen";
@@ -10,17 +10,17 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Dashboard", icon: "grid" }, { label: "Admin Management", icon: "shield" }, { label: "Instructor Oversight", icon: "users" },
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Attendance", icon: "scan" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
-    { label: "Institution Settings", icon: "settings" },
+    { label: "My Digital ID", icon: "id" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
     { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Reports", icon: "chart" },
-    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Settings", icon: "settings" },
+    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "My Digital ID", icon: "id" }, { label: "Settings", icon: "settings" },
   ],
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
-    { label: "Class Sessions", icon: "calendar" }, { label: "QR Attendance Scanner", icon: "scan" }, { label: "Manual Attendance", icon: "person" },
+    { label: "Class Sessions", icon: "calendar" }, { label: "QR Attendance Scanner", icon: "scan" }, { label: "Manual Attendance", icon: "person" }, { label: "My Digital ID", icon: "id" },
     { label: "Attendance History", icon: "clock" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
   Student: [
@@ -325,7 +325,7 @@ function AttendancePage({ role, page, openScanner, notify, auditEntries, setAudi
   const [editing,setEditing]=useState<(typeof attendanceStudents)[number] | null>(null);
   const [nextStatus,setNextStatus]=useState("Present");
   const [reason,setReason]=useState("");
-  const [showAudit,setShowAudit]=useState(false);
+  const [showAudit,setShowAudit]=useState(false);\n  const [manualQuery,setManualQuery]=useState("");
   const studentCheckIn=()=>notify("Check-in accepted for Amelia Kim. Duplicate attempts will return the existing record.");
   if(role==="Student" && page==="Check In") return <CheckInPage onCheckIn={studentCheckIn}/>;
   if(role==="Student") return <StudentHistory page={page}/>;
@@ -354,9 +354,20 @@ function AttendancePage({ role, page, openScanner, notify, auditEntries, setAudi
     notify(`Session finalised locally. ${pending.length} pending record(s) marked Absent. No email was sent.`);
   };
   const exportRows=auditEntries.map(e=>[e.timestamp,e.actor,e.action,e.student,e.before,e.after,e.reason]);
+  const manualMatches=studentRows.filter(row=>row[3]==="Active"&&row.slice(0,3).join(" ").toLowerCase().includes(manualQuery.toLowerCase()));
+  const markManual=(row:string[])=>{
+    const existing=records.find(record=>record.id===row[0]);
+    if(existing&&existing.status!=="Pending"){notify(existing.name+" already has an attendance record. No duplicate was created.");return;}
+    const time=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+    setRecords(prev=>existing?prev.map(record=>record.id===row[0]?{...record,status:"Present",time,method:"Manual staff mark"}:record):[...prev,{id:row[0],name:row[1],status:"Present",time,method:"Manual staff mark"}]);
+    setAuditEntries(prev=>[{timestamp:new Date().toLocaleString(),actor:users[role].name,action:"Manual attendance mark",student:row[1]+" · "+row[0],before:existing?.status||"No record",after:"Present",reason:"Marked by authorised staff using student search."},...prev]);
+    setManualQuery("");
+    notify("Attendance marked for "+row[1]+". The staff action was added to the local audit trail.");
+  };
   return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">{activeSession?.course ?? "No active session"} · {activeSession?.schedule ?? "No session scheduled"} · {sessionState}</span></div><div className="hero-actions"><Action variant="secondary" icon="scan" onClick={openScanner}>Open scanner</Action><Action variant="secondary" icon="clock" onClick={()=>setShowAudit(v=>!v)}> {showAudit?"Hide audit":"View audit trail"} </Action><Action icon="check" onClick={finalise} disabled={sessionState==="Finalised"}>{sessionState==="Finalised"?"Finalised":"Finalise session"}</Action></div></div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Staff-controlled attendance changes</strong><span>Students cannot edit attendance. Every staff change requires a reason and records the previous status, new status, actor and timestamp. Absence is assigned only at finalisation.</span></div><Badge tone={toneFor(sessionState)}>{sessionState}</Badge></div>
     <div className="kpi-grid"><Kpi label="Enrolled" value="42" change="Eligible students" icon="users" tone="blue"/><Kpi label="Present" value={String(records.filter(r=>r.status==="Present").length)} change="Confirmed records" icon="check" tone="green"/><Kpi label="Late" value={String(records.filter(r=>r.status==="Late").length)} change="After 09:15" icon="clock" tone="amber"/><Kpi label="Pending" value={String(records.filter(r=>r.status==="Pending").length)} change="Not absent yet" icon="alert" tone="coral"/></div>
+    <div className="card manual-attendance-panel"><SectionTitle title="Manual attendance" subtitle="Search by student name or ID when a student cannot scan."/><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search student for manual attendance" placeholder="Search student name or ONT ID…" value={manualQuery} onChange={e=>setManualQuery(e.target.value)}/></div>{manualQuery.trim()&&<div className="manual-search-results">{manualMatches.length?manualMatches.map(row=><div className="manual-search-row" key={row[0]}><div><strong>{row[1]}</strong><span>{row[0]} · {row[2]}</span></div><Action compact onClick={()=>markManual(row)}>Mark present</Action></div>):<StateBlock icon="search" title="No active student found" detail="Check the name or student ID and try again."/>}</div>}</div>
     <div className="card directory-card"><SectionTitle title="Attendance register" subtitle="Use Update status for an authorised staff entry or correction. A reason is mandatory." action={<Action variant="secondary" icon="download" onClick={()=>downloadFile("CSC-201-attendance.csv","Student ID,Name,Status,Time,Method\n"+records.map(r=>Object.values(r).join(",")).join("\n"))}>Export CSV</Action>}/><div className="attendance-register">{records.map(r=><div className="register-row" key={r.id}><span className="avatar avatar--blue">{r.name.split(" ").map(n=>n[0]).join("")}</span><div><strong>{r.name}</strong><span>{r.id}</span></div><span>{r.time}</span><span>{r.method}</span><Badge tone={toneFor(r.status)}>{r.status}</Badge><Action variant="secondary" compact onClick={()=>beginEdit(r)}>Update status</Action></div>)}</div></div>
     {showAudit&&<div className="card directory-card audit-inline"><SectionTitle title="Attendance audit trail" subtitle="Local demonstration log. Production audit records must be append-only and server-authenticated." action={<Action variant="secondary" icon="download" onClick={()=>downloadFile("attendance-audit.csv",["Timestamp,Actor,Action,Student / target,Previous status,New status,Reason",...exportRows.map(row=>row.map(v=>`"${String(v).replaceAll('"','""')} "`).join(","))].join("\n"))}>Export audit</Action>}/>{auditEntries.length===0?<StateBlock icon="file" title="No changes recorded yet" detail="Staff updates and session finalisation will appear here."/>:<DataTable headers={["Timestamp","Actor","Action","Student / target","Previous","New status","Reason"]} rows={exportRows}/>}</div>}
     {editing&&<div className="modal-backdrop"><div className="modal correction-modal"><div className="modal__head"><div><span className="section-title__main">Update attendance status</span><span>{editing.name} · {editing.id}</span></div><button className="icon-action" onClick={()=>setEditing(null)} aria-label="Close"><Icon name="close"/></button></div><div className="correction-summary"><div><span>Previous status</span><Badge tone={toneFor(editing.status)}>{editing.status}</Badge></div><Icon name="arrow"/><div><span>New status</span><Badge tone={toneFor(nextStatus)}>{nextStatus}</Badge></div></div><label className="field"><span>New attendance status</span><select className="field__control" value={nextStatus} onChange={e=>setNextStatus(e.target.value)}>{["Present","Late","Absent","Excused","Pending"].map(s=><option key={s}>{s}</option>)}</select></label><label className="field"><span>Reason for change <b className="required-mark">*</b></span><textarea className="field__control correction-reason" value={reason} onChange={e=>setReason(e.target.value)} placeholder="Explain why this attendance status needs to be changed." rows={3}/></label><div className="data-note"><Icon name="shield" size={15}/> Actor: {users[role].name}. Timestamp will be recorded automatically. {sessionState==="Finalised"?"This is a post-finalisation correction.":"This is a staff attendance update before finalisation."}</div><div className="modal__actions"><Action variant="secondary" onClick={()=>setEditing(null)}>Cancel</Action><Action onClick={saveCorrection} disabled={!reason.trim()||nextStatus===editing.status}>Save change</Action></div></div></div>}
@@ -369,8 +380,15 @@ function ScannerPanel({ onScan }: { onScan:()=>void }) {
 }
 function CheckInPage({ onCheckIn }: { onCheckIn:()=>void }) {
   const [result,setResult]=useState("");
-  return <div className="checkin-layout"><div><span className="page-title">Student self-check-in</span><span className="page-subtitle">Authenticated account: Amelia Kim · Only your own attendance can be recorded.</span></div><div className="checkin-card card"><div className="session-chip"><Badge tone="success">Session open</Badge><span>QR refreshes every 45 seconds</span></div><div className="qr-frame"><div className="qr-pattern"/><span>Session QR</span></div><strong>CSC-201 · Computer Studies</strong><span>Today, 09:00–10:30 · Lab 04</span><Action icon="scan" onClick={()=>{setResult("Attendance confirmed at 09:04. A repeat attempt returns this existing record.");onCheckIn();}}>Simulate QR scan</Action>{result&&<div className="form-message success"><Icon name="check" size={17}/>{result}</div>}</div><div className="security-note"><Icon name="shield"/><div><strong>Secure self-check-in</strong><span>The real server must validate your session, identity, enrolment, expiry and duplicate status. Location is never the sole proof.</span></div></div></div>;
+  const [attendanceState,setAttendanceState]=useState<"Not checked in"|"Present"|"Checked out">("Not checked in");
+  const [deviceMessage,setDeviceMessage]=useState("");
+  const confirm=(checkout=false)=>{
+    if(checkout){setAttendanceState("Checked out");setResult("Checkout recorded in this demonstration.");return;}
+    setAttendanceState("Present");setResult("Attendance confirmed. Your arrival time has been recorded in this demonstration.");onCheckIn();
+  };
+  return <div className="checkin-layout"><div><span className="page-title">Student self-attendance</span><span className="page-subtitle">Signed-in account: Amelia Kim · Your account can submit attendance only for itself.</span></div><div className="checkin-card card"><div className="session-chip"><Badge tone="success">Session open</Badge><span>CSC-201 · Computer Studies · Lab 04</span></div><div className="self-device"><Icon name="id" size={21}/><div><strong>Registered attendance device</strong><span>This phone is recognised in this demonstration.</span></div><Badge tone="success">Recognised</Badge></div><div className="qr-frame"><div className="qr-pattern"/><span>Classroom entry QR</span></div><strong>Classroom QR recognised</strong><span>In a live system, scanning the classroom QR with your phone camera opens this page. Your signed-in account and active session are checked before attendance can be submitted.</span><div className="checkin-actions"><Action icon="check" disabled={attendanceState==="Present"} onClick={()=>confirm()}>Check in</Action><Action variant="secondary" icon="clock" disabled={attendanceState!=="Present"} onClick={()=>confirm(true)}>Check out</Action></div><div className="session-chip"><span>Current attendance status</span><Badge tone={attendanceState==="Present"?"success":attendanceState==="Checked out"?"info":"warning"}>{attendanceState}</Badge></div>{result&&<div className="form-message success"><Icon name="check" size={17}/>{result}</div>}<Action variant="ghost" compact onClick={()=>setDeviceMessage("Device replacement requested. In production, verify account ownership, revoke the old device and register this phone.")}>My phone changed</Action>{deviceMessage&&<div className="form-message info">{deviceMessage}</div>}</div><div className="security-note"><Icon name="shield"/><div><strong>Attendance security</strong><span>The production server must verify the authenticated account, registered device, active enrolment, short-lived session challenge, expiry and duplicate status. Location is supporting evidence only, not the sole proof of presence.</span></div></div><div className="security-note"><Icon name="alert"/><div><strong>Phone sharing limitation</strong><span>A recognised phone cannot prove who is physically holding it. Unusual account/device use should be flagged, and students without phones can use instructor scanning or authorised manual attendance.</span></div></div></div>;
 }
+
 function StudentHistory({ page }: { page:string }) {
   const [tab,setTab]=useState(page==="Daily Attendance"?"Daily attendance":"Session attendance");
   const session=[["30 Sep","CSC-201","Computer Studies","09:04","Present"],["27 Sep","BUS-105","Business Fundamentals","11:12","Present"],["26 Sep","DES-110","Design Principles","13:48","Late"],["24 Sep","CSC-201","Computer Studies","—","Excused"]];
@@ -381,8 +399,24 @@ function StudentHistory({ page }: { page:string }) {
   return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">Personal records only · Daily and class-session attendance are reported separately.</span></div><Action variant="secondary" icon="download" onClick={()=>downloadFile("my-attendance.csv",headers.join(",")+"\n"+rows.map(r=>r.join(",")).join("\n"))}>Download CSV</Action></div><div className="card directory-card"><div className="tabs">{["Session attendance","Daily attendance","Course summary"].map(item=><span role="button" tabIndex={0} className={tab===item?"active":""} key={item} onClick={()=>setTab(item)} onKeyDown={(e)=>activate(e,()=>setTab(item))}>{item}</span>)}</div><DataTable headers={headers} rows={rows}/></div></>;
 }
 
-function DigitalId({notify}:{notify:(t:string)=>void}) {
-  return <><div className="hero-row"><div><span className="page-title">My digital ID</span><span className="page-subtitle">Use this secure identity QR for authorised staff scanning. It is not a session QR.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={()=>window.print()}>Print ID</Action></div></div><div className="id-layout"><div className="student-id"><div className="student-id__top"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div><span>Northbridge Academy</span></div><div className="student-id__body"><span className="id-photo">AK</span><div><small>STUDENT</small><strong>Amelia Kim</strong><span>Computer Studies · 2026/2027</span><span className="id-number">ONT-26-001</span><Badge tone="success">Active</Badge></div><div className="qr-pattern small"/></div><div className="student-id__foot"><Icon name="shield" size={16}/><span>Secure opaque token · Personal data is not embedded</span></div></div><div className="card id-help"><SectionTitle title="Identity status" subtitle="Approved 14 August 2026"/><Quick icon="check" title="Account active" detail="Email verified and institution approved" action="Details" onClick={()=>notify("Account approved on 14 August 2026; status Active.")}/><Quick icon="book" title="4 active enrolments" detail="Academic period 2026/2027" action="View" onClick={()=>notify("Active enrolments: CSC-201, BUS-105, DES-110 and MAT-203.")}/><Quick icon="scan" title="ID QR ready" detail="For authorised staff scanning only" action="Expand" onClick={()=>notify("Secure identity QR expanded. This token contains no personal details.")}/></div></div></>;
+function DigitalId({role,photo,onPhotoChange,notify}:{role:Role;photo:string;onPhotoChange:(value:string)=>void;notify:(t:string)=>void}) {
+  const student=role==="Student";
+  const name=users[role].name;
+  const initials=users[role].initials;
+  const staffId=role==="Instructor"?"STF-26-001":role==="Admin"?"STF-26-002":"STF-26-003";
+  const id=student?"ONT-26-001":staffId;
+  const department=student?"Computer Studies":role==="Instructor"?"Computer Studies":role==="Admin"?"Administration":"Executive Office";
+  const handlePhoto=(event:ChangeEvent<HTMLInputElement>)=>{
+    const file=event.target.files?.[0];
+    if(!file)return;
+    if(!file.type.startsWith("image/")){notify("Choose an image file for your profile photo.");event.target.value="";return;}
+    if(file.size>3*1024*1024){notify("Choose an image smaller than 3 MB.");event.target.value="";return;}
+    const reader=new FileReader();
+    reader.onload=()=>{if(typeof reader.result==="string"){onPhotoChange(reader.result);notify("Profile photo updated on this demonstration ID card. It is not uploaded to a server.");}};
+    reader.readAsDataURL(file);
+  };
+  return <><div className="hero-row"><div><span className="page-title">My digital ID</span><span className="page-subtitle">{student?"Your student identity card for authorised staff attendance scanning.":"Your staff identity card. It identifies you and is separate from attendance clock-in/out."}</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={()=>window.print()}>Print ID</Action></div></div>
+    <div className="id-layout"><div className="student-id"><div className="student-id__top"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div><span>N-Tels</span></div><div className="student-id__body"><span className="id-photo">{photo?<img src={photo} alt={name+" profile"}/>:initials}</span><div><small>{student?"STUDENT":"STAFF"}</small><strong>{name}</strong><span>Role: {student?"Student":role}</span><span>Department: {department}</span><span className="id-number">{id}</span><Badge tone="success">Active</Badge></div><div className="qr-pattern small"/></div><div className="student-id__foot"><Icon name="shield" size={16}/><span>{student?"Student identity QR · For authorised staff scanning":"Staff identity QR · Not used for attendance clock-in/out"}</span></div></div><div className="card id-help"><SectionTitle title="Profile photo" subtitle="Upload a clear, recent photo for your ID card."/><label className="photo-upload"><span className="photo-upload__preview">{photo?<img src={photo} alt="Profile preview"/>:initials}</span><span><strong>{photo?"Change profile photo":"Upload profile photo"}</strong><small>JPG, PNG or WEBP · Maximum 3 MB</small></span><input type="file" accept="image/*" onChange={handlePhoto}/></label><div className="security-note"><Icon name="shield"/><div><strong>Photo privacy</strong><span>This preview keeps the selected image in temporary app state only. Permanent photo storage and access controls will be connected with the backend later.</span></div></div><SectionTitle title="ID information" subtitle="N-Tels · NTrack"/><div className="id-detail-list"><div><span>{student?"Student ID":"Staff ID"}</span><strong>{id}</strong></div><div><span>Full name</span><strong>{name}</strong></div><div><span>Role</span><strong>{student?"Student":role}</strong></div><div><span>Department</span><strong>{department}</strong></div></div><Action variant="secondary" icon="check" onClick={()=>notify("Your ID details are displayed. Changes to official identity records require an authorised update.")}>Review ID details</Action></div></div></>;
 }
 
 function ReportsPage({ role, notify }: { role:Role; notify:(t:string)=>void }) {
@@ -440,7 +474,7 @@ export default function App() {
   const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);
   const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);
   const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);
-  const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
+  const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);\n  const [profilePhotos,setProfilePhotos]=useState<Record<Role,string>>({});
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
@@ -460,10 +494,10 @@ export default function App() {
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
     if(active==="Notifications") return <NotificationsPage role={role}/>;
-    if(active==="My Digital ID") return <DigitalId notify={notify}/>;
+    if(active==="My Digital ID") return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify}/>;
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords]);
+  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos]);
   if(!signedIn) return <AuthScreen
     onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
     onDemoLogin={(nextRole)=>{setRole(nextRole);setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
