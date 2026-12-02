@@ -314,6 +314,7 @@ export default function App() {
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
   const navigate=(page:string)=>{setActive(page);setMobileOpen(false);window.scrollTo(0,0);};
   const changeRole=(next:Role)=>{setRole(next);setActive("Dashboard");setRoleOpen(false);notify(`Demo role changed to ${next}.`);};
+  const signOut=()=>{setSignedIn(false);setDemoMode(false);setRoleOpen(false);window.history.replaceState(null,"",window.location.pathname);};
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
@@ -331,7 +332,7 @@ export default function App() {
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
       <div className="brand"><div className="brand__mark"><span/><span/><span/></div><span className="brand__name">NTrack</span></div>
       <div className="role-card" role={demoMode ? "button" : undefined} tabIndex={demoMode ? 0 : undefined} onClick={demoMode ? ()=>setRoleOpen(true) : undefined} onKeyDown={demoMode ? (e)=>activate(e,()=>setRoleOpen(true)) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{user.title}</span></div><Icon name="arrow" size={15}/></div>
-      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span>{item.label.includes("Approval")&&<small>12</small>}</div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className="nav-item" onClick={()=>navigate(role==="Student"?"My Profile":"Settings")}><Icon name="person"/><span>Profile</span></div>}<div className="nav-item" onClick={()=>setSignedIn(false)}><Icon name="logout"/><span>Sign out</span></div></nav>
+      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span>{item.label.includes("Approval")&&<small>12</small>}</div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className="nav-item" onClick={()=>navigate(role==="Student"?"My Profile":"Settings")}><Icon name="person"/><span>Profile</span></div>}<div className="nav-item" onClick={signOut}><Icon name="logout"/><span>Sign out</span></div></nav>
       <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>Demo data online</strong><span>No backend connected</span></div></div><span className="version">NTrack frontend preview · v1.1</span></div>
     </aside>
     <div className="workspace">
