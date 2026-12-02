@@ -577,3 +577,16 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .required-mark { color:var(--danger); }
 .audit-inline { margin-top:16px; }
 @media(max-width:600px) { .correction-modal { width:calc(100vw - 28px); padding:18px; } .correction-summary { gap:7px; } }
+
+
+/* Role-based demo sign-in */
+.demo-account-list { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.demo-account { min-width:0; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 11px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); text-align:left; cursor:pointer; }
+.demo-account:hover,.demo-account:focus-visible { border-color:var(--coral); background:var(--coral-soft); }
+.demo-account > span { min-width:0; display:flex; flex-direction:column; gap:4px; }
+.demo-account strong { font-size:11px; }
+.demo-account small { overflow-wrap:anywhere; color:var(--muted); font-size:9px; }
+.demo-account b { color:var(--coral); font-size:10px; }
+.demo-password-note { color:var(--muted); font-size:10px; }
+.demo-password-note code { margin-left:5px; padding:3px 6px; border-radius:5px; background:#f0f1f4; color:var(--text); font-size:10px; }
+@media(max-width:560px) { .demo-account-list { grid-template-columns:1fr; } }
