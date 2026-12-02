@@ -348,7 +348,8 @@ export default function App() {
   const [scannerOpen,setScannerOpen]=useState(false);
   const [offlineOpen,setOfflineOpen]=useState(false);
   const [toast,setToast]=useState("");
-  const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);\n  const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);
+  const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);
+  const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
