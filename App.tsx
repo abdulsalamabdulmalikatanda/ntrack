@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, useRef, type ChangeEvent, type KeyboardEvent } from "react";
 import type { Role, IconName } from "./types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl, StateBlock, Field, toneFor } from "./components/ui";
 import AuthScreen from "./pages/AuthScreen";
@@ -518,12 +518,52 @@ export default function App() {
     </div>
     {mobileOpen&&<div className="sidebar-scrim" onClick={()=>setMobileOpen(false)}/>}
     {demoMode && roleOpen&&<RoleSwitcher role={role} onChange={changeRole} onClose={()=>setRoleOpen(false)}/>}
-    {scannerOpen&&<ScannerPanelModal onClose={()=>setScannerOpen(false)} notify={notify}/>}
+    {scannerOpen&&<ScannerPanelModal onClose={()=>setScannerOpen(false)} notify={notify} onIdentify={(raw)=>{const match=raw.toUpperCase().match(/ONT-26-\\d{3}/);const id=match?.[0];const student=studentRows.find(row=>row[0]===id&&row[3]==="Active");if(!student){notify("QR not recognised. Scan an active NTrack student ID.");return;}const existing=attendanceRecords.find(record=>record.id===student[0]);if(existing&&existing.status!=="Pending"){notify(existing.name+" is already marked "+existing.status+". Duplicate attendance blocked.");return;}const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});setAttendanceRecords(prev=>existing?prev.map(record=>record.id===student[0]?{...record,status:"Present",time,method:"Instructor QR scan"}:record):[...prev,{id:student[0],name:student[1],status:"Present",time,method:"Instructor QR scan"}]);setAttendanceAudit(prev=>[{timestamp:new Date().toLocaleString(),actor:users[role].name,action:"Instructor QR scan",student:student[1]+" · "+student[0],before:existing?.status||"No record",after:"Present",reason:"Student identity QR scanned by authorised staff."},...prev]);notify("Attendance recorded for "+student[1]+".");}}/>}
     {offlineOpen&&<OfflineModal onClose={()=>setOfflineOpen(false)} notify={notify}/>}
     {toast&&<div className="toast"><Icon name="check" size={18}/><span>{toast}</span><div onClick={()=>setToast("")}><Icon name="close" size={15}/></div></div>}
   </div>;
 }
-function ScannerPanelModal({onClose,notify}:{onClose:()=>void;notify:(t:string)=>void}) {
-  const [state,setState]=useState("Ready for next student");
-  return <div className="modal-backdrop"><div className="modal"><div className="modal__head"><div><span className="section-title__main">Scan student ID</span><span>CSC-201 · Computer Studies</span></div><div className="icon-action" onClick={onClose}><Icon name="close"/></div></div><div className="scanner"><div className="scanner__beam"/><span className="corner corner--tl"/><span className="corner corner--tr"/><span className="corner corner--bl"/><span className="corner corner--br"/><div className="scanner__content"><Icon name="scan" size={42}/><strong>Camera preview</strong><span>{state}</span></div></div><div className="scanner-status"><span className="live-dot"/><div><strong>Scanner active</strong><span>{state}</span></div><Badge tone="success">34 checked in</Badge></div><div className="modal__actions"><Action variant="secondary" onClick={onClose}>Close</Action><Action onClick={()=>{setState("Duplicate blocked · Present at 09:04");notify("Duplicate prevented. Existing record displayed; no new attendance created.");}}>Simulate scan</Action></div></div></div>;
+function ScannerPanelModal({onClose,notify,onIdentify}:{onClose:()=>void;notify:(t:string)=>void;onIdentify:(raw:string)=>void}) {
+  const videoRef=useRef<HTMLVideoElement|null>(null);
+  const [cameraState,setCameraState]=useState("Requesting camera access…");
+  const [manualCode,setManualCode]=useState("");
+  const [cameraSupported,setCameraSupported]=useState(true);
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{
+    let stopped=false;
+    let stream:MediaStream|null=null;
+    let frame=0;
+    const BarcodeDetectorCtor=(window as unknown as {BarcodeDetector?:new(options:{formats:string[]})=>{detect:(source:HTMLVideoElement)=>Promise<Array<{rawValue:string}>>}}).BarcodeDetector;
+    if(!BarcodeDetectorCtor){setCameraSupported(false);setCameraState("This browser does not support built-in QR detection. Use the ID field below.");return;}
+    const detector=new BarcodeDetectorCtor({formats:["qr_code"]});
+    const startCamera=async()=>{
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+        if(stopped){stream.getTracks().forEach(track=>track.stop());return;}
+        if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play();}
+        setCameraState("Camera ready · Point at a student ID QR code");
+        const scan=async()=>{
+          if(stopped||!videoRef.current)return;
+          if(videoRef.current.readyState>=2){
+            try{
+              const codes=await detector.detect(videoRef.current);
+              if(codes.length&&codes[0].rawValue){stopped=true;setCameraState("QR code detected");stream?.getTracks().forEach(track=>track.stop());onIdentify(codes[0].rawValue);return;}
+            }catch{/* Continue scanning when a frame cannot be decoded. */}
+          }
+          if(!stopped)frame=window.requestAnimationFrame(()=>{void scan();});
+        };
+        frame=window.requestAnimationFrame(()=>{void scan();});
+      }catch{
+        setCameraState("Camera unavailable · Check permission or use manual ID entry.");
+      }
+    };
+    if(navigator.mediaDevices?.getUserMedia)void startCamera();
+    else {setCameraSupported(false);setCameraState("Camera access is unavailable in this browser.");}
+    return()=>{stopped=true;window.cancelAnimationFrame(frame);stream?.getTracks().forEach(track=>track.stop());};
+  },[onIdentify]);
+  const submitManual=()=>{
+    if(!manualCode.trim()){notify("Enter a student ID or scanned QR value.");return;}
+    onIdentify(manualCode.trim());
+  };
+  return <div className="modal-backdrop"><div className="modal scanner-modal"><div className="modal__head"><div><span className="section-title__main">Scan student ID</span><span>Active session · CSC-201 · Computer Studies</span></div><button className="icon-action" type="button" onClick={onClose} aria-label="Close scanner"><Icon name="close"/></button></div><div className="scanner scanner-live"><video ref={videoRef} className="scanner-video" muted playsInline aria-label="Live QR scanner camera"/><div className="scanner-overlay"><span className="corner corner--tl"/><span className="corner corner--tr"/><span className="corner corner--bl"/><span className="corner corner--br"/></div><div className="scanner__content"><Icon name="scan" size={38}/><strong>{cameraState}</strong><span>Hold the student ID QR code inside the frame.</span></div></div><div className="scanner-status"><span className="live-dot"/><div><strong>{cameraSupported?"Camera scanner":"Manual scanner"}</strong><span>{cameraState}</span></div><Badge tone={cameraState.startsWith("Camera ready")?"success":"warning"}>{cameraState.startsWith("Camera ready")?"Ready":"Fallback"}</Badge></div><div className="scanner-manual"><label htmlFor="scanner-student-code">Demo / manual QR value</label><div className="scanner-manual__row"><input id="scanner-student-code" value={manualCode} onChange={e=>setManualCode(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")submitManual();}} placeholder="e.g. ONT-26-001"/><Action compact onClick={submitManual} disabled={busy}>Identify</Action></div><small>For this frontend preview, enter a demo student ID. Production QR codes will use secure, non-readable signed identifiers.</small></div><div className="modal__actions"><Action variant="secondary" onClick={onClose}>Close scanner</Action></div></div></div>;
 }
