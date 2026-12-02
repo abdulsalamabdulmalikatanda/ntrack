@@ -187,6 +187,48 @@ function TimetablePage({role,notify}:{role:Role;notify:(t:string)=>void}){
  </>;
 }
 
+type SessionStatus = "Scheduled" | "Open" | "In progress" | "Closing" | "Finalised" | "Cancelled";
+type DemoSession = { id:string; course:string; section:string; instructor:string; schedule:string; enrolled:number; checkedIn:number; status:SessionStatus; absent:number };
+function ClassSessionsPage({ role, notify }: { role:Role; notify:(text:string)=>void }) {
+  const [sessions,setSessions]=useState<DemoSession[]>([
+    {id:"SES-2026-091",course:"CSC-201 · Computer Studies",section:"Section A",instructor:"Dr. Maya Chen",schedule:"Today · 09:00–10:30 · Lab 04",enrolled:42,checkedIn:34,status:"In progress",absent:0},
+    {id:"SES-2026-092",course:"BUS-105 · Business Fundamentals",section:"Section A",instructor:"James Okafor",schedule:"Today · 11:00–12:30 · Room 12",enrolled:38,checkedIn:0,status:"Scheduled",absent:0},
+    {id:"SES-2026-093",course:"DES-110 · Design Principles",section:"Section A",instructor:"Amara Bello",schedule:"Today · 13:30–15:00 · Studio 2",enrolled:31,checkedIn:0,status:"Scheduled",absent:0},
+    {id:"SES-2026-088",course:"MAT-203 · Applied Mathematics",section:"Section B",instructor:"Samuel Reed",schedule:"Yesterday · 10:00–11:30 · Room 08",enrolled:36,checkedIn:33,status:"Finalised",absent:3},
+  ]);
+  const [selected,setSelected]=useState("SES-2026-091");
+  const [showSchedule,setShowSchedule]=useState(false);
+  const [course,setCourse]=useState("CSC-201 · Computer Studies");
+  const [section,setSection]=useState("Section A");
+  const [time,setTime]=useState("15:00");
+  const current=sessions.find(s=>s.id===selected) ?? sessions[0];
+  const isInstructor=role==="Instructor";
+  const canManage=role==="Admin"||role==="Super Admin"||isInstructor;
+  const update=(id:string,status:SessionStatus)=>{
+    setSessions(prev=>prev.map(s=>s.id===id?{...s,status,absent:status==="Finalised"?Math.max(0,s.enrolled-s.checkedIn):s.absent}:s));
+    if(status==="Finalised") notify("Session finalised in this demo. Missing students were marked Absent and one absence-notification event was queued. No email was sent.");
+    else notify(`Session status changed to ${status} in this local demo.`);
+  };
+  const next:Partial<Record<SessionStatus,SessionStatus>>={Scheduled:"Open",Open:"In progress","In progress":"Closing",Closing:"Finalised"};
+  const create=()=>{
+    if(!time){notify("Choose a session time.");return;}
+    const id=`SES-2026-${String(94+sessions.length).padStart(3,"0")}`;
+    setSessions(prev=>[{id,course,section,instructor:isInstructor?"Dr. Maya Chen":"Admin-created",schedule:`Today · ${time} · Room to be assigned`,enrolled:0,checkedIn:0,status:"Scheduled",absent:0},...prev]);
+    setSelected(id);setShowSchedule(false);notify("A local draft session was created. Production must validate timetable, enrolment and room conflicts.");
+  };
+  return <><div className="hero-row"><div><span className="page-title">Class sessions</span><span className="page-subtitle">Open, monitor, close and finalise attendance for scheduled classes.</span></div>{canManage&&<Action icon="plus" onClick={()=>setShowSchedule(true)}>Schedule session</Action>}</div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Session control and permissions</strong><span>{isInstructor?"You can manage sessions for your assigned courses and sections.":"Institutional session oversight. Admins manage sessions; Super Admin can override lifecycle controls."} Absences are only calculated when a session is finalised.</span></div><Badge tone="success">{role} access</Badge></div>
+    <div className="session-management-grid"><div className="card directory-card"><SectionTitle title="Scheduled sessions" subtitle="Select a session to view its attendance and available actions."/>{sessions.map(s=><button type="button" className={`session-manage-row ${selected===s.id?"selected":""}`} key={s.id} onClick={()=>setSelected(s.id)}><span className="session-manage-copy"><strong>{s.course}</strong><span>{s.section} · {s.schedule}</span><small>{s.id} · {s.instructor}</small></span><Badge tone={toneFor(s.status)}>{s.status}</Badge></button>)}</div>
+    <div className="card session-detail-card"><SectionTitle title="Session details" subtitle={current.id}/><div className="session-detail-course"><strong>{current.course}</strong><span>{current.section} · {current.schedule}</span><Badge tone={toneFor(current.status)}>{current.status}</Badge></div>
+      <div className="session-detail-stats"><div><strong>{current.enrolled}</strong><span>Enrolled</span></div><div><strong>{current.checkedIn}</strong><span>Checked in</span></div><div><strong>{current.status==="Finalised"?current.absent:"—"}</strong><span>Absent</span></div></div>
+      <div className="lifecycle-track">{(["Scheduled","Open","In progress","Closing","Finalised"] as SessionStatus[]).map((step,i)=><div className={`lifecycle-step ${(["Scheduled","Open","In progress","Closing","Finalised"].indexOf(current.status)>=i && current.status!=="Cancelled")?"done":""}`} key={step}><i/ ><span>{step}</span></div>)}</div>
+      {current.status==="Cancelled"?<div className="form-message info">This session is cancelled. It will not generate attendance or absence records.</div>:current.status==="Finalised"?<div className="form-message success">Finalised. Check-in is disabled. {current.absent} absent record(s) calculated in this demo.</div>:<div className="session-actions"><Action disabled={!next[current.status]} onClick={()=>update(current.id,next[current.status]!)}>{current.status==="Scheduled"?"Open session":current.status==="Open"?"Start class":current.status==="In progress"?"Begin closing":"Finalise session"}</Action>{role==="Super Admin"&&<Action variant="secondary" onClick={()=>update(current.id,"Finalised")}>Override & finalise</Action>}{current.status!=="Finalised"&&<Action variant="secondary" onClick={()=>update(current.id,"Cancelled")}>Cancel session</Action>}</div>}
+      <div className="data-note"><Icon name="alert" size={15}/> Closing disables check-in. System-generated checkout must remain distinguishable from manual checkout; backend enforcement is not active in this preview.</div>
+    </div></div>
+    {showSchedule&&<div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Schedule class session</span><span>Demo-only session creation</span></div><button className="icon-action" onClick={()=>setShowSchedule(false)} aria-label="Close"><Icon name="close"/></button></div><label className="field"><span>Course</span><select className="field__control" value={course} onChange={e=>setCourse(e.target.value)}><option>CSC-201 · Computer Studies</option><option>BUS-105 · Business Fundamentals</option><option>DES-110 · Design Principles</option><option>MAT-203 · Applied Mathematics</option></select></label><label className="field"><span>Section</span><select className="field__control" value={section} onChange={e=>setSection(e.target.value)}><option>Section A</option><option>Section B</option></select></label><label className="field"><span>Start time</span><input className="field__control" type="time" value={time} onChange={e=>setTime(e.target.value)}/></label><div className="modal__actions"><Action variant="secondary" onClick={()=>setShowSchedule(false)}>Cancel</Action><Action onClick={create}>Create draft session</Action></div></div></div>}
+  </>;
+}
+
 function AttendancePage({ role, page, openScanner, notify }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void }) {
   const [records,setRecords]=useState(attendanceStudents);
   const [sessionState,setSessionState]=useState("In progress");
@@ -285,7 +327,7 @@ export default function App() {
     if(active==="Student Approvals" || active==="My Students") return <StudentApprovalsPage role={role} notify={notify}/>;
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
-    if(["Students","Instructors","Instructor Oversight","Admin Management","Class Sessions"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
+    if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify}/>;\n    if(["Students","Instructors","Instructor Oversight","Admin Management"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
