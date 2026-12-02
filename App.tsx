@@ -55,7 +55,8 @@ const sessionRows = [
   ["DES-110", "Design Principles", "Today · 13:30", "0 / 31", "Scheduled"],
   ["MAT-203", "Applied Mathematics", "Tomorrow · 10:00", "0 / 36", "Scheduled"],
 ];
-const attendanceStudents = [
+type AttendanceRecord = { id:string; name:string; status:string; time:string; method:string };
+const attendanceStudents:AttendanceRecord[] = [
   { id: "NTR-2026-000123", name: "Amelia Kim", status: "Present", time: "09:04", method: "Student check-in" },
   { id: "NTR-2026-000124", name: "Jordan Davis", status: "Late", time: "09:17", method: "Staff scan" },
   { id: "NTR-2026-000126", name: "Noah Williams", status: "Present", time: "09:02", method: "Staff scan" },
@@ -189,6 +190,12 @@ function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:str
 
 type SessionStatus = "Scheduled" | "Open" | "In progress" | "Closing" | "Finalised" | "Cancelled";
 type DemoSession = { id:string; course:string; section:string; instructor:string; schedule:string; enrolled:number; checkedIn:number; status:SessionStatus; absent:number };
+const initialSessions:DemoSession[]=[
+    {id:"SES-2026-091",course:"CSC-201 · Computer Studies",section:"Section A",instructor:"Dr. Maya Chen",schedule:"Today · 09:00–10:30 · Lab 04",enrolled:42,checkedIn:34,status:"In progress",absent:0},
+    {id:"SES-2026-092",course:"BUS-105 · Business Fundamentals",section:"Section A",instructor:"James Okafor",schedule:"Today · 11:00–12:30 · Room 12",enrolled:38,checkedIn:0,status:"Scheduled",absent:0},
+    {id:"SES-2026-093",course:"DES-110 · Design Principles",section:"Section A",instructor:"Amara Bello",schedule:"Today · 13:30–15:00 · Studio 2",enrolled:31,checkedIn:0,status:"Scheduled",absent:0},
+    {id:"SES-2026-088",course:"MAT-203 · Applied Mathematics",section:"Section B",instructor:"Samuel Reed",schedule:"Yesterday · 10:00–11:30 · Room 08",enrolled:36,checkedIn:33,status:"Finalised",absent:3},
+  ];
 function ClassSessionsPage({ role, notify }: { role:Role; notify:(text:string)=>void }) {
   const [sessions,setSessions]=useState<DemoSession[]>([
     {id:"SES-2026-091",course:"CSC-201 · Computer Studies",section:"Section A",instructor:"Dr. Maya Chen",schedule:"Today · 09:00–10:30 · Lab 04",enrolled:42,checkedIn:34,status:"In progress",absent:0},
@@ -259,13 +266,13 @@ function AttendancePage({ role, page, openScanner, notify, auditEntries, setAudi
     if(sessionState==="Finalised")return;
     const pending=records.filter(r=>r.status==="Pending");
     setRecords(prev=>prev.map(r=>r.status==="Pending"?{...r,status:"Absent"}:r));
-    setSessionState("Finalised");
+    setSessions(prev=>prev.map(s=>s.id===activeSession?.id?{...s,status:"Finalised",absent:pending.length}:s));
     const timestamp=new Date().toLocaleString();
     setAuditEntries(prev=>[{timestamp,actor:users[role].name,action:"Finalised session",student:"CSC-201 · Computer Studies",before:"In progress",after:`Finalised · ${pending.length} absent assigned`,reason:"Session closed by authorised staff."},...prev]);
     notify(`Session finalised locally. ${pending.length} pending record(s) marked Absent. No email was sent.`);
   };
   const exportRows=auditEntries.map(e=>[e.timestamp,e.actor,e.action,e.student,e.before,e.after,e.reason]);
-  return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">CSC-201 · Computer Studies · Today 09:00–10:30 · {sessionState}</span></div><div className="hero-actions"><Action variant="secondary" icon="scan" onClick={openScanner}>Open scanner</Action><Action variant="secondary" icon="clock" onClick={()=>setShowAudit(v=>!v)}> {showAudit?"Hide audit":"View audit trail"} </Action><Action icon="check" onClick={finalise} disabled={sessionState==="Finalised"}>{sessionState==="Finalised"?"Finalised":"Finalise session"}</Action></div></div>
+  return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">{activeSession?.course ?? "No active session"} · {activeSession?.schedule ?? "No session scheduled"} · {sessionState}</span></div><div className="hero-actions"><Action variant="secondary" icon="scan" onClick={openScanner}>Open scanner</Action><Action variant="secondary" icon="clock" onClick={()=>setShowAudit(v=>!v)}> {showAudit?"Hide audit":"View audit trail"} </Action><Action icon="check" onClick={finalise} disabled={sessionState==="Finalised"}>{sessionState==="Finalised"?"Finalised":"Finalise session"}</Action></div></div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Staff-controlled attendance changes</strong><span>Students cannot edit attendance. Every staff change requires a reason and records the previous status, new status, actor and timestamp. Absence is assigned only at finalisation.</span></div><Badge tone={toneFor(sessionState)}>{sessionState}</Badge></div>
     <div className="kpi-grid"><Kpi label="Enrolled" value="42" change="Eligible students" icon="users" tone="blue"/><Kpi label="Present" value={String(records.filter(r=>r.status==="Present").length)} change="Confirmed records" icon="check" tone="green"/><Kpi label="Late" value={String(records.filter(r=>r.status==="Late").length)} change="After 09:15" icon="clock" tone="amber"/><Kpi label="Pending" value={String(records.filter(r=>r.status==="Pending").length)} change="Not absent yet" icon="alert" tone="coral"/></div>
     <div className="card directory-card"><SectionTitle title="Attendance register" subtitle="Use Update status for an authorised staff entry or correction. A reason is mandatory." action={<Action variant="secondary" icon="download" onClick={()=>downloadFile("CSC-201-attendance.csv","Student ID,Name,Status,Time,Method\n"+records.map(r=>Object.values(r).join(",")).join("\n"))}>Export CSV</Action>}/><div className="attendance-register">{records.map(r=><div className="register-row" key={r.id}><span className="avatar avatar--blue">{r.name.split(" ").map(n=>n[0]).join("")}</span><div><strong>{r.name}</strong><span>{r.id}</span></div><span>{r.time}</span><span>{r.method}</span><Badge tone={toneFor(r.status)}>{r.status}</Badge><Action variant="secondary" compact onClick={()=>beginEdit(r)}>Update status</Action></div>)}</div></div>
@@ -349,7 +356,7 @@ export default function App() {
   const [offlineOpen,setOfflineOpen]=useState(false);
   const [toast,setToast]=useState("");
   const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);
-  const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);
+  const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);\n  const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);\n  const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
@@ -362,16 +369,16 @@ export default function App() {
     if(active==="Student Approvals" || active==="My Students") return <StudentApprovalsPage role={role} notify={notify}/>;
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
-    if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify}/>;
+    if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
     if(["Students","Instructors","Instructor Oversight","Admin Management"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
-    if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit}/>;
+    if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
     if(active==="Notifications") return <NotificationsPage role={role}/>;
     if(active==="My Digital ID") return <DigitalId notify={notify}/>;
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role,attendanceAudit,timetableEntries]);
+  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords]);
   if(!signedIn) return <AuthScreen onPreview={()=>{setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}/>;
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
