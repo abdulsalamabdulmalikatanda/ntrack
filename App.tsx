@@ -325,7 +325,8 @@ function AttendancePage({ role, page, openScanner, notify, auditEntries, setAudi
   const [editing,setEditing]=useState<(typeof attendanceStudents)[number] | null>(null);
   const [nextStatus,setNextStatus]=useState("Present");
   const [reason,setReason]=useState("");
-  const [showAudit,setShowAudit]=useState(false);\n  const [manualQuery,setManualQuery]=useState("");
+  const [showAudit,setShowAudit]=useState(false);
+  const [manualQuery,setManualQuery]=useState("");
   const studentCheckIn=()=>notify("Check-in accepted for Amelia Kim. Duplicate attempts will return the existing record.");
   if(role==="Student" && page==="Check In") return <CheckInPage onCheckIn={studentCheckIn}/>;
   if(role==="Student") return <StudentHistory page={page}/>;
@@ -474,7 +475,8 @@ export default function App() {
   const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);
   const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);
   const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);
-  const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);\n  const [profilePhotos,setProfilePhotos]=useState<Record<Role,string>>({});
+  const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
+  const [profilePhotos,setProfilePhotos]=useState<Record<Role,string>>({});
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
