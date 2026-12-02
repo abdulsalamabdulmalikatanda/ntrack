@@ -27,37 +27,41 @@ const iconPaths: Record<IconName, ReactNode> = {
   file: <><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></>,
 };
 
-function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{iconPaths[name]}</svg>;
 }
 
-function Action({ children, variant = "primary", icon, onClick, compact = false, disabled = false }: { children: ReactNode; variant?: "primary" | "secondary" | "ghost" | "danger"; icon?: IconName; onClick?: () => void; compact?: boolean; disabled?: boolean }) {
+export function Action({ children, variant = "primary", icon, onClick, compact = false, disabled = false }: { children: ReactNode; variant?: "primary" | "secondary" | "ghost" | "danger"; icon?: IconName; onClick?: () => void; compact?: boolean; disabled?: boolean }) {
   return <button type="button" disabled={disabled} className={`action action--${variant} ${compact ? "action--compact" : ""} ${disabled ? "is-disabled" : ""}`} onClick={onClick}>{icon && <Icon name={icon} size={17}/>}<span>{children}</span></button>;
 }
-function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: string }) {
+export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: string }) {
   return <span className={`badge badge--${tone}`}><span className="badge__dot"/>{children}</span>;
 }
-function toneFor(value: string) {
+export function toneFor(value: string) {
   if (["Active", "Present", "Approved", "Delivered", "Finalised", "Issued", "Synced", "In progress"].includes(value)) return "success";
   if (["Late", "Pending", "Scheduled", "Invited", "Queued", "Draft"].includes(value)) return "warning";
   if (["Suspended", "Absent", "Failed", "Rejected", "Conflict"].includes(value)) return "danger";
   return "info";
 }
-function SectionTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+export function SectionTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return <div className="section-title"><div><span className="section-title__main">{title}</span>{subtitle && <span className="section-title__sub">{subtitle}</span>}</div>{action}</div>;
 }
-function Field({ label, value, placeholder, onChange, secret = false, inputType = "text", autoComplete, required = false }: { label: string; value: string; placeholder?: string; onChange: (value: string) => void; secret?: boolean; inputType?: "text" | "email" | "tel"; autoComplete?: string; required?: boolean }) {
+export function Field({ label, value, placeholder, onChange, secret = false, inputType = "text", autoComplete, required = false }: { label: string; value: string; placeholder?: string; onChange: (value: string) => void; secret?: boolean; inputType?: "text" | "email" | "tel"; autoComplete?: string; required?: boolean }) {
   return <label className="field"><span>{label}</span><input className="field__control" type={secret ? "password" : inputType} value={value} placeholder={placeholder} autoComplete={autoComplete} required={required} onChange={(event) => onChange(event.target.value)} /></label>;
 }
-function SelectControl({ label, options, value, onChange }: { label?: string; options: string[]; value: string; onChange: (value: string) => void }) {
+export function SelectControl({ label, options, value, onChange }: { label?: string; options: string[]; value: string; onChange: (value: string) => void }) {
   return <label className="field">{label && <span>{label}</span>}<select className="select-control" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>;
 }
 
-function Quick({ icon, title, detail, action, onClick }: { icon: IconName; title: string; detail: string; action: string; onClick: () => void }) {
+export function Kpi({ label, value, change, icon, tone }: { label: string; value: string; change: string; icon: IconName; tone: string }) {
+  return <div className="card kpi"><div className={`kpi__icon kpi__icon--${tone}`}><Icon name={icon}/></div><div className="kpi__copy"><span className="eyebrow">{label}</span><span className="kpi__value">{value}</span><span className="kpi__change">{change}</span></div><Icon name="arrow" size={18}/></div>;
+}
+
+export function Quick({ icon, title, detail, action, onClick }: { icon: IconName; title: string; detail: string; action: string; onClick: () => void }) {
   return <div className="quick-row"><div className="quick-row__icon"><Icon name={icon}/></div><div><strong>{title}</strong><span>{detail}</span></div><Action variant="ghost" compact onClick={onClick}>{action}</Action></div>;
 }
-function DataTable({ headers, rows, onRow }: { headers: string[]; rows: string[][]; onRow?: (row: string[]) => void }) {
+export function DataTable({ headers, rows, onRow }: { headers: string[]; rows: string[][]; onRow?: (row: string[]) => void }) {
   return <div className="data-table"><div className="data-table__head">{headers.map((h) => <span key={h}>{h}</span>)}</div>{rows.map((row,i) => <div className="data-table__row" key={`${row[0]}-${i}`} role={onRow ? "button" : undefined} tabIndex={onRow ? 0 : undefined} onClick={() => onRow?.(row)}>{row.map((cell,j) => j === row.length-1 ? <Badge key={j} tone={toneFor(cell)}>{cell}</Badge> : <span key={j} className={j === 0 ? "strong-cell" : ""}>{cell}</span>)}</div>)}</div>;
 }
 
-function StateBlock({icon,title,detail}:{icon:IconName;title:string;detail:string}) { return <div className="state-block"><Icon name={icon} size={28}/><strong>{title}</strong><span>{detail}</span></div>; }
+export function StateBlock({icon,title,detail}:{icon:IconName;title:string;detail:string}) { return <div className="state-block"><Icon name={icon} size={28}/><strong>{title}</strong><span>{detail}</span></div>; }
