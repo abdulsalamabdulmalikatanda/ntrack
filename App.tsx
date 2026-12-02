@@ -101,6 +101,72 @@ function RecordModal({ title, page, onClose, onSave }: { title: string; page: st
 }
 
 
+
+type StaffRecord = { id:string; name:string; email:string; department:string; assignments:string; status:"Invited"|"Active"|"Suspended" };
+const demoStaff:Record<"Admin"|"Instructor",StaffRecord[]> = {
+ Admin:[
+  {id:"ADM-001",name:"Olivia West",email:"olivia@northbridge.edu",department:"Administration",assignments:"Institution-wide",status:"Active"},
+  {id:"ADM-002",name:"Daniel Price",email:"daniel@northbridge.edu",department:"Administration",assignments:"Institution-wide",status:"Active"},
+  {id:"ADM-003",name:"Ruth Mensah",email:"ruth@northbridge.edu",department:"Administration",assignments:"Invitation sent",status:"Invited"}
+ ],
+ Instructor:[
+  {id:"INS-048",name:"Dr. Maya Chen",email:"maya.chen@northbridge.edu",department:"Computer Studies",assignments:"CSC-201 · Section A; MAT-203 · Section A",status:"Active"},
+  {id:"INS-052",name:"James Okafor",email:"james.okafor@northbridge.edu",department:"Business Studies",assignments:"BUS-105 · Section A",status:"Active"},
+  {id:"INS-061",name:"Amara Bello",email:"amara.bello@northbridge.edu",department:"Design Studies",assignments:"DES-110 · Section A",status:"Active"},
+  {id:"INS-064",name:"Samuel Reed",email:"samuel.reed@northbridge.edu",department:"Mathematics",assignments:"MAT-203 · Section B",status:"Invited"}
+ ]
+};
+const staffCourseOptions=[
+ {course:"CSC-201 · Computer Studies",sections:["Section A","Section B"]},
+ {course:"BUS-105 · Business Fundamentals",sections:["Section A"]},
+ {course:"DES-110 · Design Principles",sections:["Section A"]},
+ {course:"MAT-203 · Applied Mathematics",sections:["Section A","Section B"]}
+];
+function StaffManagementPage({page,role,notify}:{page:string;role:Role;notify:(message:string)=>void}) {
+ const kind=page==="Admin Management"?"Admin":"Instructor";
+ const [records,setRecords]=useState<StaffRecord[]>(demoStaff[kind]);
+ const [filter,setFilter]=useState("All accounts");
+ const [query,setQuery]=useState("");
+ const [open,setOpen]=useState(false);
+ const [name,setName]=useState("");
+ const [email,setEmail]=useState("");
+ const [department,setDepartment]=useState("");
+ const [assignments,setAssignments]=useState<string[]>([]);
+ const [error,setError]=useState("");
+ const isAdmin=kind==="Admin";
+ const canCreate=isAdmin?role==="Super Admin":role==="Admin"||role==="Super Admin";
+ const visible=records.filter(r=>(filter==="All accounts"||r.status===filter)&&[r.id,r.name,r.email,r.department,r.assignments].join(" ").toLowerCase().includes(query.toLowerCase()));
+ const toggleAssignment=(value:string)=>setAssignments(current=>current.includes(value)?current.filter(v=>v!==value):[...current,value]);
+ const reset=()=>{setName("");setEmail("");setDepartment("");setAssignments([]);setError("");setOpen(false);};
+ const create=()=>{
+  if(!name.trim()||!email.trim()||!department.trim()){setError("Enter the full name, work email and department.");return;}
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())){setError("Enter a valid email address.");return;}
+  if(records.some(r=>r.email.toLowerCase()===email.trim().toLowerCase())){setError("An account with this email already exists.");return;}
+  if(!isAdmin&&assignments.length===0){setError("Assign at least one course and section.");return;}
+  const prefix=isAdmin?"ADM":"INS";
+  const nextNumber=Math.max(0,...records.map(r=>Number(r.id.replace(prefix+"-",""))||0))+1;
+  const record:StaffRecord={id:prefix+"-"+String(nextNumber).padStart(3,"0"),name:name.trim(),email:email.trim(),department:department.trim(),assignments:isAdmin?"Institution-wide":assignments.join("; "),status:"Invited"};
+  setRecords(current=>[record,...current]);reset();
+  notify("Invitation record created in this preview only. No email was sent and no account was activated.");
+ };
+ if((isAdmin&&role!=="Super Admin")||(!isAdmin&&role==="Instructor")||role==="Student")return <StateBlock icon="shield" title="Access restricted" detail={isAdmin?"Only a Super Admin can manage administrator accounts.":"Only authorised institutional staff can manage instructor accounts."}/>;
+ return <>
+  <div className="hero-row"><div><span className="page-title">{isAdmin?"Admin Management":"Instructor Management"}</span><span className="page-subtitle">{isAdmin?"Create and oversee institutional administrator accounts.":"Create instructor invitations and assign their teaching responsibilities."}</span></div>{canCreate&&<Action icon="plus" onClick={()=>setOpen(true)}>{isAdmin?"Invite Admin":"Create Instructor"}</Action>}</div>
+  <div className="status-banner"><Icon name="shield"/><div><strong>{isAdmin?"Super Admin authority":"Instructor account governance"}</strong><span>{isAdmin?"Only Super Admins can create or manage Admin accounts. Admins cannot create Super Admin accounts.":"Instructor access should be limited to the courses and sections assigned to each instructor."} This screen currently records invitations locally; it does not send email or create login credentials.</span></div><Badge tone="warning">Preview only</Badge></div>
+  <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search staff" placeholder="Search name, email, ID or assignment…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl options={["All accounts","Active","Invited","Suspended"]} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile((isAdmin?"administrators":"instructors")+".csv",[["ID","Name","Email","Department","Assignments","Status"],...visible.map(r=>[r.id,r.name,r.email,r.department,r.assignments,r.status])].map(r=>r.join(",")).join("\n")}>Export CSV</Action></div>
+  <div className="card directory-card"><DataTable headers={["Staff ID","Name","Work email","Department","Assignments","Status"]} rows={visible.map(r=>[r.id,r.name,r.email,r.department,r.assignments,r.status])}/>{visible.length===0&&<StateBlock icon="search" title="No staff accounts found" detail="Try another search or filter."/>}</div>
+  {open&&<div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">{isAdmin?"Invite administrator":"Create instructor invitation"}</span><span>Enter staff details. Account activation will happen after secure authentication is connected.</span></div><button className="icon-action" type="button" onClick={reset} aria-label="Close"><Icon name="close"/></button></div>
+   <Field label="Full name" value={name} placeholder="Enter staff member's full name" onChange={setName}/>
+   <Field label="Work email" value={email} placeholder="name@institution.edu" inputType="email" onChange={setEmail}/>
+   <Field label={isAdmin?"Department / unit":"Department"} value={department} placeholder={isAdmin?"e.g. Academic Administration":"e.g. Computer Studies"} onChange={setDepartment}/>
+   {!isAdmin&&<div className="field"><span>Course and section assignments</span><div className="course-picker">{staffCourseOptions.map(item=><div key={item.course} style={{padding:"8px 0"}}><strong>{item.course}</strong>{item.sections.map(section=>{const value=item.course+" — "+section;return <label className="course-option" key={value}><input type="checkbox" checked={assignments.includes(value)} onChange={()=>toggleAssignment(value)}/><span>{section}</span></label>})}</div>)}</div></div>}
+   {error&&<div className="form-message error"><Icon name="alert" size={15}/>{error}</div>}
+   <div className="security-note"><Icon name="alert"/><div><strong>Preview behaviour</strong><span>Saving adds an invitation record to this browser session only. It does not send an email, create a password or grant access.</span></div></div>
+   <div className="modal__actions"><Action variant="secondary" onClick={reset}>Cancel</Action><Action onClick={create}>{isAdmin?"Create invitation":"Save instructor invitation"}</Action></div>
+  </div></div>}
+ </>;
+}
+
 const academicRows: Record<string, string[][]> = {
   "Academic Periods": [["2026/2027","2026-09-01","2027-07-15","Active"],["2025/2026","2025-09-01","2026-07-15","Completed"]],
   "Programmes": [["PRG-001","Computer Science","Technology","Active"],["PRG-002","Business Administration","Business","Active"],["PRG-003","Creative Design","Arts & Design","Active"]],
@@ -386,7 +452,7 @@ export default function App() {
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
-    if(["Students","Instructors","Instructor Oversight","Admin Management"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
+    if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify}/>;\n    if(active==="Students") return <DirectoryPage page={active} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
