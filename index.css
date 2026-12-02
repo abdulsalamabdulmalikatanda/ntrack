@@ -787,3 +787,72 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .poster-demo-note{font-size:10px;line-height:1.55;color:var(--muted);margin:0}
 @media(max-width:900px){.institution-poster-layout{grid-template-columns:1fr}.institution-poster-preview{min-height:0}}
 @media print{.sidebar,.topbar,.hero-row,.status-banner,.institution-poster-controls{display:none!important}.workspace{width:100%;margin:0}.main-content{padding:0;max-width:none}.institution-poster-layout{display:block}.institution-poster-preview{min-height:95vh;border:2px solid #222;box-shadow:none;justify-content:center}}
+
+
+/* Attendance pages: phone-first layout for staff workspaces */
+.attendance-page { min-width:0; }
+.attendance-page .hero-row { align-items:flex-start; }
+.attendance-page .hero-actions { flex-wrap:wrap; justify-content:flex-end; }
+.attendance-page .status-banner { min-width:0; }
+.attendance-page .status-banner > div { min-width:0; }
+.attendance-page .status-banner span { overflow-wrap:anywhere; }
+.attendance-page .manual-attendance-panel,
+.attendance-page .directory-card { min-width:0; }
+.attendance-page .attendance-register { min-width:0; }
+.attendance-page .register-row { min-width:0; }
+.attendance-page .audit-inline { overflow-x:auto; }
+.attendance-page .audit-inline table { min-width:720px; }
+
+@media (max-width: 900px) {
+  .attendance-page .hero-row { flex-direction:column; align-items:stretch; gap:14px; }
+  .attendance-page .hero-actions { justify-content:flex-start; }
+  .attendance-page .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .attendance-page .status-banner { align-items:flex-start; flex-wrap:wrap; }
+  .attendance-page .status-banner > .badge { margin-left:30px; }
+}
+
+@media (max-width: 600px) {
+  .main-content { padding:20px 14px 92px; }
+  .attendance-page .hero-row { margin-bottom:16px; }
+  .attendance-page .page-title { font-size:21px; overflow-wrap:anywhere; }
+  .attendance-page .page-subtitle { font-size:11px; }
+  .attendance-page .hero-actions { display:grid; grid-template-columns:1fr 1fr; width:100%; gap:8px; }
+  .attendance-page .hero-actions > * { width:100%; min-width:0; padding-inline:8px; white-space:normal; text-align:center; }
+  .attendance-page .hero-actions > *:last-child { grid-column:1 / -1; }
+  .attendance-page .status-banner { padding:12px; gap:9px; }
+  .attendance-page .status-banner > div { flex:1 1 calc(100% - 34px); }
+  .attendance-page .status-banner span { font-size:10px; }
+  .attendance-page .status-banner > .badge { margin-left:0; }
+  .attendance-page .kpi-grid { gap:9px; }
+  .attendance-page .kpi { min-height:96px; padding:12px; gap:8px; }
+  .attendance-page .kpi__icon { width:36px; height:36px; flex:0 0 36px; }
+  .attendance-page .kpi__value { font-size:20px; }
+  .attendance-page .kpi__change { font-size:9px; line-height:1.35; }
+  .attendance-page .manual-attendance-panel,
+  .attendance-page .directory-card { padding:14px; }
+  .attendance-page .section-title { flex-direction:column; align-items:stretch; gap:10px; }
+  .attendance-page .section-title > * { min-width:0; }
+  .attendance-page .section-title .action { width:100%; }
+  .attendance-page .manual-search-row { align-items:center; flex-wrap:wrap; }
+  .attendance-page .manual-search-row > div { flex:1 1 150px; }
+  .attendance-page .manual-search-row .action { width:100%; }
+  .attendance-page .register-row {
+    grid-template-columns:36px minmax(0,1fr) auto;
+    grid-template-rows:auto auto auto;
+    gap:8px 10px;
+    padding:13px 0;
+    min-height:0;
+  }
+  .attendance-page .register-row > .avatar { grid-column:1; grid-row:1; }
+  .attendance-page .register-row > div:nth-child(2) { grid-column:2; grid-row:1; min-width:0; }
+  .attendance-page .register-row > div:nth-child(2) strong { font-size:12px; overflow-wrap:anywhere; }
+  .attendance-page .register-row > div:nth-child(2) span { font-size:10px; overflow-wrap:anywhere; }
+  .attendance-page .register-row > span:nth-of-type(2) { grid-column:3; grid-row:1; justify-self:end; white-space:nowrap; }
+  .attendance-page .register-row > span:nth-of-type(3) { grid-column:1 / -1; grid-row:2; overflow-wrap:anywhere; font-size:10px; padding-left:2px; }
+  .attendance-page .register-row > .badge { grid-column:1 / 2; grid-row:3; align-self:center; }
+  .attendance-page .register-row > .action { grid-column:2 / -1; grid-row:3; justify-self:stretch; width:100%; min-height:38px; }
+  .attendance-page .audit-inline { overflow-x:auto; }
+  .attendance-page .audit-inline .section-title { min-width:0; }
+  .attendance-page .correction-modal { width:calc(100vw - 24px); max-height:calc(100dvh - 24px); overflow-y:auto; }
+  .attendance-page .correction-summary { flex-wrap:wrap; }
+}
