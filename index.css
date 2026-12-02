@@ -568,3 +568,12 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .lifecycle-step.done { color:var(--green); font-weight:650; }.lifecycle-step.done i { border-color:var(--green); background:var(--green); }
 .session-actions { display:flex; flex-wrap:wrap; gap:8px; }
 @media(max-width:900px) { .session-management-grid { grid-template-columns:1fr; } }
+
+.correction-modal { max-width:520px; }
+.correction-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px; border:1px solid var(--border); border-radius:11px; background:#fafbfc; }
+.correction-summary div { display:flex; flex-direction:column; align-items:flex-start; gap:7px; }
+.correction-summary div span { color:var(--muted); font-size:10px; font-weight:600; }
+.correction-reason { width:100%; min-height:88px; resize:vertical; padding:11px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--text); font:inherit; font-size:12px; }
+.required-mark { color:var(--danger); }
+.audit-inline { margin-top:16px; }
+@media(max-width:600px) { .correction-modal { width:calc(100vw - 28px); padding:18px; } .correction-summary { gap:7px; } }
