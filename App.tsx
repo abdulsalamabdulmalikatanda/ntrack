@@ -140,7 +140,7 @@ function StaffManagementPage({page,role,notify}:{page:string;role:Role;notify:(m
  const reset=()=>{setName("");setEmail("");setDepartment("");setAssignments([]);setError("");setOpen(false);};
  const create=()=>{
   if(!name.trim()||!email.trim()||!department.trim()){setError("Enter the full name, work email and department.");return;}
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())){setError("Enter a valid email address.");return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())){setError("Enter a valid email address.");return;}
   if(records.some(r=>r.email.toLowerCase()===email.trim().toLowerCase())){setError("An account with this email already exists.");return;}
   if(!isAdmin&&assignments.length===0){setError("Assign at least one course and section.");return;}
   const prefix=isAdmin?"ADM":"INS";
