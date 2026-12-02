@@ -720,3 +720,33 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .staff-invite-form { gap:10px; padding-top:13px; padding-bottom:13px; }
   .staff-invite-form .course-picker { max-height:145px; }
 }
+
+/* Profile photo and attendance workflow additions */
+.id-photo { overflow:hidden; display:flex; align-items:center; justify-content:center; }
+.id-photo img { width:100%; height:100%; object-fit:cover; display:block; }
+.photo-upload { display:flex; align-items:center; gap:13px; padding:13px; border:1px dashed var(--border); border-radius:12px; cursor:pointer; }
+.photo-upload input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.photo-upload__preview { width:54px; height:54px; flex:0 0 54px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:50%; background:var(--coral-soft); color:var(--coral-dark); font-weight:700; }
+.photo-upload__preview img { width:100%; height:100%; object-fit:cover; }
+.photo-upload > span:last-of-type { display:flex; flex-direction:column; gap:4px; }
+.photo-upload small { color:var(--muted); font-size:11px; }
+.id-detail-list { display:grid; gap:0; margin:8px 0 16px; }
+.id-detail-list > div { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+.id-detail-list span { color:var(--muted); font-size:12px; }
+.id-detail-list strong { text-align:right; font-size:12px; }
+.manual-attendance-panel { padding:18px; margin-bottom:16px; }
+.manual-search-results { display:grid; gap:8px; margin-top:12px; }
+.manual-search-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--border); }
+.manual-search-row > div { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.manual-search-row span { color:var(--muted); font-size:12px; }
+.self-device { display:flex; align-items:center; gap:10px; width:100%; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); text-align:left; }
+.self-device > div { display:flex; flex:1; flex-direction:column; gap:3px; }
+.self-device strong { font-size:13px; }
+.self-device span { color:var(--muted); font-size:11px; }
+.checkin-actions { display:flex; gap:10px; width:100%; }
+.checkin-actions > * { flex:1; }
+@media(max-width:560px) {
+  .manual-search-row { align-items:flex-start; }
+  .checkin-actions { flex-direction:column; }
+  .id-detail-list > div { gap:8px; }
+}
