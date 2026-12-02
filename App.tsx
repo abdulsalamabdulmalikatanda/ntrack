@@ -476,7 +476,7 @@ export default function App() {
   const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);
   const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);
   const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
-  const [profilePhotos,setProfilePhotos]=useState<Record<Role,string>>({});
+  const [profilePhotos,setProfilePhotos]=useState<Partial<Record<Role,string>>>({});
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
