@@ -8,13 +8,13 @@ import { users } from "./data/demoData";
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
     { label: "Dashboard", icon: "grid" }, { label: "Admin Management", icon: "shield" }, { label: "Instructor Oversight", icon: "users" },
-    { label: "Students", icon: "person" }, { label: "Courses", icon: "book" }, { label: "Attendance", icon: "scan" },
+    { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Attendance", icon: "scan" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
     { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
-    { label: "Instructors", icon: "users" }, { label: "Courses", icon: "book" }, { label: "Enrolments", icon: "book" },
+    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Reports", icon: "chart" },
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Settings", icon: "settings" },
   ],
@@ -97,6 +97,57 @@ function RecordModal({ title, page, onClose, onSave }: { title: string; page: st
   const [name,setName]=useState(""); const [code,setCode]=useState(""); const [error,setError]=useState("");
   const save=()=>{if(!name.trim()||!code.trim()) setError("Complete both required fields."); else onSave();};
   return <div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">{title}</span><span>Changes are stored only for this demonstration session.</span></div><div className="icon-action" role="button" tabIndex={0} onClick={onClose}><Icon name="close"/></div></div><Field label={page.includes("Course")?"Course name":"Full name"} value={name} placeholder={page.includes("Course")?"Information Systems":"Enter full name"} onChange={setName}/><Field label={page.includes("Course")?"Unique code":"Email or identifier"} value={code} placeholder={page.includes("Course")?"INF-205":"name@northbridge.edu"} onChange={setCode}/>{error&&<div className="form-message error"><Icon name="alert" size={15}/>{error}</div>}<div className="modal__actions"><Action variant="secondary" onClick={onClose}>Cancel</Action><Action onClick={save}>Save record</Action></div></div></div>;
+}
+
+
+const academicRows: Record<string, string[][]> = {
+  "Academic Periods": [["2026/2027","2026-09-01","2027-07-15","Active"],["2025/2026","2025-09-01","2026-07-15","Completed"]],
+  "Programmes": [["PRG-001","Computer Science","Technology","Active"],["PRG-002","Business Administration","Business","Active"],["PRG-003","Creative Design","Arts & Design","Active"]],
+  "Courses": [["CSC-201","Computer Studies","Computer Science","2026/2027","Active"],["BUS-105","Business Fundamentals","Business Administration","2026/2027","Active"],["DES-110","Design Principles","Creative Design","2026/2027","Active"],["MAT-203","Applied Mathematics","Computer Science","2026/2027","Draft"]],
+  "Sections": [["SEC-CSC-A","CSC-201 · Section A","Computer Studies","2026/2027","Dr. Maya Chen"],["SEC-CSC-B","CSC-201 · Section B","Computer Studies","2026/2027","Samuel Reed"],["SEC-BUS-A","BUS-105 · Section A","Business Fundamentals","2026/2027","James Okafor"],["SEC-DES-A","DES-110 · Section A","Design Principles","2026/2027","Amara Bello"]],
+  "Instructor Assignments": [["Dr. Maya Chen","CSC-201","Section A","2026/2027","Lead instructor"],["Samuel Reed","CSC-201","Section B","2026/2027","Instructor"],["James Okafor","BUS-105","Section A","2026/2027","Lead instructor"],["Amara Bello","DES-110","Section A","2026/2027","Lead instructor"]],
+  "Enrolments": [["NTR-2026-000123","Amelia Kim","CSC-201","Section A","Active"],["NTR-2026-000124","Jordan Davis","BUS-105","Section A","Active"],["NTR-2026-000125","Sofia Nguyen","DES-110","Section A","Pending"],["NTR-2026-000126","Noah Williams","CSC-201","Section A","Active"]]
+};
+function AcademicManagementPage({page,role,notify}:{page:string;role:Role;notify:(t:string)=>void}) {
+  const [search,setSearch]=useState(""); const [period,setPeriod]=useState("2026/2027"); const [saved,setSaved]=useState<string[][]>([]); const [form,setForm]=useState(false); const [name,setName]=useState(""); const [code,setCode]=useState("");
+  const instructor=role==="Instructor";
+  const titles:Record<string,string>={"Academic Periods":"Academic periods","Programmes":"Programmes","Courses":"Courses","My Courses":"My assigned courses","Sections":"Course sections","Instructor Assignments":"Instructor assignments","Enrolments":"Student enrolments"};
+  const headers:Record<string,string[]>={"Academic Periods":["Period","Starts","Ends","Status"],"Programmes":["Code","Programme","Faculty / area","Status"],"Courses":["Course code","Course name","Programme","Academic period","Status"],"My Courses":["Instructor","Course","Section","Academic period","Assignment"],"Sections":["Section ID","Section","Course","Academic period","Instructor"],"Instructor Assignments":["Instructor","Course","Section","Academic period","Role"],"Enrolments":["Student ID","Student","Course","Section","Status"]};
+  let base=page==="My Courses"?academicRows["Instructor Assignments"].filter(r=>r[0]==="Dr. Maya Chen"):(academicRows[page]||academicRows.Courses);
+  if(instructor&&page==="Sections") base=base.filter(r=>r[4]==="Dr. Maya Chen");
+  if(instructor&&page==="Enrolments") base=base.filter(r=>r[2]==="CSC-201");
+  const rows=[...base,...saved].filter(r=>r.join(" ").toLowerCase().includes(search.toLowerCase()) && (page==="Programmes"||page==="Academic Periods"||page==="Sections"||page==="Instructor Assignments"||page==="My Courses"||page==="Enrolments"||!r.includes("2025/2026")||period==="2025/2026"));
+  const create=()=>{if(!name.trim()||!code.trim()){notify("Enter a name and code first.");return;}setSaved(v=>[...v,[code.trim(),name.trim(),"Not assigned",period,"Draft"]]);setName("");setCode("");setForm(false);notify("Draft added to this local preview. Backend persistence is not connected.");};
+  return <><div className="hero-row"><div><span className="page-title">{titles[page]||"Academic structure"}</span><span className="page-subtitle">Institution → academic period → programme → course → section → instructor assignment and student enrolment.</span></div>{!instructor&&<Action icon="plus" onClick={()=>setForm(true)}>Add record</Action>}</div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>{instructor?"Assigned scope only":"Institution academic structure"}</strong><span>{instructor?"Only the sample instructor's assigned courses and sections are displayed. Production scope must be enforced by the server.":"Courses describe what is taught; sections identify the groups taking each course."}</span></div><Badge tone={instructor?"warning":"success"}>{instructor?"Restricted demo":"Admin workspace"}</Badge></div>
+    <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search academic records" placeholder="Search records…" value={search} onChange={e=>setSearch(e.target.value)}/></div><SelectControl label="Academic period" options={["2026/2027","2025/2026"]} value={period} onChange={setPeriod}/><Action variant="secondary" icon="download" onClick={()=>downloadFile(page.toLowerCase().replaceAll(" ","-")+".csv",[headers[page]||[],...rows].map(r=>r.join(",")).join("\n"))}>Export CSV</Action></div>
+    <div className="card directory-card"><DataTable headers={headers[page]||headers.Courses} rows={rows}/>{rows.length===0&&<StateBlock icon="search" title="No matching records" detail="Try another search or academic period."/>}</div>
+    <div className="security-note"><Icon name="info"/><div><strong>Architecture note</strong><span>Sample data demonstrates multiple sections and instructor assignments. Final cardinality and historical retention choices remain to be confirmed before database design.</span></div></div>
+    {form&&<div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Add {page.replace(/s$/,"").toLowerCase()}</span><span>New records are saved as local Drafts.</span></div><div className="icon-action" role="button" tabIndex={0} onClick={()=>setForm(false)}><Icon name="close"/></div></div><Field label="Name" value={name} onChange={setName} placeholder="Enter name"/><Field label="Code / identifier" value={code} onChange={setCode} placeholder="e.g. CSC-301"/><div className="modal__actions"><Action variant="secondary" onClick={()=>setForm(false)}>Cancel</Action><Action onClick={create}>Save draft</Action></div></div></div>}
+  </>;
+}
+type ApprovalRecord={id:string;name:string;email:string;programme:string;course:string;submitted:string;status:"Pending"|"Approved"|"Rejected";studentId?:string;reason?:string};
+const initialApplications:ApprovalRecord[]=[
+ {id:"APP-1042",name:"Sofia Nguyen",email:"sofia.nguyen@example.edu",programme:"Creative Design",course:"DES-110",submitted:"Today · 08:42",status:"Pending"},
+ {id:"APP-1043",name:"Ava Thompson",email:"ava.thompson@example.edu",programme:"Computer Science",course:"CSC-201",submitted:"Today · 08:17",status:"Pending"},
+ {id:"APP-1044",name:"Ethan Okafor",email:"ethan.okafor@example.edu",programme:"Business Administration",course:"BUS-105",submitted:"Yesterday · 16:20",status:"Pending"},
+ {id:"APP-1045",name:"Mina Bello",email:"mina.bello@example.edu",programme:"Computer Science",course:"CSC-201",submitted:"Yesterday · 14:05",status:"Approved",studentId:"NTR-2026-000128"},
+ {id:"APP-1046",name:"Daniel Reed",email:"daniel.reed@example.edu",programme:"Creative Design",course:"DES-110",submitted:"Yesterday · 12:10",status:"Rejected",reason:"Please confirm the selected programme."}
+];
+function StudentApprovalsPage({role,notify}:{role:Role;notify:(t:string)=>void}) {
+ const [apps,setApps]=useState(initialApplications);const [filter,setFilter]=useState("Pending");const [query,setQuery]=useState("");
+ const assigned=["CSC-201","DES-110"];const visible=apps.filter(a=>(role!=="Instructor"||assigned.includes(a.course))&&(filter==="All applications"||a.status===filter)&&[a.name,a.email,a.programme,a.course].join(" ").toLowerCase().includes(query.toLowerCase()));
+ const decide=(id:string,status:"Approved"|"Rejected")=>{const item=apps.find(a=>a.id===id);if(!item||item.status!=="Pending")return;
+  if(status==="Rejected"){const reason=window.prompt("Enter a short reason for rejecting this application:");if(!reason?.trim()){notify("Rejection cancelled. A reason is required.");return;}setApps(v=>v.map(a=>a.id===id?{...a,status,reason:reason.trim()}:a));notify("Application rejected in the local preview. No email was sent.");return;}
+  const n=129+apps.filter(a=>a.studentId).length;const studentId="NTR-2026-"+String(n).padStart(6,"0");setApps(v=>v.map(a=>a.id===id?{...a,status,studentId}:a));notify(item.name+" approved. Preview Student ID: "+studentId+". No email was sent.");
+ };
+ if(role==="Student")return <StateBlock icon="shield" title="Access restricted" detail="Student accounts cannot approve applications or view other students' application records."/>;
+ return <><div className="hero-row"><div><span className="page-title">Student approvals</span><span className="page-subtitle">{role==="Instructor"?"Review applications only for your assigned course sections.":"Review student applications across the institution."}</span></div><Badge tone="warning">{visible.filter(a=>a.status==="Pending").length} pending in view</Badge></div>
+ <div className="status-banner"><Icon name="shield"/><div><strong>{role==="Instructor"?"Instructor approval scope":"Institution-wide approval"}</strong><span>{role==="Instructor"?"Demo assignment: CSC-201 and DES-110 only. Business Studies applications are not visible.":"Admins and Super Admins can review all student applications."} Actions are local preview state only.</span></div><Badge tone="success">{role}</Badge></div>
+ <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search applications" placeholder="Search name, email, programme or course…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl options={["Pending","Approved","Rejected","All applications"]} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile("student-applications.csv",[["Application ID","Name","Email","Programme","Course","Status","Student ID"],...visible.map(a=>[a.id,a.name,a.email,a.programme,a.course,a.status,a.studentId||""])].map(r=>r.join(",")).join("\n"))}>Export CSV</Action></div>
+ <div className="approval-list">{visible.map(a=><div className="card approval-card" key={a.id}><div className="approval-card__main"><div className="avatar avatar--blue">{a.name.split(" ").map(n=>n[0]).join("")}</div><div className="approval-card__identity"><strong>{a.name}</strong><span>{a.email}</span><small>{a.id} · Submitted {a.submitted}</small></div><Badge tone={a.status==="Approved"?"success":a.status==="Rejected"?"danger":"warning"}>{a.status}</Badge></div><div className="approval-card__details"><span><small>Programme</small><strong>{a.programme}</strong></span><span><small>Selected course</small><strong>{a.course}</strong></span>{a.studentId&&<span><small>Generated Student ID</small><strong>{a.studentId}</strong></span>}{a.reason&&<span><small>Decision note</small><strong>{a.reason}</strong></span>}</div>{a.status==="Pending"&&<div className="approval-card__actions"><Action variant="secondary" onClick={()=>decide(a.id,"Rejected")}>Reject</Action><Action icon="check" onClick={()=>decide(a.id,"Approved")}>Approve & generate ID</Action></div>}</div>)}</div>
+ {visible.length===0&&<div className="card"><StateBlock icon="search" title="No applications found" detail="No applications match this filter and role scope."/></div>}
+ <div className="security-note"><Icon name="info"/><div><strong>Production security requirement</strong><span>The instructor assignment restriction shown here is only a frontend demonstration. Supabase RLS and server-side approval functions must independently verify active assignments before accepting a decision.</span></div></div></>;
 }
 
 function AttendancePage({ role, page, openScanner, notify }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void }) {
@@ -194,7 +245,9 @@ export default function App() {
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
-    if(["Students","Student Approvals","Instructors","Instructor Oversight","Admin Management","Courses","My Courses","My Students","Enrolments","Class Sessions"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
+    if(active==="Student Approvals" || active==="My Students") return <StudentApprovalsPage role={role} notify={notify}/>;
+    if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
+    if(["Students","Instructors","Instructor Oversight","Admin Management","Class Sessions"].includes(active)) return <DirectoryPage page={active} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
