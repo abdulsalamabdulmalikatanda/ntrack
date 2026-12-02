@@ -1,0 +1,70 @@
+name: Prepare Capacitor native projects
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ntrack-frontend-repair
+    paths:
+      - "package.json"
+      - "capacitor.config.ts"
+      - ".github/workflows/capacitor-scaffold.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: capacitor-scaffold-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.8.1
+
+      - name: Install dependencies and refresh lockfile
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Verify web build
+        run: pnpm build
+
+      - name: Generate Android project
+        run: |
+          if [ ! -d android ]; then
+            pnpm exec cap add android
+          fi
+
+      - name: Generate iOS project
+        run: |
+          if [ ! -d ios ]; then
+            pnpm exec cap add ios
+          fi
+
+      - name: Sync web assets and native plugins
+        run: pnpm exec cap sync
+
+      - name: Commit lockfile and native projects
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml android ios
+          if git diff --cached --quiet; then
+            echo "No generated changes to commit."
+          else
+            git commit -m "Generate Capacitor Android and iOS projects"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
