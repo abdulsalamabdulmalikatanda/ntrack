@@ -182,7 +182,7 @@ function TimetablePage({role,notify}:{role:Role;notify:(t:string)=>void}){
  <label className="field"><span>Section</span><select className="field__control" value={section} onChange={e=>setSection(e.target.value)}>{(instructor?["Section A"]:["Section A","Section B"]).map(v=><option key={v}>{v}</option>)}</select></label>
  {!instructor&&<label className="field"><span>Instructor / timetable owner</span><select className="field__control" value={assignedInstructor} onChange={e=>setAssignedInstructor(e.target.value)}>{["Dr. Maya Chen","James Okafor","Amara Bello","Samuel Reed","Admin (self-managed)"].map(v=><option key={v}>{v}</option>)}</select></label>}
  <label className="field"><span>Day</span><select className="field__control" value={date} onChange={e=>setDate(e.target.value)}>{["Monday","Tuesday","Wednesday","Thursday","Friday"].map(d=><option key={d}>{d}</option>)}</select></label>
- <div className="timetable-form-grid"><Field label="Start time" value={start} onChange={setStart} inputType="time"/><Field label="End time" value={end} onChange={setEnd} inputType="time"/></div>
+ <div className="timetable-form-grid"><label className="field"><span>Start time</span><input className="field__control" type="time" value={start} onChange={e=>setStart(e.target.value)}/></label><label className="field"><span>End time</span><input className="field__control" type="time" value={end} onChange={e=>setEnd(e.target.value)}/></label></div>
  <Field label="Room" value={room} onChange={setRoom} placeholder="e.g. Lab 2"/><div className="modal__actions"><Action variant="secondary" onClick={()=>setShowForm(false)}>Cancel</Action><Action onClick={create}>Publish timetable</Action></div></div></div>}
  </>;
 }
