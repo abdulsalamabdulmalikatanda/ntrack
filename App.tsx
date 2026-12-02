@@ -160,11 +160,30 @@ const seedTimetable:TimetableEntry[]=[
  {id:"TT-004",course:"CSC-201 · Computer Studies",section:"Section B",instructor:"Samuel Reed",day:"Wednesday",start:"13:00",end:"14:30",room:"Lab 2",status:"Published"},
  {id:"TT-005",course:"MAT-203 · Applied Mathematics",section:"Section A",instructor:"Dr. Maya Chen",day:"Thursday",start:"09:00",end:"10:30",room:"Room 06",status:"Published"}
 ];
+const demoStudentEnrolments:Record<string,{courseCode:string;section:string}[]> = {
+ "NTR-2026-000123":[{courseCode:"CSC-201",section:"Section A"}],
+ "NTR-2026-000124":[{courseCode:"BUS-105",section:"Section A"}],
+ "NTR-2026-000125":[{courseCode:"DES-110",section:"Section A"}],
+ "NTR-2026-000126":[{courseCode:"CSC-201",section:"Section A"}],
+ "NTR-2026-000127":[{courseCode:"BUS-105",section:"Section A"}]
+};
 function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:string)=>void;entries:TimetableEntry[];setEntries:(value:TimetableEntry[]|((prev:TimetableEntry[])=>TimetableEntry[]))=>void}){
  const [showForm,setShowForm]=useState(false);const [day,setDay]=useState("All days");
  const [course,setCourse]=useState("CSC-201 · Computer Studies");const [section,setSection]=useState("Section A");const [date,setDate]=useState("Monday");const [start,setStart]=useState("09:00");const [end,setEnd]=useState("10:30");const [room,setRoom]=useState("Lab 2");const [assignedInstructor,setAssignedInstructor]=useState("Dr. Maya Chen");
  const instructor=role==="Instructor"; const student=role==="Student";
- const visible=entries.filter(e=>e.status==="Published"&&(!instructor||e.instructor==="Dr. Maya Chen")&&(!student||e.section==="Section A")&&(day==="All days"||e.day===day));
+ // Amelia Kim is the active sample student. Production enrolments will come from
+ // the authenticated student's server-authorised enrolment records.
+ const studentId="NTR-2026-000123";
+ const enrolments=student?(demoStudentEnrolments[studentId]||[]):[];
+ const visible=entries.filter(e=>{
+  if(e.status!=="Published")return false;
+  if(instructor&&e.instructor!=="Dr. Maya Chen")return false;
+  if(student){
+   const courseCode=e.course.split(" · ")[0].trim();
+   if(!enrolments.some(enrolment=>enrolment.courseCode===courseCode&&enrolment.section===e.section))return false;
+  }
+  return day==="All days"||e.day===day;
+ });
  const create=()=>{
   if(start>=end){notify("End time must be later than start time.");return;}
   const conflict=entries.some(e=>e.day===date&&e.room===room&&start<e.end&&end>e.start);
@@ -173,8 +192,8 @@ function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:str
   setEntries(v=>[...v,item]);setShowForm(false);
   notify("Timetable published immediately in this local preview. Backend persistence and server-side conflict checks are not connected.");
  };
- return <><div className="hero-row"><div><span className="page-title">{student||instructor?"My timetable":"Timetable management"}</span><span className="page-subtitle">{student?"Your published classes, filtered to your enrolled section.":"Create and publish timetable entries directly for your assigned courses and sections."}</span></div>{!student&&<Action icon="plus" onClick={()=>setShowForm(true)}>Create timetable</Action>}</div>
- {!student&&<div className="status-banner"><Icon name="calendar"/><div><strong>{instructor?"Instructor self-service publishing":"Admin timetable management"}</strong><span>{instructor?"Instructors can create and publish their own assigned-course timetables without waiting for Admin approval.":"Admins can create and publish timetables directly. Admin oversight is not a publication gate."} Published entries are shared with enrolled students.</span></div><Badge tone="success">{instructor?"Self-service":"Admin control"}</Badge></div>}{student&&<div className="status-banner"><Icon name="calendar"/><div><strong>Your published timetable</strong><span>Only published timetable entries for your enrolled section appear here.</span></div><Badge tone="success">Student view</Badge></div>}
+ return <div className="timetable-page"><div className="print-only timetable-print-heading"><strong>NTrack</strong><span>Personal class timetable · {studentId}</span></div><div className="hero-row"><div><span className="page-title">{student||instructor?"My timetable":"Timetable management"}</span><span className="page-subtitle">{student?"Your published classes for courses and sections you are enrolled in.":"Create and publish timetable entries directly for your assigned courses and sections."}</span></div><div className="hero-actions">{student&&visible.length>0&&<Action variant="secondary" icon="download" onClick={()=>window.print()}>Download PDF</Action>}{!student&&<Action icon="plus" onClick={()=>setShowForm(true)}>Create timetable</Action>}</div></div>
+ {!student&&<div className="status-banner"><Icon name="calendar"/><div><strong>{instructor?"Instructor self-service publishing":"Admin timetable management"}</strong><span>{instructor?"Instructors can create and publish their own assigned-course timetables without waiting for Admin approval.":"Admins can create and publish timetables directly. Admin oversight is not a publication gate."} Published entries are shared with enrolled students.</span></div><Badge tone="success">{instructor?"Self-service":"Admin control"}</Badge></div>}{student&&<div className="status-banner"><Icon name="calendar"/><div><strong>Your published timetable</strong><span>Only published entries matching your enrolled courses and sections are shown.</span></div><Badge tone="success">Student view</Badge></div>}
  <div className="toolbar card"><SelectControl label="Day" options={["All days","Monday","Tuesday","Wednesday","Thursday","Friday"]} value={day} onChange={setDay}/><Badge tone="success">{entries.filter(e=>e.status==="Published").length} published</Badge></div>
  <div className="timetable-list">{["Monday","Tuesday","Wednesday","Thursday","Friday"].filter(d=>day==="All days"||day===d).map(d=><section className="card timetable-day" key={d}><div className="timetable-day__head"><strong>{d}</strong><span>{visible.filter(e=>e.day===d).length} classes</span></div>{visible.filter(e=>e.day===d).sort((a,b)=>a.start.localeCompare(b.start)).map(e=><div className="timetable-entry" key={e.id}><div className="timetable-entry__time"><strong>{e.start}</strong><span>{e.end}</span></div><div className="timetable-entry__body"><strong>{e.course}</strong><span>{e.section} · {e.instructor}</span><small>{e.room}</small></div><Badge tone={e.status==="Published"?"success":"danger"}>{e.status}</Badge></div>)}{visible.filter(e=>e.day===d).length===0&&<StateBlock icon="calendar" title="No classes scheduled" detail="No timetable entries for this day in the current view."/>}</section>)}</div>
  <div className="security-note"><Icon name="alert"/><div><strong>Conflict checks and publication</strong><span>This preview checks overlapping room bookings. Production must also validate instructor, section, academic-period and room conflicts on the server before publication.</span></div></div>
@@ -185,7 +204,7 @@ function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:str
  <label className="field"><span>Day</span><select className="field__control" value={date} onChange={e=>setDate(e.target.value)}>{["Monday","Tuesday","Wednesday","Thursday","Friday"].map(d=><option key={d}>{d}</option>)}</select></label>
  <div className="timetable-form-grid"><label className="field"><span>Start time</span><input className="field__control" type="time" value={start} onChange={e=>setStart(e.target.value)}/></label><label className="field"><span>End time</span><input className="field__control" type="time" value={end} onChange={e=>setEnd(e.target.value)}/></label></div>
  <Field label="Room" value={room} onChange={setRoom} placeholder="e.g. Lab 2"/><div className="modal__actions"><Action variant="secondary" onClick={()=>setShowForm(false)}>Cancel</Action><Action onClick={create}>Publish timetable</Action></div></div></div>}
- </>;
+ </div>;
 }
 
 type SessionStatus = "Scheduled" | "Open" | "In progress" | "Closing" | "Finalised" | "Cancelled";
