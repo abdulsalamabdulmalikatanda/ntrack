@@ -1,93 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign in · nTrack</title>
-  <link rel="stylesheet" href="css/variables.css" />
-  <link rel="stylesheet" href="css/auth.css" />
-</head>
-<body>
-  <div class="auth-wrapper">
-    <aside class="brand-panel">
-      <div class="brand-logo">
-        <span class="brand-logo-mark">n</span>
-        <span>nTrack</span>
-      </div>
-
-      <div class="brand-message">
-        <h1>Attendance, without the paperwork.</h1>
-        <p>A modern attendance system for OnTells — built for admins, teachers and students in one place.</p>
-      </div>
-
-      <div class="brand-footer">
-        © <span id="year"></span> OnTells · nTrack
-      </div>
-    </aside>
-
-    <main class="form-panel">
-      <form class="auth-card" id="login-form" novalidate>
-        <h2>Welcome back</h2>
-        <p class="auth-subtitle">Sign in to continue to your dashboard.</p>
-
-        <div class="alert" id="alert" role="alert"></div>
-
-        <div class="form-group">
-          <label class="form-label" for="email">EMAIL</label>
-          <input
-            class="form-input"
-            id="email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            placeholder="you@ontells.com"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="password">PASSWORD</label>
-          <div class="password-wrap">
-            <input
-              class="form-input"
-              id="password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              placeholder="Enter your password"
-              required
-            />
-            <button type="button" class="password-toggle" id="toggle-password">SHOW</button>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <label class="form-checkbox">
-            <input type="checkbox" id="remember" />
-            Remember me
-          </label>
-          <a href="forgot-password.html">Forgot password?</a>
-        </div>
-
-        <button class="btn-primary" id="login-btn" type="submit">
-          <span>Sign in</span>
-        </button>
-
-        <p class="auth-footer">
-          Access is provisioned by an administrator.<br />
-          Need an account? Contact OnTells support.
-        </p>
-      </form>
-    </main>
-  </div>
-
-  <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
-  </script>
-  <script type="module">
-    import { redirectIfAuthenticated } from "./js/protected-route.js";
-    redirectIfAuthenticated();
-  </script>
-  <script type="module" src="js/auth.js"></script>
-</body>
+<!doctype html>
+<html lang="<!-- figma:lang -->">
+  <head>
+    <!-- figma:head-start -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><!-- figma:title --></title>
+    <!-- figma:head-end -->
+  </head>
+  <body>
+    <!-- figma:body-start -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <!-- figma:body-end -->
+  </body>
 </html>
