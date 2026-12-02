@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Action, Badge, Field, Icon } from "../components/ui";
+import { Field, Icon } from "../components/ui";
 
-function AuthScreen({ onPreview }: { onPreview: () => void }) {
+export default function AuthScreen({ onPreview }: { onPreview: () => void }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
