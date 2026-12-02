@@ -31,11 +31,11 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
 };
 
 const studentRows = [
-  ["NTR-2026-000123", "Amelia Kim", "Computer Studies", "Active", "94.8%"],
-  ["NTR-2026-000124", "Jordan Davis", "Business Studies", "Active", "91.2%"],
-  ["NTR-2026-000125", "Sofia Nguyen", "Design Studies", "Pending", "—"],
-  ["NTR-2026-000126", "Noah Williams", "Computer Studies", "Active", "87.6%"],
-  ["NTR-2026-000127", "Leila Hassan", "Business Studies", "Suspended", "82.1%"],
+  ["ONT-26-001", "Amelia Kim", "Computer Studies", "Active", "94.8%"],
+  ["ONT-26-002", "Jordan Davis", "Business Studies", "Active", "91.2%"],
+  ["ONT-26-003", "Sofia Nguyen", "Design Studies", "Pending", "—"],
+  ["ONT-26-004", "Noah Williams", "Computer Studies", "Active", "87.6%"],
+  ["ONT-26-005", "Leila Hassan", "Business Studies", "Suspended", "82.1%"],
 ];
 const courseRows = [
   ["CSC-201", "Computer Studies", "Dr. Maya Chen", "42 students", "Active"],
@@ -57,10 +57,10 @@ const sessionRows = [
 ];
 type AttendanceRecord = { id:string; name:string; status:string; time:string; method:string };
 const attendanceStudents:AttendanceRecord[] = [
-  { id: "NTR-2026-000123", name: "Amelia Kim", status: "Present", time: "09:04", method: "Student check-in" },
-  { id: "NTR-2026-000124", name: "Jordan Davis", status: "Late", time: "09:17", method: "Staff scan" },
-  { id: "NTR-2026-000126", name: "Noah Williams", status: "Present", time: "09:02", method: "Staff scan" },
-  { id: "NTR-2026-000130", name: "Ava Thompson", status: "Pending", time: "—", method: "Manual" },
+  { id: "ONT-26-001", name: "Amelia Kim", status: "Present", time: "09:04", method: "Student check-in" },
+  { id: "ONT-26-002", name: "Jordan Davis", status: "Late", time: "09:17", method: "Staff scan" },
+  { id: "ONT-26-004", name: "Noah Williams", status: "Present", time: "09:02", method: "Staff scan" },
+  { id: "ONT-26-006", name: "Ava Thompson", status: "Pending", time: "—", method: "Manual" },
 ];
 
 function activate(event: KeyboardEvent<HTMLElement>, action?: () => void) {
@@ -175,7 +175,7 @@ const academicRows: Record<string, string[][]> = {
   "Courses": [["CSC-201","Computer Studies","Computer Science","2026/2027","Active"],["BUS-105","Business Fundamentals","Business Administration","2026/2027","Active"],["DES-110","Design Principles","Creative Design","2026/2027","Active"],["MAT-203","Applied Mathematics","Computer Science","2026/2027","Draft"]],
   "Sections": [["SEC-CSC-A","CSC-201 · Section A","Computer Studies","2026/2027","Dr. Maya Chen"],["SEC-CSC-B","CSC-201 · Section B","Computer Studies","2026/2027","Samuel Reed"],["SEC-BUS-A","BUS-105 · Section A","Business Fundamentals","2026/2027","James Okafor"],["SEC-DES-A","DES-110 · Section A","Design Principles","2026/2027","Amara Bello"]],
   "Instructor Assignments": [["Dr. Maya Chen","CSC-201","Section A","2026/2027","Lead instructor"],["Samuel Reed","CSC-201","Section B","2026/2027","Instructor"],["James Okafor","BUS-105","Section A","2026/2027","Lead instructor"],["Amara Bello","DES-110","Section A","2026/2027","Lead instructor"]],
-  "Enrolments": [["NTR-2026-000123","Amelia Kim","CSC-201","Section A","Active"],["NTR-2026-000124","Jordan Davis","BUS-105","Section A","Active"],["NTR-2026-000125","Sofia Nguyen","DES-110","Section A","Pending"],["NTR-2026-000126","Noah Williams","CSC-201","Section A","Active"]]
+  "Enrolments": [["ONT-26-001","Amelia Kim","CSC-201","Section A","Active"],["ONT-26-002","Jordan Davis","BUS-105","Section A","Active"],["ONT-26-003","Sofia Nguyen","DES-110","Section A","Pending"],["ONT-26-004","Noah Williams","CSC-201","Section A","Active"]]
 };
 function AcademicManagementPage({page,role,notify}:{page:string;role:Role;notify:(t:string)=>void}) {
   const [search,setSearch]=useState(""); const [period,setPeriod]=useState("2026/2027"); const [saved,setSaved]=useState<string[][]>([]); const [form,setForm]=useState(false); const [name,setName]=useState(""); const [code,setCode]=useState("");
@@ -200,7 +200,7 @@ const initialApplications:ApprovalRecord[]=[
  {id:"APP-1042",name:"Sofia Nguyen",email:"sofia.nguyen@example.edu",programme:"Creative Design",course:"DES-110",submitted:"Today · 08:42",status:"Pending"},
  {id:"APP-1043",name:"Ava Thompson",email:"ava.thompson@example.edu",programme:"Computer Science",course:"CSC-201",submitted:"Today · 08:17",status:"Pending"},
  {id:"APP-1044",name:"Ethan Okafor",email:"ethan.okafor@example.edu",programme:"Business Administration",course:"BUS-105",submitted:"Yesterday · 16:20",status:"Pending"},
- {id:"APP-1045",name:"Mina Bello",email:"mina.bello@example.edu",programme:"Computer Science",course:"CSC-201",submitted:"Yesterday · 14:05",status:"Approved",studentId:"NTR-2026-000128"},
+ {id:"APP-1045",name:"Mina Bello",email:"mina.bello@example.edu",programme:"Computer Science",course:"CSC-201",submitted:"Yesterday · 14:05",status:"Approved",studentId:"ONT-26-007"},
  {id:"APP-1046",name:"Daniel Reed",email:"daniel.reed@example.edu",programme:"Creative Design",course:"DES-110",submitted:"Yesterday · 12:10",status:"Rejected",reason:"Please confirm the selected programme."}
 ];
 function StudentApprovalsPage({role,notify}:{role:Role;notify:(t:string)=>void}) {
@@ -208,7 +208,7 @@ function StudentApprovalsPage({role,notify}:{role:Role;notify:(t:string)=>void})
  const assigned=["CSC-201","DES-110"];const visible=apps.filter(a=>(role!=="Instructor"||assigned.includes(a.course))&&(filter==="All applications"||a.status===filter)&&[a.name,a.email,a.programme,a.course].join(" ").toLowerCase().includes(query.toLowerCase()));
  const decide=(id:string,status:"Approved"|"Rejected")=>{const item=apps.find(a=>a.id===id);if(!item||item.status!=="Pending")return;
   if(status==="Rejected"){const reason=window.prompt("Enter a short reason for rejecting this application:");if(!reason?.trim()){notify("Rejection cancelled. A reason is required.");return;}setApps(v=>v.map(a=>a.id===id?{...a,status,reason:reason.trim()}:a));notify("Application rejected in the local preview. No email was sent.");return;}
-  const n=129+apps.filter(a=>a.studentId).length;const studentId="NTR-2026-"+String(n).padStart(6,"0");setApps(v=>v.map(a=>a.id===id?{...a,status,studentId}:a));notify(item.name+" approved. Preview Student ID: "+studentId+". No email was sent.");
+  const knownIds=[...studentRows.map(row=>row[0]),...attendanceStudents.map(record=>record.id),"ONT-26-007","ONT-26-008","ONT-26-009","ONT-26-010",...apps.map(application=>application.studentId||"")];const highest=knownIds.reduce((max,id)=>{const match=/^ONT-26-(\\d{3})$/.exec(id);return match?Math.max(max,Number(match[1])):max;},0);const studentId="ONT-26-"+String(highest+1).padStart(3,"0");setApps(v=>v.map(a=>a.id===id?{...a,status,studentId}:a));notify(item.name+" approved. Preview Student ID: "+studentId+". No email was sent.");
  };
  if(role==="Student")return <StateBlock icon="shield" title="Access restricted" detail="Student accounts cannot approve applications or view other students' application records."/>;
  return <><div className="hero-row"><div><span className="page-title">Student approvals</span><span className="page-subtitle">{role==="Instructor"?"Review applications only for your assigned course sections.":"Review student applications across the institution."}</span></div><Badge tone="warning">{visible.filter(a=>a.status==="Pending").length} pending in view</Badge></div>
@@ -229,11 +229,11 @@ const seedTimetable:TimetableEntry[]=[
  {id:"TT-005",course:"MAT-203 · Applied Mathematics",section:"Section A",instructor:"Dr. Maya Chen",day:"Thursday",start:"09:00",end:"10:30",room:"Room 06",status:"Published"}
 ];
 const demoStudentEnrolments:Record<string,{courseCode:string;section:string}[]> = {
- "NTR-2026-000123":[{courseCode:"CSC-201",section:"Section A"}],
- "NTR-2026-000124":[{courseCode:"BUS-105",section:"Section A"}],
- "NTR-2026-000125":[{courseCode:"DES-110",section:"Section A"}],
- "NTR-2026-000126":[{courseCode:"CSC-201",section:"Section A"}],
- "NTR-2026-000127":[{courseCode:"BUS-105",section:"Section A"}]
+ "ONT-26-001":[{courseCode:"CSC-201",section:"Section A"}],
+ "ONT-26-002":[{courseCode:"BUS-105",section:"Section A"}],
+ "ONT-26-003":[{courseCode:"DES-110",section:"Section A"}],
+ "ONT-26-004":[{courseCode:"CSC-201",section:"Section A"}],
+ "ONT-26-005":[{courseCode:"BUS-105",section:"Section A"}]
 };
 function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:string)=>void;entries:TimetableEntry[];setEntries:(value:TimetableEntry[]|((prev:TimetableEntry[])=>TimetableEntry[]))=>void}){
  const [showForm,setShowForm]=useState(false);const [day,setDay]=useState("All days");
@@ -241,7 +241,7 @@ function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:str
  const instructor=role==="Instructor"; const student=role==="Student";
  // Amelia Kim is the active sample student. Production enrolments will come from
  // the authenticated student's server-authorised enrolment records.
- const studentId="NTR-2026-000123";
+ const studentId="ONT-26-001";
  const enrolments=student?(demoStudentEnrolments[studentId]||[]):[];
  const visible=entries.filter(e=>{
   if(e.status!=="Published")return false;
@@ -329,7 +329,7 @@ function AttendancePage({ role, page, openScanner, notify, auditEntries, setAudi
   const studentCheckIn=()=>notify("Check-in accepted for Amelia Kim. Duplicate attempts will return the existing record.");
   if(role==="Student" && page==="Check In") return <CheckInPage onCheckIn={studentCheckIn}/>;
   if(role==="Student") return <StudentHistory page={page}/>;
-  if(page==="QR Attendance Scanner") return <ScannerPanel onScan={()=>notify("NTR-2026-000123 identified. Existing attendance: Present at 09:04.")}/>;
+  if(page==="QR Attendance Scanner") return <ScannerPanel onScan={()=>notify("ONT-26-001 identified. Existing attendance: Present at 09:04.")}/>;
   const beginEdit=(record:(typeof attendanceStudents)[number])=>{setEditing(record);setNextStatus(record.status==="Pending"?"Present":record.status);setReason("");};
   const saveCorrection=()=>{
     if(!editing)return;
@@ -382,7 +382,7 @@ function StudentHistory({ page }: { page:string }) {
 }
 
 function DigitalId({notify}:{notify:(t:string)=>void}) {
-  return <><div className="hero-row"><div><span className="page-title">My digital ID</span><span className="page-subtitle">Use this secure identity QR for authorised staff scanning. It is not a session QR.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={()=>window.print()}>Print ID</Action></div></div><div className="id-layout"><div className="student-id"><div className="student-id__top"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div><span>Northbridge Academy</span></div><div className="student-id__body"><span className="id-photo">AK</span><div><small>STUDENT</small><strong>Amelia Kim</strong><span>Computer Studies · 2026/2027</span><span className="id-number">NTR-2026-000123</span><Badge tone="success">Active</Badge></div><div className="qr-pattern small"/></div><div className="student-id__foot"><Icon name="shield" size={16}/><span>Secure opaque token · Personal data is not embedded</span></div></div><div className="card id-help"><SectionTitle title="Identity status" subtitle="Approved 14 August 2026"/><Quick icon="check" title="Account active" detail="Email verified and institution approved" action="Details" onClick={()=>notify("Account approved on 14 August 2026; status Active.")}/><Quick icon="book" title="4 active enrolments" detail="Academic period 2026/2027" action="View" onClick={()=>notify("Active enrolments: CSC-201, BUS-105, DES-110 and MAT-203.")}/><Quick icon="scan" title="ID QR ready" detail="For authorised staff scanning only" action="Expand" onClick={()=>notify("Secure identity QR expanded. This token contains no personal details.")}/></div></div></>;
+  return <><div className="hero-row"><div><span className="page-title">My digital ID</span><span className="page-subtitle">Use this secure identity QR for authorised staff scanning. It is not a session QR.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={()=>window.print()}>Print ID</Action></div></div><div className="id-layout"><div className="student-id"><div className="student-id__top"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div><span>Northbridge Academy</span></div><div className="student-id__body"><span className="id-photo">AK</span><div><small>STUDENT</small><strong>Amelia Kim</strong><span>Computer Studies · 2026/2027</span><span className="id-number">ONT-26-001</span><Badge tone="success">Active</Badge></div><div className="qr-pattern small"/></div><div className="student-id__foot"><Icon name="shield" size={16}/><span>Secure opaque token · Personal data is not embedded</span></div></div><div className="card id-help"><SectionTitle title="Identity status" subtitle="Approved 14 August 2026"/><Quick icon="check" title="Account active" detail="Email verified and institution approved" action="Details" onClick={()=>notify("Account approved on 14 August 2026; status Active.")}/><Quick icon="book" title="4 active enrolments" detail="Academic period 2026/2027" action="View" onClick={()=>notify("Active enrolments: CSC-201, BUS-105, DES-110 and MAT-203.")}/><Quick icon="scan" title="ID QR ready" detail="For authorised staff scanning only" action="Expand" onClick={()=>notify("Secure identity QR expanded. This token contains no personal details.")}/></div></div></>;
 }
 
 function ReportsPage({ role, notify }: { role:Role; notify:(t:string)=>void }) {
@@ -407,7 +407,7 @@ function NotificationsPage({ role }: { role:Role }) {
   return <><div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">In-app activity and truthful delivery states. Queued email is not shown as delivered.</span></div><Action variant="secondary" disabled={read} onClick={()=>setRead(true)}>{read?"All read":"Mark all as read"}</Action></div><div className={`card notification-list ${read?"is-read":""}`}>{items.map((n,i)=><div className="notification-row" key={n[0]}><div className="quick-row__icon"><Icon name={i===2?"mail":"bell"}/></div><div><strong>{n[0]}</strong><span>{n[1]}</span><small>{i+1} hour{i?"s":""} ago</small></div><Badge tone={toneFor(n[2])}>{n[2]}</Badge></div>)}</div><div className="security-note"><Icon name="shield"/><div><strong>Absence notification policy</strong><span>One affected-student notification is queued only after finalisation. Duplicate keys prevent repeated delivery. No guardian contacts are collected.</span></div></div></>;
 }
 function AuditPage({ attendanceAudit }:{attendanceAudit:AttendanceAuditEntry[]}) {
-  const sample=[["30 Sep · 10:34","Olivia West","Finalised session","CSC-201 · 30 Sep","Session state","In progress → Finalised","Session closed by authorised staff."],["30 Sep · 09:21","Dr. Maya Chen","Corrected attendance","NTR-2026-000130","Pending","Present","Demonstration adjustment."],["29 Sep · 16:08","Eleanor Brooks","Suspended account","ADM-006","Active","Suspended","Institutional account review."],["29 Sep · 14:42","Olivia West","Assigned instructor","BUS-105","Unassigned","James Okafor","Course assignment updated."]];
+  const sample=[["30 Sep · 10:34","Olivia West","Finalised session","CSC-201 · 30 Sep","Session state","In progress → Finalised","Session closed by authorised staff."],["30 Sep · 09:21","Dr. Maya Chen","Corrected attendance","ONT-26-006","Pending","Present","Demonstration adjustment."],["29 Sep · 16:08","Eleanor Brooks","Suspended account","ADM-006","Active","Suspended","Institutional account review."],["29 Sep · 14:42","Olivia West","Assigned instructor","BUS-105","Unassigned","James Okafor","Course assignment updated."]];
   const rows=[...attendanceAudit.map(e=>[e.timestamp,e.actor,e.action,e.student,e.before,e.after,e.reason]),...sample];
   return <><div className="hero-row"><div><span className="page-title">Audit logs</span><span className="page-subtitle">Traceable demonstrations of sensitive account, course and attendance changes. Attendance corrections preserve actor, timestamp, previous value, new value and reason.</span></div><Action variant="secondary" icon="download" onClick={()=>downloadFile("audit-log.csv",["Timestamp,Actor,Action,Target,Previous,New,Reason",...rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(","))].join("\n"))}>Export log</Action></div><div className="card directory-card"><DataTable headers={["Timestamp","Actor","Action","Target","Previous","New","Reason"]} rows={rows}/></div></>;
 }
@@ -415,11 +415,11 @@ function AuditPage({ attendanceAudit }:{attendanceAudit:AttendanceAuditEntry[]})
 function SettingsPage({ role, notify }:{role:Role;notify:(t:string)=>void}) {
   const [late,setLate]=useState("15 minutes"); const [expiry,setExpiry]=useState("45 seconds");
   const [name,setName]=useState("Amelia Kim"); const [phone,setPhone]=useState("+1 555 014 8290"); const [excused,setExcused]=useState("Exclude from denominator");
-  return <><div className="hero-row"><div><span className="page-title">{role==="Student"?"My profile":"Settings"}</span><span className="page-subtitle">{role==="Student"?"Manage permitted personal information. Student ID and attendance are read-only.":"Institutional policy defaults for this local demonstration."}</span></div><Action onClick={()=>notify("Settings saved locally. Backend policy enforcement is not connected.")}>Save changes</Action></div><div className="settings-grid"><div className="card settings-card"><SectionTitle title={role==="Student"?"Profile information":"Attendance policy"}/>{role==="Student"?<><Field label="Full name" value={name} onChange={setName}/><Field label="Contact number" value={phone} onChange={setPhone}/><div className="field"><span>Student ID (read-only)</span><div className="field__control is-readonly">NTR-2026-000123</div></div></>:<><SelectControl label="Late threshold" options={["10 minutes","15 minutes","20 minutes"]} value={late} onChange={setLate}/><SelectControl label="Session QR expiry" options={["30 seconds","45 seconds","60 seconds"]} value={expiry} onChange={setExpiry}/><SelectControl label="Excused reporting" options={["Exclude from denominator","Count as present","Count as absent"]} value={excused} onChange={setExcused}/></>}</div><div className="card settings-card"><SectionTitle title="Security and access"/><div className="setting-row"><div><strong>Deny-by-default permissions</strong><span>Required for future backend RLS policies</span></div><Badge tone="success">Required</Badge></div><div className="setting-row"><div><strong>Session validation</strong><span>Server validation required before confirmation</span></div><Badge tone="warning">Backend needed</Badge></div><div className="setting-row"><div><strong>Audit retention</strong><span>Preserve original and corrected values</span></div><Badge tone="success">Configured</Badge></div></div></div></>;
+  return <><div className="hero-row"><div><span className="page-title">{role==="Student"?"My profile":"Settings"}</span><span className="page-subtitle">{role==="Student"?"Manage permitted personal information. Student ID and attendance are read-only.":"Institutional policy defaults for this local demonstration."}</span></div><Action onClick={()=>notify("Settings saved locally. Backend policy enforcement is not connected.")}>Save changes</Action></div><div className="settings-grid"><div className="card settings-card"><SectionTitle title={role==="Student"?"Profile information":"Attendance policy"}/>{role==="Student"?<><Field label="Full name" value={name} onChange={setName}/><Field label="Contact number" value={phone} onChange={setPhone}/><div className="field"><span>Student ID (read-only)</span><div className="field__control is-readonly">ONT-26-001</div></div></>:<><SelectControl label="Late threshold" options={["10 minutes","15 minutes","20 minutes"]} value={late} onChange={setLate}/><SelectControl label="Session QR expiry" options={["30 seconds","45 seconds","60 seconds"]} value={expiry} onChange={setExpiry}/><SelectControl label="Excused reporting" options={["Exclude from denominator","Count as present","Count as absent"]} value={excused} onChange={setExcused}/></>}</div><div className="card settings-card"><SectionTitle title="Security and access"/><div className="setting-row"><div><strong>Deny-by-default permissions</strong><span>Required for future backend RLS policies</span></div><Badge tone="success">Required</Badge></div><div className="setting-row"><div><strong>Session validation</strong><span>Server validation required before confirmation</span></div><Badge tone="warning">Backend needed</Badge></div><div className="setting-row"><div><strong>Audit retention</strong><span>Preserve original and corrected values</span></div><Badge tone="success">Configured</Badge></div></div></div></>;
 }
 function OfflineModal({onClose,notify}:{onClose:()=>void;notify:(t:string)=>void}) {
   const [state,setState]=useState("Waiting to sync");
-  return <div className="modal-backdrop"><div className="modal"><div className="modal__head"><div><span className="section-title__main">Offline attendance queue</span><span>Local staff records are not confirmed until server validation.</span></div><div className="icon-action" onClick={onClose}><Icon name="close"/></div></div><div className="sync-list">{[["OFF-1042","NTR-2026-000132",state],["OFF-1043","NTR-2026-000137","Conflict"],["OFF-1044","NTR-2026-000141","Rejected"]].map(r=><div key={r[0]}><div><strong>{r[1]}</strong><span>{r[0]} · CSC-201</span></div><Badge tone={toneFor(r[2])}>{r[2]}</Badge></div>)}</div><div className="modal__actions"><Action variant="secondary" onClick={onClose}>Close</Action><Action icon="wifi" onClick={()=>{setState("Synced");notify("1 record accepted; conflict and rejected records remain for review.");}}>Simulate sync</Action></div></div></div>;
+  return <div className="modal-backdrop"><div className="modal"><div className="modal__head"><div><span className="section-title__main">Offline attendance queue</span><span>Local staff records are not confirmed until server validation.</span></div><div className="icon-action" onClick={onClose}><Icon name="close"/></div></div><div className="sync-list">{[["OFF-1042","ONT-26-008",state],["OFF-1043","ONT-26-009","Conflict"],["OFF-1044","ONT-26-010","Rejected"]].map(r=><div key={r[0]}><div><strong>{r[1]}</strong><span>{r[0]} · CSC-201</span></div><Badge tone={toneFor(r[2])}>{r[2]}</Badge></div>)}</div><div className="modal__actions"><Action variant="secondary" onClick={onClose}>Close</Action><Action icon="wifi" onClick={()=>{setState("Synced");notify("1 record accepted; conflict and rejected records remain for review.");}}>Simulate sync</Action></div></div></div>;
 }
 
 
