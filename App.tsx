@@ -389,7 +389,7 @@ function InstitutionQrPosterPage({ role, notify }: { role:Role; notify:(message:
     const win=window.open("","_blank");
     if(!win){notify("Allow pop-ups to open the printable poster.");return;}
     const safeInstitution=institution.replace(/[&<>"]/g,"");
-    win.document.write(\`<!doctype html><html><head><title>NTrack attendance QR poster</title><style>
+    win.document.write(`<!doctype html><html><head><title>NTrack attendance QR poster</title><style>
       *{box-sizing:border-box}body{margin:0;padding:32px;font-family:Arial,sans-serif;color:#25263a;text-align:center}
       .poster{max-width:720px;margin:0 auto;border:3px solid #25263a;border-radius:22px;padding:38px 30px}
       .brand{font-size:22px;font-weight:800;letter-spacing:1px;color:#f04d45}.eyebrow{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#6c7080;margin-top:22px}
@@ -397,7 +397,7 @@ function InstitutionQrPosterPage({ role, notify }: { role:Role; notify:(message:
       img{width:310px;height:310px;object-fit:contain;display:block;margin:14px auto}.steps{font-size:15px;line-height:1.8;margin-top:16px}
       .url{font-size:10px;color:#777;overflow-wrap:anywhere;margin-top:18px}
       @media print{body{padding:0}.poster{border:2px solid #222;max-width:none;min-height:95vh;display:flex;flex-direction:column;justify-content:center}}
-    </style></head><body><main class="poster"><div class="brand">NTRACK · \${safeInstitution}</div><div class="eyebrow">Student attendance</div><h1>Scan to access attendance</h1><p class="copy">Use your phone camera to scan this permanent NTrack QR code. Sign in with your own student account and follow the attendance instructions.</p><img src="\${qrImageUrl}" alt="NTrack attendance QR code"/><div class="steps"><b>1.</b> Scan this code &nbsp; <b>2.</b> Sign in &nbsp; <b>3.</b> Check in when your class session is open</div><p class="url">\${attendanceUrl}</p></main><script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>\`);
+    </style></head><body><main class="poster"><div class="brand">NTRACK · ${safeInstitution}</div><div class="eyebrow">Student attendance</div><h1>Scan to access attendance</h1><p class="copy">Use your phone camera to scan this permanent NTrack QR code. Sign in with your own student account and follow the attendance instructions.</p><img src="${qrImageUrl}" alt="NTrack attendance QR code"/><div class="steps"><b>1.</b> Scan this code &nbsp; <b>2.</b> Sign in &nbsp; <b>3.</b> Check in when your class session is open</div><p class="url">${attendanceUrl}</p></main><script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>`);
     win.document.close();
   };
   if(role!=="Admin"&&role!=="Super Admin")return <StateBlock icon="shield" title="Access restricted" detail="Only Admin and Super Admin can generate the institution attendance poster."/>;
