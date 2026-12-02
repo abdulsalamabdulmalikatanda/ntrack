@@ -856,3 +856,28 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .attendance-page .correction-modal { width:calc(100vw - 24px); max-height:calc(100dvh - 24px); overflow-y:auto; }
   .attendance-page .correction-summary { flex-wrap:wrap; }
 }
+
+
+/* Registered device and recovery screens */
+.device-management-page { min-width:0; }
+.device-help,.device-list-card { padding:20px; margin-bottom:16px; }
+.device-help ol { margin:14px 0; padding-left:22px; display:grid; gap:9px; color:var(--text); font-size:12px; line-height:1.55; }
+.device-help p { margin:0; color:var(--muted); font-size:11px; line-height:1.6; }
+.device-record-list { display:grid; }
+.device-record { display:flex; align-items:center; gap:13px; padding:14px 0; border-top:1px solid var(--border); min-width:0; }
+.device-record__icon { width:42px; height:42px; flex:0 0 42px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:var(--blue-soft); color:var(--blue); }
+.device-record__main { display:flex; flex:1; flex-direction:column; gap:4px; min-width:0; }
+.device-record__main strong { font-size:12px; }
+.device-record__main span,.device-record__main small { color:var(--muted); font-size:10px; overflow-wrap:anywhere; }
+.device-record__status { display:flex; flex-direction:column; align-items:flex-end; gap:8px; min-width:0; }
+.device-record__actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+@media(max-width:600px) {
+ .device-management-page .hero-row { flex-direction:column; align-items:stretch; gap:12px; }
+ .device-management-page .hero-row > .action { width:100%; }
+ .device-management-page .device-help,.device-management-page .device-list-card { padding:14px; }
+ .device-record { align-items:flex-start; flex-wrap:wrap; gap:10px; }
+ .device-record__main { flex:1 1 calc(100% - 60px); }
+ .device-record__status { width:100%; align-items:stretch; padding-left:52px; }
+ .device-record__actions { justify-content:flex-start; }
+ .device-record__actions > * { flex:1; }
+}
