@@ -8,25 +8,25 @@ import { users } from "./data/demoData";
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
     { label: "Dashboard", icon: "grid" }, { label: "Admin Management", icon: "shield" }, { label: "Instructor Oversight", icon: "users" },
-    { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Attendance", icon: "scan" },
+    { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Attendance", icon: "scan" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
     { label: "My Digital ID", icon: "id" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
     { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
-    { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Reports", icon: "chart" },
+    { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" }, { label: "Reports", icon: "chart" },
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "My Digital ID", icon: "id" }, { label: "Settings", icon: "settings" },
   ],
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
     { label: "Class Sessions", icon: "calendar" }, { label: "QR Attendance Scanner", icon: "scan" }, { label: "Manual Attendance", icon: "person" }, { label: "My Digital ID", icon: "id" },
-    { label: "Attendance History", icon: "clock" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
+    { label: "Attendance History", icon: "clock" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
   Student: [
     { label: "Dashboard", icon: "grid" }, { label: "My Digital ID", icon: "id" }, { label: "Check In", icon: "scan" },
     { label: "My Courses", icon: "book" }, { label: "My Timetable", icon: "calendar" }, { label: "Daily Attendance", icon: "calendar" }, { label: "Session History", icon: "clock" },
-    { label: "Notifications", icon: "bell" }, { label: "Awards & Certificates", icon: "award" }, { label: "My Profile", icon: "person" },
+    { label: "Notifications", icon: "bell" }, { label: "Awards & Certificates", icon: "award" }, { label: "My Devices", icon: "id" }, { label: "My Profile", icon: "person" },
   ],
 };
 
@@ -61,6 +61,15 @@ const attendanceStudents:AttendanceRecord[] = [
   { id: "ONT-26-002", name: "Jordan Davis", status: "Late", time: "09:17", method: "Staff scan" },
   { id: "ONT-26-004", name: "Noah Williams", status: "Present", time: "09:02", method: "Staff scan" },
   { id: "ONT-26-006", name: "Ava Thompson", status: "Pending", time: "—", method: "Manual" },
+];
+
+type DeviceRecord = { id:string; owner:string; ownerId:string; role:"Student"|"Instructor"|"Admin"|"Super Admin"; device:string; platform:string; lastSeen:string; status:"Active"|"Replacement requested"|"Awaiting registration"|"Revoked"|"Request declined" };
+const initialDeviceRecords:DeviceRecord[] = [
+  {id:"DEV-001",owner:"Amelia Kim",ownerId:"ONT-26-001",role:"Student",device:"Android phone · Chrome",platform:"Android",lastSeen:"Today · 08:42",status:"Active"},
+  {id:"DEV-002",owner:"Jordan Davis",ownerId:"ONT-26-002",role:"Student",device:"Android phone · Chrome",platform:"Android",lastSeen:"Yesterday · 16:18",status:"Replacement requested"},
+  {id:"DEV-003",owner:"Dr. Maya Chen",ownerId:"STF-26-001",role:"Instructor",device:"Android phone · Chrome",platform:"Android",lastSeen:"Today · 07:55",status:"Active"},
+  {id:"DEV-004",owner:"Olivia West",ownerId:"STF-26-002",role:"Admin",device:"Windows laptop · Chrome",platform:"Windows",lastSeen:"Today · 09:10",status:"Active"},
+  {id:"DEV-005",owner:"Executive Office",ownerId:"STF-26-003",role:"Super Admin",device:"iPhone · Safari",platform:"iOS",lastSeen:"Today · 08:05",status:"Active"}
 ];
 
 function activate(event: KeyboardEvent<HTMLElement>, action?: () => void) {
@@ -397,16 +406,15 @@ function AttendancePage({ role, page, openScanner, notify, auditEntries, setAudi
     setManualQuery("");
     notify("Attendance marked for "+row[1]+". The staff action was added to the local audit trail.");
   };
-  return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">{activeSession?.course ?? "No active session"} · {activeSession?.schedule ?? "No session scheduled"} · {sessionState}</span></div><div className="hero-actions"><Action variant="secondary" icon="scan" onClick={openScanner}>Open scanner</Action><Action variant="secondary" icon="clock" onClick={()=>setShowAudit(v=>!v)}> {showAudit?"Hide audit":"View audit trail"} </Action><Action icon="check" onClick={finalise} disabled={sessionState==="Finalised"}>{sessionState==="Finalised"?"Finalised":"Finalise session"}</Action></div></div>
+  return <div className="attendance-page"><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">{activeSession?.course ?? "No active session"} · {activeSession?.schedule ?? "No session scheduled"} · {sessionState}</span></div><div className="hero-actions"><Action variant="secondary" icon="scan" onClick={openScanner}>Open scanner</Action><Action variant="secondary" icon="clock" onClick={()=>setShowAudit(v=>!v)}> {showAudit?"Hide audit":"View audit trail"} </Action><Action icon="check" onClick={finalise} disabled={sessionState==="Finalised"}>{sessionState==="Finalised"?"Finalised":"Finalise session"}</Action></div></div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Staff-controlled attendance changes</strong><span>Students cannot edit attendance. Every staff change requires a reason and records the previous status, new status, actor and timestamp. Absence is assigned only at finalisation.</span></div><Badge tone={toneFor(sessionState)}>{sessionState}</Badge></div>
     <div className="kpi-grid"><Kpi label="Enrolled" value="42" change="Eligible students" icon="users" tone="blue"/><Kpi label="Present" value={String(records.filter(r=>r.status==="Present").length)} change="Confirmed records" icon="check" tone="green"/><Kpi label="Late" value={String(records.filter(r=>r.status==="Late").length)} change="After 09:15" icon="clock" tone="amber"/><Kpi label="Pending" value={String(records.filter(r=>r.status==="Pending").length)} change="Not absent yet" icon="alert" tone="coral"/></div>
     <div className="card manual-attendance-panel"><SectionTitle title="Manual attendance" subtitle="Search by student name or ID when a student cannot scan."/><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search student for manual attendance" placeholder="Search student name or ONT ID…" value={manualQuery} onChange={e=>setManualQuery(e.target.value)}/></div>{manualQuery.trim()&&<div className="manual-search-results">{manualMatches.length?manualMatches.map(row=><div className="manual-search-row" key={row[0]}><div><strong>{row[1]}</strong><span>{row[0]} · {row[2]}</span></div><Action compact onClick={()=>markManual(row)}>Mark present</Action></div>):<StateBlock icon="search" title="No active student found" detail="Check the name or student ID and try again."/>}</div>}</div>
     <div className="card directory-card"><SectionTitle title="Attendance register" subtitle="Use Update status for an authorised staff entry or correction. A reason is mandatory." action={<Action variant="secondary" icon="download" onClick={()=>downloadFile("CSC-201-attendance.csv","Student ID,Name,Status,Time,Method\n"+records.map(r=>Object.values(r).join(",")).join("\n"))}>Export CSV</Action>}/><div className="attendance-register">{records.map(r=><div className="register-row" key={r.id}><span className="avatar avatar--blue">{r.name.split(" ").map(n=>n[0]).join("")}</span><div><strong>{r.name}</strong><span>{r.id}</span></div><span>{r.time}</span><span>{r.method}</span><Badge tone={toneFor(r.status)}>{r.status}</Badge><Action variant="secondary" compact onClick={()=>beginEdit(r)}>Update status</Action></div>)}</div></div>
     {showAudit&&<div className="card directory-card audit-inline"><SectionTitle title="Attendance audit trail" subtitle="Local demonstration log. Production audit records must be append-only and server-authenticated." action={<Action variant="secondary" icon="download" onClick={()=>downloadFile("attendance-audit.csv",["Timestamp,Actor,Action,Student / target,Previous status,New status,Reason",...exportRows.map(row=>row.map(v=>`"${String(v).replaceAll('"','""')} "`).join(","))].join("\n"))}>Export audit</Action>}/>{auditEntries.length===0?<StateBlock icon="file" title="No changes recorded yet" detail="Staff updates and session finalisation will appear here."/>:<DataTable headers={["Timestamp","Actor","Action","Student / target","Previous","New status","Reason"]} rows={exportRows}/>}</div>}
     {editing&&<div className="modal-backdrop"><div className="modal correction-modal"><div className="modal__head"><div><span className="section-title__main">Update attendance status</span><span>{editing.name} · {editing.id}</span></div><button className="icon-action" onClick={()=>setEditing(null)} aria-label="Close"><Icon name="close"/></button></div><div className="correction-summary"><div><span>Previous status</span><Badge tone={toneFor(editing.status)}>{editing.status}</Badge></div><Icon name="arrow"/><div><span>New status</span><Badge tone={toneFor(nextStatus)}>{nextStatus}</Badge></div></div><label className="field"><span>New attendance status</span><select className="field__control" value={nextStatus} onChange={e=>setNextStatus(e.target.value)}>{["Present","Late","Absent","Excused","Pending"].map(s=><option key={s}>{s}</option>)}</select></label><label className="field"><span>Reason for change <b className="required-mark">*</b></span><textarea className="field__control correction-reason" value={reason} onChange={e=>setReason(e.target.value)} placeholder="Explain why this attendance status needs to be changed." rows={3}/></label><div className="data-note"><Icon name="shield" size={15}/> Actor: {users[role].name}. Timestamp will be recorded automatically. {sessionState==="Finalised"?"This is a post-finalisation correction.":"This is a staff attendance update before finalisation."}</div><div className="modal__actions"><Action variant="secondary" onClick={()=>setEditing(null)}>Cancel</Action><Action onClick={saveCorrection} disabled={!reason.trim()||nextStatus===editing.status}>Save change</Action></div></div></div>}
-  </>;
+  </div>;
 }
-
 function ScannerPanel({ onScan }: { onScan:()=>void }) {
   const [state,setState]=useState("Camera permission required");
   return <><div className="hero-row"><div><span className="page-title">QR attendance scanner</span><span className="page-subtitle">Validates secure student ID tokens for CSC-201 only.</span></div><Badge tone={state==="Camera active"?"success":"warning"}>{state}</Badge></div><div className="scanner-page card"><div className="scanner"><div className="scanner__beam"/><span className="corner corner--tl"/><span className="corner corner--tr"/><span className="corner corner--bl"/><span className="corner corner--br"/><div className="scanner__content"><Icon name="scan" size={48}/><strong>{state}</strong><span>No camera stream is accessed in this frontend demonstration.</span></div></div><div className="scanner-controls"><Action variant="secondary" onClick={()=>setState("Camera unavailable")}>Test unavailable state</Action><Action onClick={()=>{setState("Camera active");onScan();}}>Simulate valid scan</Action></div><div className="state-strip">{["Success","Duplicate","Not enrolled","Invalid ID","Network unavailable"].map(s=><Badge key={s} tone={s==="Success"?"success":s==="Duplicate"?"warning":"danger"}>{s}</Badge>)}</div></div></>;
@@ -520,6 +528,44 @@ function OfflineModal({onClose,notify}:{onClose:()=>void;notify:(t:string)=>void
 }
 
 
+function DeviceManagementPage({role,records,setRecords,notify}:{role:Role;records:DeviceRecord[];setRecords:(value:DeviceRecord[]|((prev:DeviceRecord[])=>DeviceRecord[]))=>void;notify:(message:string)=>void}) {
+  const isStaffManager=role==="Admin"||role==="Super Admin";
+  const ownId=role==="Student"?"ONT-26-001":role==="Instructor"?"STF-26-001":role==="Admin"?"STF-26-002":"STF-26-003";
+  const ownRecords=records.filter(record=>record.ownerId===ownId);
+  const visibleRecords=isStaffManager?records:ownRecords;
+  const requestReplacement=(ownerId:string)=>{
+    const existing=records.find(record=>record.ownerId===ownerId&&record.status==="Active");
+    if(!existing){notify("There is no active registered device to replace. Contact an administrator for help.");return;}
+    setRecords(prev=>prev.map(record=>record.id===existing.id?{...record,status:"Replacement requested"}:record));
+    notify("Phone replacement request submitted in this demo. An administrator must verify your account before approval.");
+  };
+  const approve=(record:DeviceRecord)=>{
+    setRecords(prev=>[
+      ...prev.map(item=>item.ownerId===record.ownerId&&item.status==="Replacement requested"?{...item,status:"Revoked"}:item),
+      {id:"DEV-NEW-"+record.ownerId,owner:record.owner,ownerId:record.ownerId,role:record.role,device:"New phone · awaiting secure sign-in",platform:"Pending",lastSeen:"Not registered yet",status:"Awaiting registration"}
+    ]);
+    notify("Old device revoked. The user can register a replacement after secure account verification.");
+  };
+  const reject=(record:DeviceRecord)=>{
+    setRecords(prev=>prev.map(item=>item.id===record.id?{...item,status:"Request declined"}:item));
+    notify("Replacement request declined in the local demo.");
+  };
+  const revoke=(record:DeviceRecord)=>{
+    setRecords(prev=>prev.map(item=>item.id===record.id?{...item,status:"Revoked"}:item));
+    notify("Device access revoked in the local demo. Server-side revocation is not connected.");
+  };
+  return <div className="device-management-page">
+    <div className="hero-row"><div><span className="page-title">{isStaffManager?"Registered device management":"My registered devices"}</span><span className="page-subtitle">{isStaffManager?"Review registered phones, handle replacement requests and revoke lost devices.":"Review the device linked to your NTrack account and request help when your phone changes."}</span></div>{!isStaffManager&&<Action icon="refresh" onClick={()=>requestReplacement(ownId)}>Request phone replacement</Action>}</div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Account protection and recovery</strong><span>A replacement request does not automatically trust a new phone. The previous device must be revoked, then the account owner must complete secure sign-in and verification before a replacement can be registered.</span></div><Badge tone="info">Device controls</Badge></div>
+    {!isStaffManager&&<div className="card device-help"><SectionTitle title="If your phone is lost or replaced" subtitle="Use this recovery process to protect your attendance account."/><ol><li>Submit a phone replacement request from your signed-in account.</li><li>An authorised administrator reviews the request and verifies account ownership.</li><li>The old device is revoked after approval.</li><li>Sign in on the replacement phone and complete the institution's verification process.</li></ol><p>Students who cannot access their account should contact the institution through its normal support process. Staff can still record attendance using the approved ID-scanning or manual process.</p></div>}
+    <div className="card device-list-card"><SectionTitle title={isStaffManager?"Institution device register":"Your device register"} subtitle={isStaffManager?"Device status and recovery actions for institution accounts.":"Only devices linked to your account are shown here."}/>
+      {visibleRecords.length===0?<StateBlock icon="id" title="No registered devices" detail="A device will appear after secure registration is enabled."/>:
+      <div className="device-record-list">{visibleRecords.map(record=><div className="device-record" key={record.id}><div className="device-record__icon"><Icon name={record.platform==="iOS"?"smartphone":record.platform==="Windows"?"laptop":"smartphone"} size={21}/></div><div className="device-record__main"><strong>{record.owner}</strong><span>{record.ownerId} · {record.role}</span><span>{record.device}</span><small>Last seen: {record.lastSeen}</small></div><div className="device-record__status"><Badge tone={record.status==="Active"?"success":record.status==="Replacement requested"?"warning":record.status==="Revoked"?"danger":"info"}>{record.status}</Badge>{isStaffManager&&<div className="device-record__actions">{record.status==="Replacement requested"?<><Action compact onClick={()=>approve(record)}>Approve replacement</Action><Action compact variant="secondary" onClick={()=>reject(record)}>Decline</Action></>:record.status==="Active"?<Action compact variant="secondary" onClick={()=>revoke(record)}>Revoke device</Action>:null}</div>}</div></div>)}</div>}
+    </div>
+    <div className="security-note"><Icon name="alert"/><div><strong>Preview limitation</strong><span>These device records and actions are temporary frontend demo state. Real device registration, trusted-device tokens, email/identity verification, administrator permissions, audit history and revocation must be enforced by the backend. A browser fingerprint or device name alone is not proof of identity.</span></div></div>
+  </div>;
+}
+
 function RoleSwitcher({ role, onChange, onClose }:{role:Role;onChange:(r:Role)=>void;onClose:()=>void}) {
   return <div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Switch demonstration role</span><span>Frontend preview only. Production roles require backend authorization.</span></div><div className="icon-action" onClick={onClose}><Icon name="close"/></div></div><div className="role-grid">{(["Super Admin","Admin","Instructor","Student"] as Role[]).map(r=><div className={`role-option ${r===role?"active":""}`} key={r} onClick={()=>onChange(r)}><span className="avatar avatar--blue">{users[r].initials}</span><div><strong>{r}</strong><span>{users[r].name}</span></div>{r===role&&<Icon name="check" size={17}/>}</div>)}</div></div></div>;
 }
@@ -539,6 +585,7 @@ export default function App() {
   const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);
   const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
   const [profilePhotos,setProfilePhotos]=useState<Partial<Record<Role,string>>>({});
+  const [deviceRecords,setDeviceRecords]=useState<DeviceRecord[]>(initialDeviceRecords);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
   const nav=navByRole[role];
   const user=users[role];
@@ -556,6 +603,7 @@ export default function App() {
     if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
+    if(active==="Device Management"||active==="My Devices") return <DeviceManagementPage role={role} records={deviceRecords} setRecords={setDeviceRecords} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
@@ -563,7 +611,7 @@ export default function App() {
     if(active==="My Digital ID") return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify}/>;
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos]);
+  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords]);
   if(!signedIn) return <AuthScreen
     onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
     onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
