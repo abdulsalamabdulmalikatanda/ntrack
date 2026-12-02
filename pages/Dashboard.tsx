@@ -3,6 +3,13 @@ import type { Role, IconName } from "../types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle } from "../components/ui";
 import { users } from "../data/demoData";
 
+const sessionRows = [
+  ["CSC-201", "Computer Studies", "Today · 09:00", "34 / 42", "In progress"],
+  ["BUS-105", "Business Fundamentals", "Today · 11:00", "0 / 38", "Scheduled"],
+  ["DES-110", "Design Principles", "Today · 13:30", "0 / 31", "Scheduled"],
+  ["MAT-203", "Applied Mathematics", "Tomorrow · 10:00", "0 / 36", "Scheduled"],
+];
+
 function downloadFile(filename: string, content: string, type = "text/csv") {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement("a"); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
@@ -16,7 +23,7 @@ const roleMetrics: Record<Role, [string, string, string, IconName, string][]> = 
 };
 
 
-function Dashboard({ role, navigate, openModal }: { role: Role; navigate: (page: string) => void; openModal: (type: string) => void }) {
+export default function Dashboard({ role, navigate, openModal }: { role: Role; navigate: (page: string) => void; openModal: (type: string) => void }) {
   const firstName = users[role].name.split(" ")[0].replace("Dr.", "").trim();
   const action = role === "Student" ? ["Check in now","Check In","scan"] : role === "Instructor" ? ["Open scanner","QR Attendance Scanner","scan"] : ["Open attendance", role === "Admin" ? "Attendance Management" : "Attendance","plus"];
   return <>
