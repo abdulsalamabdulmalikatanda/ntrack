@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 type Role = "Super Admin" | "Admin" | "Instructor" | "Student";
 type IconName = "grid" | "users" | "person" | "book" | "calendar" | "scan" | "chart" | "award" | "bell" | "settings" | "search" | "plus" | "arrow" | "more" | "check" | "clock" | "alert" | "trend" | "menu" | "close" | "download" | "shield" | "id" | "logout" | "wifi" | "mail" | "file";
@@ -118,8 +118,7 @@ function Field({ label, value, placeholder, onChange, secret = false, inputType 
   return <label className="field"><span>{label}</span><input className="field__control" type={secret ? "password" : inputType} value={value} placeholder={placeholder} autoComplete={autoComplete} required={required} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 function SelectControl({ label, options, value, onChange }: { label?: string; options: string[]; value: string; onChange: (value: string) => void }) {
-  const next = () => onChange(options[(options.indexOf(value) + 1) % options.length]);
-  return <div className="field">{label && <span>{label}</span>}<div role="combobox" tabIndex={0} className="select-control" onClick={next} onKeyDown={(e) => activate(e, next)}><span>{value}</span><Icon name="arrow" size={14}/></div></div>;
+  return <label className="field">{label && <span>{label}</span>}<select className="select-control" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>;
 }
 function Kpi({ label, value, change, icon, tone }: { label: string; value: string; change: string; icon: IconName; tone: string }) {
   return <div className="card kpi"><div className={`kpi__icon kpi__icon--${tone}`}><Icon name={icon}/></div><div className="kpi__copy"><span className="eyebrow">{label}</span><span className="kpi__value">{value}</span><span className="kpi__change">{change}</span></div><Icon name="arrow" size={18}/></div>;
@@ -135,7 +134,7 @@ function AuthScreen({ onPreview }: { onPreview: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage(mode === "login"
       ? "Authentication is not connected in this preview. Your credentials have not been sent or stored."
