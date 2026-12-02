@@ -1,11 +1,13 @@
 {
-  "name": "figma-make-app",
+  "name": "ntrack",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc --noEmit",
     "build": "vite build",
+    "check": "npm run typecheck && npm run build",
     "preview": "vite preview",
     "format": "oxfmt"
   },
