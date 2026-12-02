@@ -496,17 +496,18 @@ function DigitalId({role,photo,onPhotoChange,notify}:{role:Role;photo:string;onP
   return <><div className="hero-row"><div><span className="page-title">My digital ID</span><span className="page-subtitle">A two-sided NTrack identity card. Switch between the front and back, or print both sides.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={()=>window.print()}>Print both sides</Action></div></div>
     <div className="id-layout id-layout--two-sided"><div className="id-card-preview">
       <div className="id-side-switch" role="tablist" aria-label="ID card side"><button className={side==="front"?"active":""} onClick={()=>setSide("front")} type="button">Front</button><button className={side==="back"?"active":""} onClick={()=>setSide("back")} type="button">Back</button></div>
-      <div className="student-id student-id--light">
-        {side==="front"?<>
+      <div className="id-faces">
+        <div className={"student-id student-id--light id-face "+(side==="front"?"id-face--selected":"")}>
           <div className="student-id__top"><img className="id-brand-logo" src="/ntrack-logo.svg" alt="NTrack logo"/><span>OFFICIAL IDENTITY CARD</span></div>
           <div className="id-front-content"><div className="id-photo">{photo?<img src={photo} alt={name+" profile"}/>:initials}</div><div className="id-front-name"><small>{student?"STUDENT IDENTITY":"STAFF IDENTITY"}</small><strong>{name}</strong><span>{student?"Student":role}</span></div></div>
           <div className="id-front-details"><div><span>{student?"STUDENT ID":"STAFF ID"}</span><strong>{id}</strong></div><div><span>DEPARTMENT</span><strong>{department}</strong></div></div>
           <div className="student-id__foot"><Icon name="shield" size={16}/><span>Issued by NTrack · A product of nTells</span></div>
-        </>:<>
+        </div>
+        <div className={"student-id student-id--light id-face "+(side==="back"?"id-face--selected":"")}>
           <div className="student-id__top"><img className="id-brand-logo" src="/ntrack-logo.svg" alt="NTrack logo"/><span>IDENTITY VERIFICATION</span></div>
           <div className="id-back-content"><img src={personalQr} alt={"Personal identity QR code for "+id}/><div><strong>SCAN TO VERIFY IDENTITY</strong><span>Present this card to an authorised NTrack staff member for identity verification.</span><b>{id}</b></div></div>
           <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>Powered by nTells · ontells.com</strong></div>
-        </>}
+        </div>
       </div>
       <div className="id-side-dots"><button aria-label="Show front of ID" className={side==="front"?"active":""} onClick={()=>setSide("front")}/><button aria-label="Show back of ID" className={side==="back"?"active":""} onClick={()=>setSide("back")}/></div>
     </div><div className="card id-help"><SectionTitle title="Profile photo" subtitle="Upload a clear, recent photo for your ID card."/><label className="photo-upload"><span className="photo-upload__preview">{photo?<img src={photo} alt="Profile preview"/>:initials}</span><span><strong>{photo?"Change profile photo":"Upload profile photo"}</strong><small>JPG, PNG or WEBP · Maximum 3 MB</small></span><input type="file" accept="image/*" onChange={handlePhoto}/></label><div className="security-note"><Icon name="shield"/><div><strong>Photo privacy</strong><span>This preview keeps the selected image in temporary app state only. Permanent photo storage and access controls will be connected with the backend later.</span></div></div><SectionTitle title="ID information" subtitle="NTrack · A product of nTells"/><div className="id-detail-list"><div><span>{student?"Student ID":"Staff ID"}</span><strong>{id}</strong></div><div><span>Full name</span><strong>{name}</strong></div><div><span>Role</span><strong>{student?"Student":role}</strong></div><div><span>Department</span><strong>{department}</strong></div></div><div className="security-note"><Icon name="alert"/><div><strong>QR code preview</strong><span>This demo QR contains the displayed ID reference for scanner testing. Production verification will use a signed, revocable token and server-side checks.</span></div></div><Action variant="secondary" icon="check" onClick={()=>notify("Your ID details are displayed. Changes to official identity records require an authorised update.")}>Review ID details</Action></div></div></>;
