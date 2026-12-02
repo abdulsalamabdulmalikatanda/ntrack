@@ -501,3 +501,30 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .auth-back { align-self: flex-start; padding: 10px 0 0; border: 0; background: transparent; color: var(--blue); font: inherit; font-size: 11px; cursor: pointer; }
 .form-message.info { display: flex; gap: 8px; align-items: flex-start; padding: 10px; border-radius: 8px; background: #edf5ff; color: #24558b; font-size: 11px; line-height: 1.5; }
 @media (max-height: 850px) { .auth-panel { align-items: flex-start; padding-top: 20px; padding-bottom: 20px; } .auth-card { max-height: calc(100vh - 40px); } }
+
+/* Academic structure and student approval workflow */
+.approval-list{display:grid;gap:14px;margin-top:18px}
+.approval-card{padding:20px;display:grid;gap:16px}
+.approval-card__main{display:flex;align-items:center;gap:13px;min-width:0}
+.approval-card__identity{display:grid;gap:4px;min-width:0;flex:1}
+.approval-card__identity strong{font-size:15px}
+.approval-card__identity span,.approval-card__identity small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.approval-card__details{display:flex;gap:30px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:14px}
+.approval-card__details>span{display:grid;gap:5px}
+.approval-card__details small{font-size:11px;color:var(--muted)}
+.approval-card__details strong{font-size:13px;font-weight:600}
+.approval-card__actions{display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:14px}
+.academic-module .status-banner,.approval-module .status-banner{margin:18px 0}
+.academic-module .security-note,.approval-module .security-note{margin-top:18px}
+.academic-module .search input,.approval-module .search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit}
+.academic-module .search input::placeholder,.approval-module .search input::placeholder{color:var(--muted)}
+.academic-module .toolbar,.approval-module .toolbar{gap:12px;flex-wrap:wrap}
+@media(max-width:640px){
+ .approval-card{padding:15px}
+ .approval-card__main{flex-wrap:wrap}
+ .approval-card__main>.badge{margin-left:auto}
+ .approval-card__details{gap:14px 22px}
+ .approval-card__actions{display:grid;grid-template-columns:1fr 1fr}
+ .academic-module .toolbar,.approval-module .toolbar{align-items:stretch}
+ .academic-module .search,.approval-module .search{width:100%;flex:1 1 100%}
+}
