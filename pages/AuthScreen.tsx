@@ -55,7 +55,7 @@ export default function AuthScreen({ onPreview }: { onPreview: () => void }) {
   };
 
   return <div className="auth-shell">
-    <div className="auth-brand"><div className="brand"><div className="brand__mark"><span/><span/><span/></div><span className="brand__name">NTrack</span></div><span>Institutional attendance and academic management.</span><div className="auth-trust"><Icon name="shield" size={30}/><div><strong>Secure institutional access</strong><span>Your workspace is determined by your approved account permissions.</span></div></div></div>
+    <div className="auth-brand"><div className="brand"><img className="brand__mark" src="https://www.ontells.com/imgs/all/ntells-logo-1.png" alt="NTrack logo" /><span className="brand__name">Track</span></div><span>Institutional attendance and academic management.</span><div className="auth-trust"><Icon name="shield" size={30}/><div><strong>Secure institutional access</strong><span>Your workspace is determined by your approved account permissions.</span></div></div></div>
     <div className="auth-panel">
       <div className="auth-card card">
         <span className="page-title">{mode === "login" ? "Welcome back" : mode === "register" ? "Student registration" : "Reset your password"}</span>
