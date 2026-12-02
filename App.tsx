@@ -196,13 +196,7 @@ const initialSessions:DemoSession[]=[
     {id:"SES-2026-093",course:"DES-110 · Design Principles",section:"Section A",instructor:"Amara Bello",schedule:"Today · 13:30–15:00 · Studio 2",enrolled:31,checkedIn:0,status:"Scheduled",absent:0},
     {id:"SES-2026-088",course:"MAT-203 · Applied Mathematics",section:"Section B",instructor:"Samuel Reed",schedule:"Yesterday · 10:00–11:30 · Room 08",enrolled:36,checkedIn:33,status:"Finalised",absent:3},
   ];
-function ClassSessionsPage({ role, notify }: { role:Role; notify:(text:string)=>void }) {
-  const [sessions,setSessions]=useState<DemoSession[]>([
-    {id:"SES-2026-091",course:"CSC-201 · Computer Studies",section:"Section A",instructor:"Dr. Maya Chen",schedule:"Today · 09:00–10:30 · Lab 04",enrolled:42,checkedIn:34,status:"In progress",absent:0},
-    {id:"SES-2026-092",course:"BUS-105 · Business Fundamentals",section:"Section A",instructor:"James Okafor",schedule:"Today · 11:00–12:30 · Room 12",enrolled:38,checkedIn:0,status:"Scheduled",absent:0},
-    {id:"SES-2026-093",course:"DES-110 · Design Principles",section:"Section A",instructor:"Amara Bello",schedule:"Today · 13:30–15:00 · Studio 2",enrolled:31,checkedIn:0,status:"Scheduled",absent:0},
-    {id:"SES-2026-088",course:"MAT-203 · Applied Mathematics",section:"Section B",instructor:"Samuel Reed",schedule:"Yesterday · 10:00–11:30 · Room 08",enrolled:36,checkedIn:33,status:"Finalised",absent:3},
-  ]);
+function ClassSessionsPage({ role, notify, sessions, setSessions, setRecords }: { role:Role; notify:(text:string)=>void; sessions:DemoSession[]; setSessions:(value:DemoSession[]|((prev:DemoSession[])=>DemoSession[]))=>void; setRecords:(value:AttendanceRecord[]|((prev:AttendanceRecord[])=>AttendanceRecord[]))=>void }) {
   const [selected,setSelected]=useState("SES-2026-091");
   const [showSchedule,setShowSchedule]=useState(false);
   const [course,setCourse]=useState("CSC-201 · Computer Studies");
@@ -213,7 +207,8 @@ function ClassSessionsPage({ role, notify }: { role:Role; notify:(text:string)=>
   const canManage=role==="Admin"||role==="Super Admin"||isInstructor;
   const update=(id:string,status:SessionStatus)=>{
     setSessions(prev=>prev.map(s=>s.id===id?{...s,status,absent:status==="Finalised"?Math.max(0,s.enrolled-s.checkedIn):s.absent}:s));
-    if(status==="Finalised") notify("Session finalised in this demo. Missing students were marked Absent and one absence-notification event was queued. No email was sent.");
+    if(status==="Finalised") setRecords(prev=>prev.map(r=>r.status==="Pending"?{...r,status:"Absent"}:r));
+    if(status==="Finalised") notify("Session finalised in this demo. Pending records were marked Absent and an absence-notification event was queued. No email was sent.");
     else notify(`Session status changed to ${status} in this local demo.`);
   };
   const next:Partial<Record<SessionStatus,SessionStatus>>={Scheduled:"Open",Open:"In progress","In progress":"Closing",Closing:"Finalised"};
@@ -237,9 +232,9 @@ function ClassSessionsPage({ role, notify }: { role:Role; notify:(text:string)=>
 }
 
 type AttendanceAuditEntry = { timestamp:string; actor:string; action:string; student:string; before:string; after:string; reason:string };
-function AttendancePage({ role, page, openScanner, notify, auditEntries, setAuditEntries }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void; auditEntries:AttendanceAuditEntry[]; setAuditEntries:(value:AttendanceAuditEntry[] | ((prev:AttendanceAuditEntry[])=>AttendanceAuditEntry[]))=>void }) {
-  const [records,setRecords]=useState(attendanceStudents);
-  const [sessionState,setSessionState]=useState("In progress");
+function AttendancePage({ role, page, openScanner, notify, auditEntries, setAuditEntries, records, setRecords, sessions, setSessions }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void; auditEntries:AttendanceAuditEntry[]; setAuditEntries:(value:AttendanceAuditEntry[] | ((prev:AttendanceAuditEntry[])=>AttendanceAuditEntry[]))=>void; records:AttendanceRecord[]; setRecords:(value:AttendanceRecord[]|((prev:AttendanceRecord[])=>AttendanceRecord[]))=>void; sessions:DemoSession[]; setSessions:(value:DemoSession[]|((prev:DemoSession[])=>DemoSession[]))=>void }) {
+  const activeSession=sessions.find(s=>s.id==="SES-2026-091") ?? sessions[0];
+  const sessionState=activeSession?.status ?? "Scheduled";
   const [editing,setEditing]=useState<(typeof attendanceStudents)[number] | null>(null);
   const [nextStatus,setNextStatus]=useState("Present");
   const [reason,setReason]=useState("");
@@ -356,7 +351,8 @@ export default function App() {
   const [offlineOpen,setOfflineOpen]=useState(false);
   const [toast,setToast]=useState("");
   const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);
-  const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);\n  const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);\n  const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
+  const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);
+  const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);\n  const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
