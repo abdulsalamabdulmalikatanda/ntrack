@@ -881,3 +881,67 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
  .device-record__actions { justify-content:flex-start; }
  .device-record__actions > * { flex:1; }
 }
+
+/* NTrack two-sided digital identity cards */
+.id-layout--two-sided { grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr); align-items:start; }
+.id-card-preview { min-width:0; }
+.id-side-switch { display:flex; gap:7px; margin:0 0 12px; }
+.id-side-switch button { border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:999px; padding:8px 18px; font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
+.id-side-switch button.active { background:var(--slate); border-color:var(--slate); color:#fff; }
+.id-faces { display:grid; gap:16px; }
+.id-face { overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:20px; color:#fff; background:linear-gradient(140deg,#242638,#3b4058); box-shadow:0 14px 34px rgba(25,30,48,.16); }
+.id-face--selected { outline:2px solid var(--coral); outline-offset:2px; }
+.id-face .student-id__top { min-height:76px; padding:17px 22px; border-bottom:1px solid rgba(255,255,255,.15); }
+.id-brand-logo { display:block; width:158px; max-width:55%; height:auto; }
+.id-face .student-id__top > span { color:#c6cad4; font-size:9px; font-weight:750; letter-spacing:1.2px; }
+.id-front-content { display:flex; align-items:center; gap:22px; padding:26px 24px 20px; }
+.id-front-content .id-photo { flex:0 0 104px; width:104px; height:120px; overflow:hidden; display:grid; place-items:center; border:3px solid #ef4b50; border-radius:14px; background:#e8eaf0; color:#242638; font-size:25px; font-weight:800; }
+.id-photo img { width:100%; height:100%; object-fit:cover; }
+.id-front-name { display:flex; flex-direction:column; gap:7px; min-width:0; }
+.id-front-name small { color:#ef777b; font-size:9px; font-weight:800; letter-spacing:1.5px; }
+.id-front-name strong { color:#fff; font-size:clamp(19px,3vw,27px); line-height:1.15; overflow-wrap:anywhere; }
+.id-front-name span { color:#c8ccd5; font-size:12px; }
+.id-front-details { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:17px 24px 21px; margin:0 24px; border-top:1px solid rgba(255,255,255,.16); }
+.id-front-details div { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.id-front-details span { color:#aeb4c2; font-size:9px; font-weight:750; letter-spacing:1px; }
+.id-front-details strong { color:#fff; font-size:13px; overflow-wrap:anywhere; }
+.id-face .student-id__foot { padding:13px 22px; color:#d2d5dd; background:rgba(0,0,0,.18); font-size:10px; }
+.id-back-content { display:flex; align-items:center; gap:22px; padding:25px 24px; }
+.id-back-content img { width:148px; height:148px; flex:0 0 148px; padding:8px; border-radius:12px; background:#fff; object-fit:contain; }
+.id-back-content > div { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.id-back-content strong { color:#fff; font-size:13px; letter-spacing:.7px; }
+.id-back-content span,.id-back-footer span { color:#c8ccd5; font-size:10px; line-height:1.55; }
+.id-back-content b { color:#fff; font-size:14px; letter-spacing:1px; }
+.id-back-footer { display:flex; justify-content:space-between; gap:12px; padding:14px 22px; border-top:1px solid rgba(255,255,255,.15); }
+.id-back-footer strong { color:#fff; font-size:10px; white-space:nowrap; }
+.poster-logo-panel { width:100%; display:flex; flex-direction:column; align-items:center; gap:8px; margin:-30px -24px 24px; padding:26px 16px 20px; background:#242638; }
+.poster-logo-panel img { width:190px; max-width:80%; height:auto; }
+.poster-logo-panel span { color:#d0d3dc; font-size:9px; font-weight:750; letter-spacing:1.8px; }
+.poster-qr-frame { width:min(320px,88%); padding:12px; margin:8px 0; border:1px solid #e1e5e9; border-radius:16px; background:#fff; }
+.poster-qr-frame img { display:block; width:100%; aspect-ratio:1; object-fit:contain; }
+.poster-contact { display:flex; flex-direction:column; gap:5px; width:100%; margin-top:20px; padding-top:15px; border-top:1px solid var(--border); }
+.poster-contact b { color:var(--text); font-size:12px; }
+.poster-contact span { color:var(--muted); font-size:10px; }
+@media(max-width:900px) {
+ .id-layout--two-sided { grid-template-columns:1fr; }
+}
+@media(max-width:600px) {
+ .id-side-switch button { flex:1; }
+ .id-face .student-id__top { padding:15px; min-height:65px; }
+ .id-brand-logo { width:132px; }
+ .id-front-content { gap:14px; padding:20px 16px 16px; }
+ .id-front-content .id-photo { flex-basis:82px; width:82px; height:98px; }
+ .id-front-details { margin:0 16px; padding:14px 0 17px; gap:9px; }
+ .id-front-details strong { font-size:11px; }
+ .id-back-content { flex-direction:column; text-align:center; padding:20px 16px; gap:14px; }
+ .id-back-content img { width:170px; height:170px; flex-basis:170px; }
+ .id-back-footer { flex-direction:column; text-align:center; padding:13px 14px; }
+ .poster-logo-panel { margin:-30px -24px 20px; }
+}
+@media print {
+ .id-layout--two-sided { display:block; }
+ .id-card-preview { width:100%; }
+ .id-side-switch,.id-side-dots,.id-help { display:none!important; }
+ .id-faces { display:grid; gap:18px; }
+ .id-face { break-inside:avoid; page-break-inside:avoid; box-shadow:none; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}
