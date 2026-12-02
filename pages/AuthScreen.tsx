@@ -67,7 +67,7 @@ export default function AuthScreen({ onPreview }: { onPreview: () => void }) {
         <form className="auth-form" onSubmit={submit}>
           {mode === "register" && <>
             <Field label="Full name" value={name} placeholder="Enter your full name" onChange={setName} autoComplete="name" required />
-            <Field label="Phone number" value={phone} placeholder="Enter your phone number" onChange={setPhone} inputType="tel" autoComplete="tel" required />
+            <Field label="Phone number (optional)" value={phone} placeholder="Enter your phone number if required" onChange={setPhone} inputType="tel" autoComplete="tel" />
           </>}
           <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />
           {mode === "register" && <>
