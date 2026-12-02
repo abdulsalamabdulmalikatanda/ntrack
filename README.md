@@ -1,28 +1,13 @@
-# nTrack — OnTells Attendance System
+# Figma Make and Code Layers files
 
-Phase 1: authentication foundation.
+This directory contains scripts, configuration, and generated files that Figma
+Make and Code Layers use to install dependencies, run your app, build previews,
+and publish your site.
 
-## Prerequisites
+Commit this directory to your repository so Figma Make and Code Layers can reuse
+it the next time this repository is imported and start your preview server right
+away, without setting up the project from scratch.
 
-- A Supabase project with the schema already applied.
-- Local static server (VS Code Live Server recommended, port 5500).
-
-## Supabase configuration
-
-In your Supabase dashboard:
-
-1. **Authentication → URL Configuration**
-   - Site URL: `http://localhost:5500`
-   - Redirect URLs: `http://localhost:5500/**`
-
-2. Confirm the publishable key and project URL match `js/supabase-client.js`.
-
-## Creating users
-
-Public signup is disabled. Create users from **Authentication → Users → Add User** with "Auto Confirm User" on. The `on_auth_user_created` trigger creates a `profiles` row automatically with `role = 'student'`.
-
-To promote a user:
-
-```sql
-UPDATE profiles SET role = 'super_admin', full_name = 'OnTells Admin'
-WHERE email = 'admin@example.com';
+To learn more about these files, see
+[Use Git with Figma Make and code layers](https://help.figma.com/hc/en-us/articles/44220165255063-Use-Git-with-Figma-Make-and-code-layers#h_01M5X47F86RN1RW0F8565KZHB8)
+in the Figma Help Center.

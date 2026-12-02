@@ -1,0 +1,10 @@
+{
+  "description": "Manage student records, courses, attendance, reports, notifications and certificates in one secure platform for educational institutions.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
