@@ -768,3 +768,22 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
  .scanner-live { min-height:240px; }
  .scanner-manual__row { align-items:stretch; }
 }
+
+
+.institution-poster-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);gap:18px;align-items:start}
+.institution-poster-preview{display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 24px;min-height:620px}
+.poster-brand{font-size:21px;font-weight:850;letter-spacing:1px;color:var(--coral);margin-bottom:24px}
+.poster-brand span{color:var(--text);font-size:14px;letter-spacing:0}
+.poster-eyebrow{font-size:10px;letter-spacing:2px;font-weight:750;color:var(--muted)}
+.institution-poster-preview h2{font-size:25px;letter-spacing:-.5px;margin:12px 0 8px}
+.institution-poster-preview p{max-width:420px;color:var(--muted);font-size:12px;line-height:1.65;margin:0 0 14px}
+.institution-poster-preview img{width:min(320px,85%);aspect-ratio:1;object-fit:contain;background:#fff}
+.institution-poster-preview>strong{font-size:13px;margin:10px 0 7px}
+.institution-poster-preview>small{max-width:360px;color:var(--muted);font-size:10px;line-height:1.5}
+.institution-poster-controls{padding:22px;display:flex;flex-direction:column;gap:18px}
+.poster-url{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid var(--border);border-radius:10px;background:#fafafb}
+.poster-url>span{font-size:10px;font-weight:700;color:var(--muted)}
+.poster-url code{font-size:10px;overflow-wrap:anywhere;color:var(--text)}
+.poster-demo-note{font-size:10px;line-height:1.55;color:var(--muted);margin:0}
+@media(max-width:900px){.institution-poster-layout{grid-template-columns:1fr}.institution-poster-preview{min-height:0}}
+@media print{.sidebar,.topbar,.hero-row,.status-banner,.institution-poster-controls{display:none!important}.workspace{width:100%;margin:0}.main-content{padding:0;max-width:none}.institution-poster-layout{display:block}.institution-poster-preview{min-height:95vh;border:2px solid #222;box-shadow:none;justify-content:center}}
