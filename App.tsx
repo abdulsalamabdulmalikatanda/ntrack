@@ -352,7 +352,8 @@ export default function App() {
   const [toast,setToast]=useState("");
   const [attendanceAudit,setAttendanceAudit]=useState<AttendanceAuditEntry[]>([]);
   const [timetableEntries,setTimetableEntries]=useState<TimetableEntry[]>(seedTimetable);
-  const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);\n  const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
+  const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);
+  const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
