@@ -27,17 +27,20 @@ export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () =
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [message, setMessage] = useState("");
+  const [resetPreviewSubmitted, setResetPreviewSubmitted] = useState(false);
   const availableCourses = coursesByProgramme[programme] ?? [];
 
   const changeMode = (next: "login" | "register" | "forgot") => {
     setMode(next);
     setMessage("");
+    setResetPreviewSubmitted(false);
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (mode === "forgot") {
-      setMessage("Password reset is a preview only. Email-based reset links will be sent when secure authentication is connected.");
+      setMessage("Preview request recorded on this screen only. No email was sent and no password or account details were changed. A secure, time-limited reset link will be available after authentication is connected.");
+      setResetPreviewSubmitted(true);
       return;
     }
     if (mode === "register") {
@@ -80,19 +83,19 @@ export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () =
             <Field label="Full name" value={name} placeholder="Enter your full name" onChange={setName} autoComplete="name" required />
             <Field label="Phone number (optional)" value={phone} placeholder="Enter your phone number if required" onChange={setPhone} inputType="tel" autoComplete="tel" />
           </>}
-          <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />
+          {!(mode === "forgot" && resetPreviewSubmitted) && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
           {mode === "register" && <>
             <label className="field"><span>Programme</span><select className="field__control" value={programme} required onChange={event => { setProgramme(event.target.value); setCourses([]); }}><option value="">Select your programme</option>{programmes.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
             {programme && <fieldset className="course-picker"><legend>Course selection</legend><span className="course-picker__hint">Select the courses you are applying to enrol in.</span>{availableCourses.map(course => <label className="course-option" key={course}><input type="checkbox" checked={courses.includes(course)} onChange={() => toggleCourse(course)}/><span>{course}</span></label>)}</fieldset>}
           </>}
           {mode !== "forgot" && <Field label="Password" value={password} placeholder={mode === "register" ? "At least 8 characters" : "Enter your password"} onChange={setPassword} secret autoComplete={mode === "register" ? "new-password" : "current-password"} required />}
           {mode === "register" && <Field label="Confirm password" value={confirmation} placeholder="Re-enter your password" onChange={setConfirmation} secret autoComplete="new-password" required />}
-          {message && <div className={message.startsWith("This is a preview") || message.startsWith("Password reset is a preview") ? "form-message info" : "form-message error"} role="status"><Icon name="alert" size={16}/>{message}</div>}
+          {message && <div className={message.startsWith("This is a preview") || message.startsWith("Preview request recorded") ? "form-message info" : "form-message error"} role="status"><Icon name="alert" size={16}/>{message}</div>}
           {mode === "login" && <button className="auth-forgot" type="button" onClick={() => changeMode("forgot")}>Forgot password?</button>}
-          <button className="action action--primary auth-submit" type="submit">{mode === "login" ? "Sign in" : mode === "register" ? "Submit student application" : "Send password reset link"}</button>
+          {!(mode === "forgot" && resetPreviewSubmitted) && <button className="action action--primary auth-submit" type="submit">{mode === "login" ? "Sign in" : mode === "register" ? "Submit student application" : "Preview reset request"}</button>}
         </form>
         {mode === "register" && <div className="auth-google-wrap"><span className="auth-or">or</span><button className="action action--secondary auth-submit auth-google" type="button" onClick={() => setMessage("Google sign-in will be available when secure authentication is connected.")}><strong>G</strong>Continue with Google</button></div>}
-        {mode === "forgot" && <button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button>}
+        {mode === "forgot" && <div className="auth-recovery-actions">{resetPreviewSubmitted && <button className="auth-back" type="button" onClick={() => { setResetPreviewSubmitted(false); setMessage(""); }}>Use a different email</button>}<button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button></div>}
         {mode === "login" && <div className="preview-access">
           <div className="divider"><span>Demo sign-in accounts</span></div>
           <div className="demo-account-list">
