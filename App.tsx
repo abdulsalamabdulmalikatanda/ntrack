@@ -10,13 +10,13 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Dashboard", icon: "grid" }, { label: "Admin Management", icon: "shield" }, { label: "Instructor Oversight", icon: "users" },
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Attendance", icon: "scan" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
-    { label: "My Digital ID", icon: "id" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Institution Settings", icon: "settings" },
+    { label: "Institution QR Poster", icon: "scan" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
     { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" }, { label: "Reports", icon: "chart" },
-    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "My Digital ID", icon: "id" }, { label: "Settings", icon: "settings" },
+    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Settings", icon: "settings" },
   ],
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
@@ -478,12 +478,21 @@ function DigitalId({role,photo,onPhotoChange,notify}:{role:Role;photo:string;onP
   const student=role==="Student";
   const name=users[role].name;
   const initials=users[role].initials;
-  const staffId=role==="Instructor"?"STF-26-001":role==="Admin"?"STF-26-002":"STF-26-003";
-  const id=student?"ONT-26-001":staffId;
-  const department=student?"Computer Studies":role==="Instructor"?"Computer Studies":role==="Admin"?"Administration":"Executive Office";
+  const id=student?"ONT-26-001":"STF-26-001";
+  const department="Computer Studies";
   const [side,setSide]=useState<"front"|"back">("front");
-  const qrPayload="NTRACK|IDENTITY|"+id;
+  const qrPayload="NTELLS|IDENTITY|"+id;
   const personalQr="https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data="+encodeURIComponent(qrPayload);
+  const printBothSides=async()=>{
+    const images=Array.from(document.querySelectorAll<HTMLImageElement>(".id-face img"));
+    await Promise.all(images.map(image=>image.decode().catch(()=>undefined)));
+    if("fonts" in document) await document.fonts.ready.catch(()=>undefined);
+    document.body.classList.add("id-print-mode");
+    const cleanup=()=>document.body.classList.remove("id-print-mode");
+    window.addEventListener("afterprint",cleanup,{once:true});
+    window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>window.print()));
+    window.setTimeout(cleanup,60000);
+  };
   const handlePhoto=(event:ChangeEvent<HTMLInputElement>)=>{
     const file=event.target.files?.[0];
     if(!file)return;
@@ -493,26 +502,25 @@ function DigitalId({role,photo,onPhotoChange,notify}:{role:Role;photo:string;onP
     reader.onload=()=>{if(typeof reader.result==="string"){onPhotoChange(reader.result);notify("Profile photo updated on this demonstration ID card. It is not uploaded to a server.");}};
     reader.readAsDataURL(file);
   };
-  return <><div className="hero-row"><div><span className="page-title">My digital ID</span><span className="page-subtitle">A two-sided NTrack identity card. Switch between the front and back, or print both sides.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={()=>window.print()}>Print both sides</Action></div></div>
+  return <><div className="hero-row"><div><span className="page-title">My digital ID</span><span className="page-subtitle">Your two-sided N-Tells identity card. Switch between the front and back, or print both sides.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={()=>void printBothSides()}>Print both sides</Action></div></div>
     <div className="id-layout id-layout--two-sided"><div className="id-card-preview">
       <div className="id-side-switch" role="tablist" aria-label="ID card side"><button className={side==="front"?"active":""} onClick={()=>setSide("front")} type="button">Front</button><button className={side==="back"?"active":""} onClick={()=>setSide("back")} type="button">Back</button></div>
       <div className="id-faces">
         <div className={"student-id student-id--light id-face "+(side==="front"?"id-face--selected":"")}>
-          <div className="student-id__top"><img className="id-brand-logo" src="/ntrack-logo.svg" alt="NTrack logo"/><span>OFFICIAL IDENTITY CARD</span></div>
-          <div className="id-front-content"><div className="id-photo">{photo?<img src={photo} alt={name+" profile"}/>:initials}</div><div className="id-front-name"><small>{student?"STUDENT IDENTITY":"STAFF IDENTITY"}</small><strong>{name}</strong><span>{student?"Student":role}</span></div></div>
+          <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo.svg" alt="N-Tells logo"/><span>OFFICIAL IDENTITY CARD</span></div>
+          <div className="id-front-content"><div className="id-photo">{photo?<img src={photo} alt={name+" profile"}/>:initials}</div><div className="id-front-name"><small>{student?"STUDENT IDENTITY":"STAFF IDENTITY"}</small><strong>{name}</strong><span>{student?"Student":"Instructor"}</span></div></div>
           <div className="id-front-details"><div><span>{student?"STUDENT ID":"STAFF ID"}</span><strong>{id}</strong></div><div><span>DEPARTMENT</span><strong>{department}</strong></div></div>
-          <div className="student-id__foot"><Icon name="shield" size={16}/><span>Issued by nTells</span></div>
+          <div className="student-id__foot"><Icon name="shield" size={16}/><span>Issued by N-Tells</span></div>
         </div>
         <div className={"student-id student-id--light id-face "+(side==="back"?"id-face--selected":"")}>
-          <div className="student-id__top"><img className="id-brand-logo" src="/ntrack-logo.svg" alt="NTrack logo"/><span>IDENTITY VERIFICATION</span></div>
-          <div className="id-back-content"><img src={personalQr} alt={"Personal identity QR code for "+id}/><div><strong>SCAN TO VERIFY IDENTITY</strong><span>Present this card to an authorised NTrack staff member for identity verification.</span><b>{id}</b></div></div>
-          <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>Powered by nTells · ontells.com</strong></div>
+          <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo.svg" alt="N-Tells logo"/><span>IDENTITY VERIFICATION</span></div>
+          <div className="id-back-content"><img src={personalQr} alt={"Personal identity QR code for "+id}/><div><strong>SCAN TO VERIFY IDENTITY</strong><span>Present this card to an authorised N-Tells staff member for identity verification.</span><b>{id}</b></div></div>
+          <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>Powered by N-Tells</strong></div>
         </div>
       </div>
       <div className="id-side-dots"><button aria-label="Show front of ID" className={side==="front"?"active":""} onClick={()=>setSide("front")}/><button aria-label="Show back of ID" className={side==="back"?"active":""} onClick={()=>setSide("back")}/></div>
-    </div><div className="card id-help"><SectionTitle title="Profile photo" subtitle="Upload a clear, recent photo for your ID card."/><label className="photo-upload"><span className="photo-upload__preview">{photo?<img src={photo} alt="Profile preview"/>:initials}</span><span><strong>{photo?"Change profile photo":"Upload profile photo"}</strong><small>JPG, PNG or WEBP · Maximum 3 MB</small></span><input type="file" accept="image/*" onChange={handlePhoto}/></label><div className="security-note"><Icon name="shield"/><div><strong>Photo privacy</strong><span>This preview keeps the selected image in temporary app state only. Permanent photo storage and access controls will be connected with the backend later.</span></div></div><SectionTitle title="ID information" subtitle="NTrack · A product of nTells"/><div className="id-detail-list"><div><span>{student?"Student ID":"Staff ID"}</span><strong>{id}</strong></div><div><span>Full name</span><strong>{name}</strong></div><div><span>Role</span><strong>{student?"Student":role}</strong></div><div><span>Department</span><strong>{department}</strong></div></div><div className="security-note"><Icon name="alert"/><div><strong>QR code preview</strong><span>This demo QR contains the displayed ID reference for scanner testing. Production verification will use a signed, revocable token and server-side checks.</span></div></div><Action variant="secondary" icon="check" onClick={()=>notify("Your ID details are displayed. Changes to official identity records require an authorised update.")}>Review ID details</Action></div></div></>;
+    </div><div className="card id-help"><SectionTitle title="Profile photo" subtitle="Upload a clear, recent photo for your ID card."/><label className="photo-upload"><span className="photo-upload__preview">{photo?<img src={photo} alt="Profile preview"/>:initials}</span><span><strong>{photo?"Change profile photo":"Upload profile photo"}</strong><small>JPG, PNG or WEBP · Maximum 3 MB</small></span><input type="file" accept="image/*" onChange={handlePhoto}/></label><div className="security-note"><Icon name="shield"/><div><strong>Photo privacy</strong><span>This preview keeps the selected image in temporary app state only. Permanent photo storage and access controls will be connected with the backend later.</span></div></div><SectionTitle title="ID information" subtitle="N-Tells identity record"/><div className="id-detail-list"><div><span>{student?"Student ID":"Staff ID"}</span><strong>{id}</strong></div><div><span>Full name</span><strong>{name}</strong></div><div><span>Role</span><strong>{student?"Student":"Instructor"}</strong></div><div><span>Department</span><strong>{department}</strong></div></div><div className="security-note"><Icon name="alert"/><div><strong>QR code preview</strong><span>This demo QR contains the displayed ID reference for scanner testing. Production verification will use a signed, revocable token and server-side checks.</span></div></div><Action variant="secondary" icon="check" onClick={()=>notify("Your ID details are displayed. Changes to official identity records require an authorised update.")}>Review ID details</Action></div></div></>;
 }
-
 function ReportsPage({ role, notify }: { role:Role; notify:(t:string)=>void }) {
   const [type,setType]=useState(role==="Student"?"Personal attendance":"Institutional daily attendance");
   const [period,setPeriod]=useState("2026/2027");
@@ -631,7 +639,7 @@ export default function App() {
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
     if(active==="Notifications") return <NotificationsPage role={role}/>;
-    if(active==="My Digital ID") return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify}/>;
+    if(active==="My Digital ID" && (role==="Student"||role==="Instructor")) return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify}/>;
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords]);
