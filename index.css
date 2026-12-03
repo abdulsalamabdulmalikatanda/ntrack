@@ -1051,7 +1051,7 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 
 
 /* Super Admin administrator management */
-.staff-account-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.staff-account-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .staff-account-summary>div{display:grid;gap:5px;padding:15px 17px;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px}
 .staff-account-summary strong{font-size:23px;line-height:1.2;color:var(--text,#202638)}
 .staff-account-summary span{font-size:11px;color:var(--muted,#737b88)}
