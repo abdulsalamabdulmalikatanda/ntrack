@@ -673,13 +673,13 @@ function DigitalId({role,photo,onPhotoChange,notify,approval,onSubmitApproval}:{
       <div className="id-side-switch" role="tablist" aria-label="ID card side"><button className={side==="front"?"active":""} onClick={()=>setSide("front")} type="button">Front</button><button className={side==="back"?"active":""} onClick={()=>setSide("back")} type="button">Back</button></div>
       <div className="id-faces">
         <div className={"student-id student-id--light id-face "+(side==="front"?"id-face--selected":"")}>
-          <div className="student-id__top"><img className="id-brand-logo" src="/ntrack-logo.svg" alt="NTrack logo"/><span>OFFICIAL IDENTITY CARD</span></div>
+          <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="N-Tells logo"/><span>OFFICIAL IDENTITY CARD</span></div>
           <div className="id-front-content"><div className="id-photo">{photo?<img src={photo} alt={name+" profile"}/>:initials}</div><div className="id-front-name"><small>{student?"STUDENT IDENTITY":"STAFF IDENTITY"}</small><strong>{name}</strong><span>{student?"Student":"Instructor"}</span></div></div>
           <div className="id-front-details"><div><span>{student?"STUDENT ID":"STAFF ID"}</span><strong>{id}</strong></div><div><span>DEPARTMENT</span><strong>{department}</strong></div></div>
           <div className="student-id__foot"><Icon name="shield" size={16}/><span>Issued by N-Tells</span></div>
         </div>
         <div className={"student-id student-id--light id-face "+(side==="back"?"id-face--selected":"")}>
-          <div className="student-id__top"><img className="id-brand-logo" src="/ntrack-logo.svg" alt="NTrack logo"/><span>IDENTITY VERIFICATION</span></div>
+          <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="N-Tells logo"/><span>IDENTITY VERIFICATION</span></div>
           <div className="id-back-content"><img src={personalQr} alt={"Personal identity QR code for "+id}/><div><strong>SCAN TO VERIFY IDENTITY</strong><span>Present this card to an authorised N-Tells staff member for identity verification.</span><b>{id}</b></div></div>
           <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>Powered by N-Tells</strong></div>
         </div>
