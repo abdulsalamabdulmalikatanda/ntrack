@@ -33,7 +33,7 @@ export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () =
   const changeMode = (next: "login" | "register" | "forgot") => {
     setMode(next);
     setMessage("");
-    setRecoveryPreviewed(false);
+    setResetPreviewSubmitted(false);
     setResetPreviewSubmitted(false);
   };
 
@@ -79,7 +79,7 @@ export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () =
           <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => changeMode("login")}>Sign in</button>
           <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => changeMode("register")}>Student registration</button>
         </div>}
-        {mode === "forgot" && recoveryPreviewed ? <div className="auth-form" role="status"><div className="form-message info"><Icon name="shield" size={16}/>Recovery request preview created for <strong>{email.trim()}</strong>.</div><div className="mock-notice"><Icon name="alert" size={16}/><span>No reset email was sent and no password was changed. This screen is a frontend preview; secure recovery requires a verified, single-use reset link from the authentication service.</span></div><button className="action action--secondary auth-submit" type="button" onClick={() => { setRecoveryPreviewed(false); setMessage(""); }}>Use a different email</button><button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button></div> : <form className="auth-form" onSubmit={submit}>
+        {mode === "forgot" && resetPreviewSubmitted ? <div className="auth-form" role="status"><div className="form-message info"><Icon name="shield" size={16}/>Recovery request preview created for <strong>{email.trim()}</strong>.</div><div className="mock-notice"><Icon name="alert" size={16}/><span>No reset email was sent and no password was changed. This screen is a frontend preview; secure recovery requires a verified, single-use reset link from the authentication service.</span></div><button className="action action--secondary auth-submit" type="button" onClick={() => { setResetPreviewSubmitted(false); setMessage(""); }}>Use a different email</button><button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button></div> : <form className="auth-form" onSubmit={submit}>
           {mode === "register" && <>
             <Field label="Full name" value={name} placeholder="Enter your full name" onChange={setName} autoComplete="name" required />
             <Field label="Phone number (optional)" value={phone} placeholder="Enter your phone number if required" onChange={setPhone} inputType="tel" autoComplete="tel" />
