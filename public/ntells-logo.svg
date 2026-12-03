@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 150" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 160" role="img" aria-labelledby="title desc">
   <title id="title">N-Tells</title>
-  <desc id="desc">N-Tells wordmark with a coral red n and charcoal grey Tells lettering.</desc>
-  <rect width="520" height="150" rx="20" fill="#ffffff"/>
-  <text x="36" y="103" font-family="Arial, Helvetica, sans-serif" font-size="92" font-weight="800" letter-spacing="-5">
-    <tspan fill="#ef4b50">n</tspan><tspan fill="#454653">Tells</tspan>
+  <desc id="desc">N-Tells wordmark with a coral red N, charcoal grey Tells lettering, and a coral underline.</desc>
+  <rect width="560" height="160" rx="18" fill="#ffffff"/>
+  <text x="36" y="108" font-family="Arial, Helvetica, sans-serif" font-size="94" font-weight="800" letter-spacing="-4">
+    <tspan fill="#ef4b50">N</tspan><tspan fill="#454653">-Tells</tspan>
   </text>
-  <rect x="40" y="119" width="440" height="4" rx="2" fill="#ef4b50"/>
+  <path d="M40 126 H520" fill="none" stroke="#ef4b50" stroke-width="5" stroke-linecap="round"/>
 </svg>
