@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-labelledby="title desc">
+  <title id="title">N-Tells</title>
+  <desc id="desc">N-Tells logo with a red signal and human-inspired symbol, a white flowing base, and a bold white Tells wordmark.</desc>
+  <g transform="translate(12 8)">
+    <path d="M70 20C35 38 19 73 23 111" fill="none" stroke="#ed2638" stroke-width="12" stroke-linecap="round"/>
+    <path d="M91 31C66 47 56 72 60 99" fill="none" stroke="#ed2638" stroke-width="11" stroke-linecap="round"/>
+    <path d="M110 46C94 58 89 76 92 93" fill="none" stroke="#ed2638" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="128" cy="91" r="23" fill="#ed2638"/>
+    <path d="M148 112C181 120 205 149 211 188C188 178 165 168 144 155C128 145 111 145 95 155L66 174C83 146 104 123 126 113C133 109 141 109 148 112Z" fill="#ed2638"/>
+    <path d="M15 204C63 190 84 154 108 145C129 137 149 151 169 167C189 184 207 190 231 184C218 207 193 218 166 211C136 203 117 180 95 181C72 182 50 205 15 204Z" fill="#ffffff"/>
+  </g>
+  <text x="252" y="164" font-family="Arial, Helvetica, sans-serif" font-size="150" font-weight="800" letter-spacing="-7" fill="#ffffff">Tells</text>
+  <path d="M254 190C365 166 557 164 727 190" fill="none" stroke="#ed2638" stroke-width="9" stroke-linecap="round"/>
+</svg>
