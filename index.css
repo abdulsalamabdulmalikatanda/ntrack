@@ -989,3 +989,28 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
     visibility: visible !important;
   }
 }
+
+/* N-Tells single-page institution poster preview and ID approval states */
+.institution-poster-preview--branded{aspect-ratio:210/297;min-height:0;width:100%;max-width:620px;margin:0 auto;padding:7% 6%;justify-content:flex-start;overflow:hidden;background:#fff}
+.institution-poster-preview--branded .poster-logo-panel{width:100%;margin:0 0 5%;padding:4% 2% 3%;background:#fff;border-bottom:1px solid #e7e9ed;gap:8px}
+.institution-poster-preview--branded .poster-logo-panel img{width:min(190px,65%);max-height:55px;object-fit:contain}
+.institution-poster-preview--branded .poster-logo-panel span{color:#687080;font-size:9px;letter-spacing:1.5px}
+.institution-poster-preview--branded .poster-eyebrow{font-size:9px}
+.institution-poster-preview--branded h2{font-size:clamp(18px,2.5vw,25px);margin:3% 0 2%}
+.institution-poster-preview--branded p{font-size:clamp(10px,1.2vw,12px);margin-bottom:2%;max-width:92%}
+.institution-poster-preview--branded .poster-qr-frame{width:min(250px,68%);padding:8px;margin:2% 0;border-radius:12px}
+.institution-poster-preview--branded>strong{font-size:12px;margin:2% 0}
+.institution-poster-preview--branded>small{font-size:9px;max-width:90%}
+.institution-poster-preview--branded .poster-contact{margin-top:auto;padding-top:3%;gap:3px}
+.id-status-banner{margin:0 0 16px}
+.id-status-banner--approved{border-color:#a7d8bd}
+.id-status-banner--rejected{border-color:#efb6b6}
+.id-approval-reason{display:grid;gap:5px;padding:12px 14px;border-radius:10px;background:var(--surface-soft,#f7f8fa);font-size:12px}
+.id-approval-reason span{color:var(--muted);line-height:1.5}
+.id-approvals-page{min-width:0}
+@media(max-width:600px){
+ .institution-poster-preview--branded{width:100%;max-width:420px;padding:6% 5%}
+ .institution-poster-preview--branded .poster-qr-frame{width:min(220px,70%)}
+ .id-status-banner{align-items:flex-start;flex-wrap:wrap}
+ .id-status-banner .action{width:100%}
+}
