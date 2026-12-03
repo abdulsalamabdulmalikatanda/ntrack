@@ -8,12 +8,12 @@ import { users } from "./data/demoData";
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
     { label: "Dashboard", icon: "grid" }, { label: "Admin Management", icon: "shield" }, { label: "Instructor Oversight", icon: "users" },
-    { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Attendance", icon: "scan" }, { label: "Device Management", icon: "id" },
+    { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" }, { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" }, { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
-    { label: "Institution QR Poster", icon: "scan" }, { label: "Institution Settings", icon: "settings" },
+    { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Settings", icon: "settings" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
-    { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" }, { label: "ID Approvals", icon: "id" },
+    { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
     { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" }, { label: "Reports", icon: "chart" },
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Settings", icon: "settings" },
@@ -21,7 +21,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
     { label: "Class Sessions", icon: "calendar" }, { label: "QR Attendance Scanner", icon: "scan" }, { label: "Manual Attendance", icon: "person" }, { label: "My Digital ID", icon: "id" },
-    { label: "Attendance History", icon: "clock" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
+    { label: "Attendance History", icon: "clock" }, { label: "Institution QR Poster", icon: "scan" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
   Student: [
     { label: "Dashboard", icon: "grid" }, { label: "My Digital ID", icon: "id" }, { label: "Check In", icon: "scan" },
@@ -90,7 +90,7 @@ function configFor(page: string): DirectoryConfig {
   if (page.includes("Session")) return { title:page, subtitle:"Schedule, open, close and finalise class attendance sessions.", headers:["Code","Course","Schedule","Check-in","Status"], rows:sessionRows, action:"Schedule Session", filters:["All sessions","Scheduled","In progress","Finalised"] };
   return { title:page, subtitle:"Institutional student identities, approval states and academic records.", headers:["Student ID","Student","Programme","Status","Attendance"], rows:studentRows, action:page.includes("Approval")?"Review Next":"Add Student", filters:["All students","Active","Pending","Suspended"] };
 }
-function DirectoryPage({ page, notify }: { page: string; notify: (text: string) => void }) {
+function DirectoryPage({ page, notify, role, idApprovals, setIdApprovals, profilePhotos }: { page: string; notify: (text: string) => void; role:Role; idApprovals:IdApprovalRecord[]; setIdApprovals:Dispatch<SetStateAction<IdApprovalRecord[]>>; profilePhotos:Partial<Record<Role,string>> }) {
   const config = configFor(page);
   const [filter, setFilter] = useState(config.filters[0]);
   const [query, setQuery] = useState("");
@@ -99,7 +99,7 @@ function DirectoryPage({ page, notify }: { page: string; notify: (text: string) 
   return <><div className="hero-row"><div><span className="page-title">{config.title}</span><span className="page-subtitle">{config.subtitle}</span></div><Action icon="plus" onClick={() => setFormOpen(true)}>{config.action}</Action></div>
     <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><div role="searchbox" contentEditable suppressContentEditableWarning data-placeholder={`Search ${page.toLowerCase()}…`} onInput={(e)=>setQuery(e.currentTarget.textContent || "")}/></div><SelectControl options={config.filters} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile(`${page.toLowerCase().replaceAll(" ","-")}.csv`,[config.headers,...visible].map(r=>r.join(",")).join("\n"))}>Export CSV</Action></div>
     <div className="card directory-card"><DataTable headers={config.headers} rows={visible} onRow={(row)=>notify(`${row[1] || row[0]} opened in read-only demo mode.`)}/>{visible.length===0 && <StateBlock icon="search" title="No matching records" detail="Try another search term or filter."/ >}</div>
-    {formOpen && <RecordModal title={config.action} page={page} onClose={()=>setFormOpen(false)} onSave={()=>{setFormOpen(false);notify(`${config.action} saved locally. Backend persistence is not connected.`);}}/>}
+    {page==="Students"&&<IdApprovalsPage records={idApprovals} setRecords={setIdApprovals} notify={notify} profilePhotos={profilePhotos} recordRole="Student"/>}\n    {formOpen && <RecordModal title={config.action} page={page} onClose={()=>setFormOpen(false)} onSave={()=>{setFormOpen(false);notify(`${config.action} saved locally. Backend persistence is not connected.`);}}/>}
   </>;
 }
 
@@ -131,7 +131,7 @@ const staffCourseOptions=[
  {course:"DES-110 · Design Principles",sections:["Section A"]},
  {course:"MAT-203 · Applied Mathematics",sections:["Section A","Section B"]}
 ];
-function StaffManagementPage({page,role,notify}:{page:string;role:Role;notify:(message:string)=>void}) {
+function StaffManagementPage({page,role,notify,idApprovals,setIdApprovals,profilePhotos}:{page:string;role:Role;notify:(message:string)=>void;idApprovals:IdApprovalRecord[];setIdApprovals:Dispatch<SetStateAction<IdApprovalRecord[]>>;profilePhotos:Partial<Record<Role,string>>}) {
  const kind=page==="Admin Management"?"Admin":"Instructor";
  const [records,setRecords]=useState<StaffRecord[]>(demoStaff[kind]);
  const [filter,setFilter]=useState("All accounts");
@@ -164,7 +164,7 @@ function StaffManagementPage({page,role,notify}:{page:string;role:Role;notify:(m
   <div className="status-banner"><Icon name="shield"/><div><strong>{isAdmin?"Super Admin authority":"Instructor account governance"}</strong><span>{isAdmin?"Only Super Admins can create or manage Admin accounts. Admins cannot create Super Admin accounts.":"Instructor access should be limited to the courses and sections assigned to each instructor."} This screen currently records invitations locally; it does not send email or create login credentials.</span></div><Badge tone="warning">Preview only</Badge></div>
   <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search staff" placeholder="Search name, email, ID or assignment…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl options={["All accounts","Active","Invited","Suspended"]} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile((isAdmin?"administrators":"instructors")+".csv",[["ID","Name","Email","Department","Assignments","Status"],...visible.map(r=>[r.id,r.name,r.email,r.department,r.assignments,r.status])].map(r=>r.join(",")).join("\n"))}>Export CSV</Action></div>
   <div className="card directory-card"><DataTable headers={["Staff ID","Name","Work email","Department","Assignments","Status"]} rows={visible.map(r=>[r.id,r.name,r.email,r.department,r.assignments,r.status])}/>{visible.length===0&&<StateBlock icon="search" title="No staff accounts found" detail="Try another search or filter."/>}</div>
-  {open&&<div className="modal-backdrop staff-invite-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)reset();}}><div className="modal compact-modal staff-invite-modal" role="dialog" aria-modal="true" aria-labelledby="staff-invite-title"><div className="modal__head staff-invite-head"><div><span className="section-title__main" id="staff-invite-title">{isAdmin?"Invite administrator":"Invite instructor"}</span><span>{isAdmin?"Add the administrator's details. They will set their own password after activation is connected.":"Add the instructor's details and select every course/section they are responsible for."}</span></div><button className="icon-action" type="button" onClick={reset} aria-label="Close invitation form"><Icon name="close"/></button></div>
+  {!isAdmin&&<IdApprovalsPage records={idApprovals} setRecords={setIdApprovals} notify={notify} profilePhotos={profilePhotos} recordRole="Instructor"/>}\n  {open&&<div className="modal-backdrop staff-invite-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)reset();}}><div className="modal compact-modal staff-invite-modal" role="dialog" aria-modal="true" aria-labelledby="staff-invite-title"><div className="modal__head staff-invite-head"><div><span className="section-title__main" id="staff-invite-title">{isAdmin?"Invite administrator":"Invite instructor"}</span><span>{isAdmin?"Add the administrator's details. They will set their own password after activation is connected.":"Add the instructor's details and select every course/section they are responsible for."}</span></div><button className="icon-action" type="button" onClick={reset} aria-label="Close invitation form"><Icon name="close"/></button></div>
    <div className="staff-invite-form">
     <Field label="Full name" value={name} placeholder="Enter staff member's full name" onChange={setName}/>
     <Field label="Work email" value={email} placeholder="name@institution.edu" inputType="email" onChange={setEmail}/>
@@ -446,13 +446,13 @@ function InstitutionQrPosterPage({ role, notify }: { role:Role; notify:(message:
       .foot{width:100%;border-top:1px solid #e9ecef;padding-top:5mm;color:#687080;font-size:9pt;line-height:1.6}.foot strong{color:#202638}
       @media screen{body{background:#edf0f4}.poster{box-shadow:0 8px 34px #18233a22;margin:12px auto}}
       @media print{html,body{width:210mm;height:297mm}.poster{margin:0;box-shadow:none;break-after:avoid;page-break-after:avoid}}
-    </style></head><body><main class="poster"><header class="brand"><img src="${window.location.origin}/ntells-logo.svg" alt="N-Tells logo"><span>${safeInstitution}</span></header><section class="content"><div class="eyebrow">Institution attendance access</div><h1>Scan to check in</h1><p class="copy">Scan this permanent institution QR code with your phone camera. Sign in to your own account, then check in when your class session is open.</p><div class="qr"><img src="${qrImageUrl}" alt="Permanent N-Tells attendance QR code"></div><div class="steps"><b>1.</b> Scan the code &nbsp; <b>2.</b> Sign in &nbsp; <b>3.</b> Check in when your session is open</div><p class="url">${attendanceUrl}</p></section><footer class="foot"><strong>N-Tells</strong> · Digital growth, training and technology<br>Contact: ${phone} · <strong>ontells.com</strong></footer></main><script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>`);
+    </style></head><body><main class="poster"><header class="brand"><img src="${window.location.origin}/ntells-logo.svg" alt="N-Tells logo"><span>${safeInstitution}</span></header><section class="content"><div class="eyebrow">Institution attendance access</div><h1>Scan to check in</h1><p class="copy">Scan this permanent institution QR code with your phone camera. Sign in to your own account, then check in when your class session is open.</p><div class="qr"><img src="${qrImageUrl}" alt="Permanent N-Tells attendance QR code"></div><div class="steps"><b>1.</b> Scan the code &nbsp; <b>2.</b> Sign in &nbsp; <b>3.</b> Check in when your session is open</div></section></main><script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>`);
     win.document.close();
   };
-  if(role!=="Admin"&&role!=="Super Admin")return <StateBlock icon="shield" title="Access restricted" detail="Only authorised institutional administrators can manage and print the institution attendance poster." />;
+  if(role!=="Admin"&&role!=="Super Admin"&&role!=="Instructor")return <StateBlock icon="shield" title="Access restricted" detail="Only authorised institutional staff can download the attendance poster." />;
   return <><div className="hero-row"><div><span className="page-title">Institution QR Poster</span><span className="page-subtitle">One permanent N-Tells attendance entry poster, formatted for a single A4 page.</span></div><Action icon="download" onClick={printPoster}>Print / Save as PDF</Action></div>
     <div className="status-banner"><Icon name="alert"/><div><strong>One permanent institution QR code</strong><span>Print this single-page poster and place it at approved attendance points. It does not need replacing for each class or day.</span></div><Badge tone="success">Permanent entry link</Badge></div>
-    <div className="institution-poster-layout"><section className="card institution-poster-preview institution-poster-preview--branded"><div className="poster-logo-panel"><img src="/ntells-logo.svg" alt="N-Tells logo"/><span>{institution}</span></div><span className="poster-eyebrow">INSTITUTION ATTENDANCE ACCESS</span><h2>Scan to check in</h2><p>Scan this permanent institution QR code with your phone camera. Sign in to your own account, then check in when your class session is open.</p><div className="poster-qr-frame"><img src={qrImageUrl} alt="Permanent N-Tells attendance QR code"/></div><strong>Scan · Sign in · Check in</strong><small>Attendance is available only when an eligible class session is open.</small><div className="poster-contact"><b>N-Tells</b><span>{phone} · ontells.com</span></div></section>
+    <div className="institution-poster-layout"><section className="card institution-poster-preview institution-poster-preview--branded"><div className="poster-logo-panel"><img src="/ntells-logo.svg" alt="N-Tells logo"/><span>{institution}</span></div><span className="poster-eyebrow">INSTITUTION ATTENDANCE ACCESS</span><h2>Scan to check in</h2><p>Scan this permanent institution QR code with your phone camera. Sign in to your own account, then check in when your class session is open.</p><div className="poster-qr-frame"><img src={qrImageUrl} alt="Permanent N-Tells attendance QR code"/></div><strong>Scan · Sign in · Check in</strong><small>Attendance is available only when an eligible class session is open.</small></section>
     <section className="card institution-poster-controls"><SectionTitle title="Poster settings" subtitle="N-Tells organisation branding and institution details."/><Field label="Institution / training centre name" value={institution} onChange={setInstitution}/><div className="poster-url"><span>Permanent attendance link</span><code>{attendanceUrl}</code><Action compact variant="secondary" icon="download" onClick={()=>{void navigator.clipboard?.writeText(attendanceUrl);notify("Attendance link copied if clipboard access is available.");}}>Copy link</Action></div><div className="security-note"><Icon name="shield"/><div><strong>The poster does not mark attendance by itself</strong><span>It opens the attendance portal. Students must sign in, and an eligible session must be open before check-in is allowed.</span></div></div><Action icon="download" onClick={printPoster}>Print poster / Save as PDF</Action><p className="poster-demo-note">Preview limitation: the QR image uses an online QR service and the current entry URL is the Preview domain. Do not print for permanent use until the production domain is confirmed. Live identity verification and attendance validation require the backend.</p></section></div>
   </>;
 }
@@ -486,10 +486,10 @@ const initialIdApprovals:IdApprovalRecord[]=[
   {id:"ONT-26-001",name:"Amelia Kim",role:"Student",department:"Computer Studies",submittedAt:"Today · 09:10",status:"Pending"},
   {id:"STF-26-001",name:"Dr. Maya Chen",role:"Instructor",department:"Computer Studies",submittedAt:"Today · 09:15",status:"Pending"}
 ];
-function IdApprovalsPage({records,setRecords,notify,profilePhotos}:{records:IdApprovalRecord[];setRecords:Dispatch<SetStateAction<IdApprovalRecord[]>>;notify:(message:string)=>void;profilePhotos:Partial<Record<Role,string>>}) {
+function IdApprovalsPage({records,setRecords,notify,profilePhotos,recordRole}:{records:IdApprovalRecord[];setRecords:Dispatch<SetStateAction<IdApprovalRecord[]>>;notify:(message:string)=>void;profilePhotos:Partial<Record<Role,string>>;recordRole?:"Student"|"Instructor"}) {
   const [filter,setFilter]=useState("Pending");
   const [selectedId,setSelectedId]=useState(records.find(record=>record.status==="Pending")?.id||records[0]?.id||"");
-  const visible=records.filter(record=>filter==="All"||record.status===filter);
+  const visible=records.filter(record=>(!recordRole||record.role===recordRole)&&(filter==="All"||record.status===filter));
   const selected=visible.find(record=>record.id===selectedId)||visible[0];
   const decide=(id:string,status:IdApprovalStatus)=>{
     const item=records.find(record=>record.id===id);
@@ -501,8 +501,8 @@ function IdApprovalsPage({records,setRecords,notify,profilePhotos}:{records:IdAp
   };
   const initials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase();
   return <div className="id-approvals-page">
-    <div className="hero-row"><div><span className="page-title">Digital ID approvals</span><span className="page-subtitle">Inspect both sides of each submitted ID before approving a student or instructor.</span></div><Badge tone="warning">{records.filter(record=>record.status==="Pending").length} pending</Badge></div>
-    <div className="status-banner"><Icon name="shield"/><div><strong>Admin-only approval</strong><span>Only Admin approves student and instructor digital IDs. Super Admin has no ID approval role.</span></div><Badge tone="success">Admin</Badge></div>
+    <div className="hero-row"><div><span className="page-title">{recordRole==="Student"?"Student ID review":recordRole==="Instructor"?"Instructor ID review":"Digital ID review"}</span><span className="page-subtitle">Review submitted identity cards directly from this directory. Select a record to inspect both sides before approval.</span></div><Badge tone="warning">{records.filter(record=>record.status==="Pending"&&(!recordRole||record.role===recordRole)).length} pending</Badge></div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Institutional ID approval</strong><span>Admin and Super Admin can review and approve student and instructor digital IDs from their respective directory lists.</span></div><Badge tone="success">Admin access</Badge></div>
     <div className="toolbar card"><SelectControl label="Request status" options={["Pending","Approved","Rejected","All"]} value={filter} onChange={value=>{setFilter(value);const next=records.find(record=>value==="All"||record.status===value);setSelectedId(next?.id||"");}}/></div>
     <div className="id-review-grid">
       <div className="approval-list">{visible.map(record=><button type="button" className={`card approval-card approval-card--selectable ${selected?.id===record.id?"is-selected":""}`} key={record.id} onClick={()=>setSelectedId(record.id)}>
@@ -706,10 +706,10 @@ export default function App() {
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
-    if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify}/>;
-    if(active==="Students") return <DirectoryPage page={active} notify={notify}/>;
+    if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
+    if(active==="Students") return <DirectoryPage page={active} notify={notify} role={role} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
-    if(active==="ID Approvals" && role==="Admin") return <IdApprovalsPage records={idApprovals} setRecords={setIdApprovals} notify={notify} profilePhotos={profilePhotos}/>;
+    
     if(active==="Device Management"||active==="My Devices") return <DeviceManagementPage role={role} records={deviceRecords} setRecords={setDeviceRecords} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
