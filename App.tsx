@@ -461,7 +461,7 @@ function InstitutionQrPosterPage({ role, notify }: { role:Role; notify:(message:
   const attendanceUrl=window.location.origin+"/?attendance=1";
   const qrImageUrl="https://api.qrserver.com/v1/create-qr-code/?size=640x640&margin=24&data="+encodeURIComponent(attendanceUrl);
   const logoUrl=window.location.origin+"/ntells-logo.svg";
-  const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]||char));
+  const escapeHtml=(value:string)=>{const entities:Record<string,string>={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};return value.replace(/[&<>"']/g,char=>entities[char]||char);};
   const printPoster=()=>{
     const win=window.open("","_blank");
     if(!win){notify("Allow pop-ups to open the printable A4 attendance poster.");return;}
