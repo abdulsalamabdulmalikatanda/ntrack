@@ -136,7 +136,7 @@ const staffCourseOptions=[
  {course:"DES-110 · Design Principles",sections:["Section A"]},
  {course:"MAT-203 · Applied Mathematics",sections:["Section A","Section B"]}
 ];
-function StaffManagementPage({page,role,notify,idApprovals,setIdApprovals,profilePhotos}:{page:string;role:Role;notify:(message:string)=>void;idApprovals:IdApprovalRecord[];setIdApprovals:Dispatch<SetStateAction<IdApprovalRecord[]>>;profilePhotos:Partial<Record<Role,string>>}) {
+function StaffManagementPage({page,role,notify,idApprovals,setIdApprovals,profilePhotos,setAuditEntries}:{page:string;role:Role;notify:(message:string)=>void;idApprovals:IdApprovalRecord[];setIdApprovals:Dispatch<SetStateAction<IdApprovalRecord[]>>;profilePhotos:Partial<Record<Role,string>>;setAuditEntries:Dispatch<SetStateAction<AttendanceAuditEntry[]>>}) {
  const kind=page==="Admin Management"?"Admin":"Instructor";
  const [records,setRecords]=useState<StaffRecord[]>(demoStaff[kind]);
  const [filter,setFilter]=useState("All accounts");
@@ -159,15 +159,16 @@ function StaffManagementPage({page,role,notify,idApprovals,setIdApprovals,profil
  const [activationError,setActivationError]=useState("");
  const isAdmin=kind==="Admin";
  const canCreate=isAdmin?role==="Super Admin":role==="Admin"||role==="Super Admin";
+ const recordAudit=(action:string,record:StaffRecord,before:string,after:string,reason:string)=>setAuditEntries(current=>[{timestamp:new Date().toLocaleString(),actor:users[role].name,action,student:record.name+" · "+record.id,before,after,reason,category:"Staff accounts"},...current]);
  const visible=records.filter(r=>(filter==="All accounts"||r.status===filter)&&[r.id,r.name,r.email,r.department,r.assignments].join(" ").toLowerCase().includes(query.toLowerCase()));
  const toggleAssignment=(value:string)=>setAssignments(current=>current.includes(value)?current.filter(v=>v!==value):[...current,value]);
  const startEdit=(record:StaffRecord)=>{setEditing(record);setEditName(record.name);setEditEmail(record.email);setEditDepartment(record.department);setEditAssignments(isAdmin?[]:record.assignments.split("; ").filter(Boolean));setEditError("");};
- const saveEdit=()=>{if(!editing)return;if(!editName.trim()||!editEmail.trim()||!editDepartment.trim()){setEditError("Complete all required fields.");return;}if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(editEmail.trim())){setEditError("Enter a valid email address.");return;}if(records.some(r=>r.id!==editing.id&&r.email.toLowerCase()===editEmail.trim().toLowerCase())){setEditError("Another account already uses this email.");return;}if(!isAdmin&&editAssignments.length===0){setEditError("Assign at least one course and section.");return;}setRecords(current=>current.map(r=>r.id===editing.id?{...r,name:editName.trim(),email:editEmail.trim(),department:editDepartment.trim(),assignments:isAdmin?r.assignments:editAssignments.join("; ")}:r));setEditing(null);notify(`${isAdmin?"Administrator":"Instructor"} details updated in this preview.`);};
- const toggleStatus=(record:StaffRecord)=>{const next=record.status==="Suspended"?"Active":"Suspended";setRecords(current=>current.map(r=>r.id===record.id?{...r,status:next}:r));notify(`${record.name} account marked ${next.toLowerCase()} in this preview.`);};
- const resendInvitation=(record:StaffRecord)=>{notify(`A resend action was recorded for ${record.email}. No email was sent in this preview.`);};
- const cancelInvitation=(record:StaffRecord)=>{setRecords(current=>current.map(r=>r.id===record.id?{...r,status:"Cancelled"}:r));notify(`${record.name}'s invitation was cancelled in this preview. No live account was changed.`);};
+ const saveEdit=()=>{if(!editing)return;if(!editName.trim()||!editEmail.trim()||!editDepartment.trim()){setEditError("Complete all required fields.");return;}if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(editEmail.trim())){setEditError("Enter a valid email address.");return;}if(records.some(r=>r.id!==editing.id&&r.email.toLowerCase()===editEmail.trim().toLowerCase())){setEditError("Another account already uses this email.");return;}if(!isAdmin&&editAssignments.length===0){setEditError("Assign at least one course and section.");return;}const updated={...editing,name:editName.trim(),email:editEmail.trim(),department:editDepartment.trim(),assignments:isAdmin?editing.assignments:editAssignments.join("; ")};setRecords(current=>current.map(r=>r.id===editing.id?updated:r));recordAudit("Updated staff account",updated,editing.name+" · "+editing.email+" · "+editing.department+" · "+editing.assignments,updated.name+" · "+updated.email+" · "+updated.department+" · "+updated.assignments,"Staff profile details edited in the local preview.");setEditing(null);notify(`${isAdmin?"Administrator":"Instructor"} details updated in this preview and added to Audit Logs.`);};
+ const toggleStatus=(record:StaffRecord)=>{const next=record.status==="Suspended"?"Active":"Suspended";setRecords(current=>current.map(r=>r.id===record.id?{...r,status:next}:r));recordAudit(next==="Active"?"Reactivated staff account":"Suspended staff account",record,record.status,next,"Account status changed by "+users[role].name+".");notify(`${record.name} account marked ${next.toLowerCase()} in this preview and added to Audit Logs.`);};
+ const resendInvitation=(record:StaffRecord)=>{recordAudit("Resent staff invitation",record,"Invited","Invited","Resend requested in preview; no email was sent.");notify(`A resend action was recorded for ${record.email} and added to Audit Logs. No email was sent.`);};
+ const cancelInvitation=(record:StaffRecord)=>{setRecords(current=>current.map(r=>r.id===record.id?{...r,status:"Cancelled"}:r));recordAudit("Cancelled staff invitation",record,"Invited","Cancelled","Invitation cancelled in the local preview; no live account was changed.");notify(`${record.name}'s invitation was cancelled in this preview and added to Audit Logs. No live account was changed.`);};
  const openActivation=(record:StaffRecord)=>{setActivationRecord(record);setActivationPassword("");setActivationConfirm("");setActivationError("");};
- const completeActivation=()=>{if(!activationRecord)return;if(activationPassword.length<8){setActivationError("Use a password with at least 8 characters.");return;}if(activationPassword!==activationConfirm){setActivationError("The passwords do not match.");return;}setRecords(current=>current.map(r=>r.id===activationRecord.id?{...r,status:"Active"}:r));setActivationRecord(null);setActivationPassword("");setActivationConfirm("");notify(`${activationRecord.name} account marked Active in this preview. The password was not saved.`);};
+ const completeActivation=()=>{if(!activationRecord)return;if(activationPassword.length<8){setActivationError("Use a password with at least 8 characters.");return;}if(activationPassword!==activationConfirm){setActivationError("The passwords do not match.");return;}setRecords(current=>current.map(r=>r.id===activationRecord.id?{...r,status:"Active"}:r));recordAudit("Completed staff activation preview",activationRecord,"Invited","Active","Activation preview completed. Password was validated in the form but was not stored.");setActivationRecord(null);setActivationPassword("");setActivationConfirm("");notify(`${activationRecord.name} account marked Active in this preview. The password was not saved.`);};
  const reset=()=>{setName("");setEmail("");setDepartment("");setAssignments([]);setError("");setOpen(false);};
  const create=()=>{
   if(!name.trim()||!email.trim()||!department.trim()){setError("Enter the full name, work email and department.");return;}
@@ -177,8 +178,8 @@ function StaffManagementPage({page,role,notify,idApprovals,setIdApprovals,profil
   const prefix=isAdmin?"ADM":"INS";
   const nextNumber=Math.max(0,...records.map(r=>Number(r.id.replace(prefix+"-",""))||0))+1;
   const record:StaffRecord={id:prefix+"-"+String(nextNumber).padStart(3,"0"),name:name.trim(),email:email.trim(),department:department.trim(),assignments:isAdmin?"Institution-wide":assignments.join("; "),status:"Invited"};
-  setRecords(current=>[record,...current]);reset();
-  notify("Invitation record added to this screen only. No email was sent and no account was activated.");
+  setRecords(current=>[record,...current]);recordAudit(isAdmin?"Created administrator invitation":"Created instructor invitation",record,"No account","Invited","Invitation record created locally; no email was sent and no account was activated.");reset();
+  notify("Invitation record added to this screen and Audit Logs. No email was sent and no account was activated.");
  };
  if((isAdmin&&role!=="Super Admin")||(!isAdmin&&role==="Instructor")||role==="Student")return <StateBlock icon="shield" title="Access restricted" detail={isAdmin?"Only a Super Admin can manage administrator accounts.":"Only authorised institutional staff can manage instructor accounts."}/>;
  return <>
@@ -384,7 +385,7 @@ function ClassSessionsPage({ role, notify, sessions, setSessions, setRecords }: 
   </>;
 }
 
-type AttendanceAuditEntry = { timestamp:string; actor:string; action:string; student:string; before:string; after:string; reason:string };
+type AttendanceAuditEntry = { timestamp:string; actor:string; action:string; student:string; before:string; after:string; reason:string; category?:string };
 function AttendancePage({ role, page, openScanner, notify, auditEntries, setAuditEntries, records, setRecords, sessions, setSessions }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void; auditEntries:AttendanceAuditEntry[]; setAuditEntries:(value:AttendanceAuditEntry[] | ((prev:AttendanceAuditEntry[])=>AttendanceAuditEntry[]))=>void; records:AttendanceRecord[]; setRecords:(value:AttendanceRecord[]|((prev:AttendanceRecord[])=>AttendanceRecord[]))=>void; sessions:DemoSession[]; setSessions:(value:DemoSession[]|((prev:DemoSession[])=>DemoSession[]))=>void }) {
   const activeSession=sessions.find(s=>s.status==="Open"||s.status==="In progress"||s.status==="Closing") ?? sessions[0];
   const sessionState=activeSession?.status ?? "Scheduled";
@@ -752,7 +753,7 @@ export default function App() {
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
-    if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
+    if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos} setAuditEntries={setAttendanceAudit}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify} role={role} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
     
