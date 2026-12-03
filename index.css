@@ -1066,3 +1066,11 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .staff-management-id{font-weight:750;color:var(--text,#202638)}
 .staff-management-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 @media(max-width:720px){.staff-account-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-account-summary>div{padding:12px}.staff-management-row{min-width:760px}}
+
+/* Keep staff edit controls reachable on short screens and long assignment lists. */
+.staff-edit-modal { width: min(520px, 100%); max-height: min(88dvh, 820px); overflow-y: auto; overscroll-behavior: contain; }
+.staff-edit-modal .modal__actions { position: sticky; bottom: -22px; z-index: 2; margin: 0 -22px -22px; padding: 14px 22px 18px; border-top: 1px solid var(--border); background: #fff; }
+@media (max-width: 640px) {
+  .staff-edit-modal { max-height: calc(100dvh - 24px); padding-bottom: 17px; }
+  .staff-edit-modal .modal__actions { bottom: -17px; margin: 0 -17px -17px; padding: 12px 17px 15px; }
+}
