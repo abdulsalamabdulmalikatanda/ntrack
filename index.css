@@ -945,3 +945,35 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
  .id-faces { display:grid; gap:18px; }
  .id-face { break-inside:avoid; page-break-inside:avoid; box-shadow:none; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
 }
+
+
+/* Dedicated N-Tells digital ID printing */
+@media print {
+  body.id-print-mode { background:#fff !important; }
+  body.id-print-mode .sidebar,
+  body.id-print-mode .topbar,
+  body.id-print-mode .mobile-nav,
+  body.id-print-mode .hero-row,
+  body.id-print-mode .id-help,
+  body.id-print-mode .id-side-switch,
+  body.id-print-mode .id-side-dots,
+  body.id-print-mode .toast { display:none !important; }
+  body.id-print-mode .app-shell,
+  body.id-print-mode .workspace,
+  body.id-print-mode .main-content,
+  body.id-print-mode .id-layout,
+  body.id-print-mode .id-card-preview { display:block !important; width:100% !important; min-height:0 !important; margin:0 !important; padding:0 !important; background:#fff !important; box-shadow:none !important; }
+  body.id-print-mode .id-faces { display:grid !important; grid-template-columns:1fr !important; gap:12mm !important; padding:8mm !important; }
+  body.id-print-mode .id-face { display:block !important; width:100% !important; max-width:86mm !important; min-height:54mm !important; margin:0 auto !important; border:1px solid #d5d8df !important; border-radius:4mm !important; box-shadow:none !important; break-inside:avoid !important; page-break-inside:avoid !important; print-color-adjust:exact !important; -webkit-print-color-adjust:exact !important; }
+  body.id-print-mode .id-face--selected { outline:none !important; }
+  body.id-print-mode .id-face .student-id__top { min-height:14mm !important; padding:4mm 5mm !important; }
+  body.id-print-mode .id-brand-logo { width:38mm !important; max-width:52% !important; }
+  body.id-print-mode .id-front-content { gap:5mm !important; padding:5mm !important; }
+  body.id-print-mode .id-front-content .id-photo { width:22mm !important; height:27mm !important; flex-basis:22mm !important; }
+  body.id-print-mode .id-front-name strong { font-size:13pt !important; }
+  body.id-print-mode .id-front-details { padding:3mm 5mm 4mm !important; margin:0 4mm !important; }
+  body.id-print-mode .id-back-content { gap:5mm !important; padding:5mm !important; }
+  body.id-print-mode .id-back-content img { width:29mm !important; height:29mm !important; flex-basis:29mm !important; }
+  body.id-print-mode .id-back-footer { padding:3mm 5mm !important; }
+  @page { size:A4 portrait; margin:12mm; }
+}
