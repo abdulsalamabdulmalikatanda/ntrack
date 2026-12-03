@@ -669,10 +669,76 @@ function AuditPage({ attendanceAudit }:{attendanceAudit:AttendanceAuditEntry[]})
   {selected&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Audit record details</span><span>{selected.timestamp}</span></div><button className="icon-action" type="button" onClick={()=>setSelected(null)} aria-label="Close audit details"><Icon name="close"/></button></div><div className="audit-detail-grid"><div><span>Actor</span><strong>{selected.actor}</strong></div><div><span>Action</span><strong>{selected.action}</strong></div><div><span>Affected account / target</span><strong>{selected.student}</strong></div><div><span>Previous value</span><strong>{selected.before}</strong></div><div><span>New value</span><strong>{selected.after}</strong></div><div><span>Category</span><strong>{selected.category||"Attendance / system"}</strong></div><div className="audit-detail-reason"><span>Reason / details</span><strong>{selected.reason||"No additional reason supplied."}</strong></div></div><div className="modal__actions"><Action variant="secondary" onClick={()=>setSelected(null)}>Close</Action></div></div></div>}
  </>;
 }
+function InstitutionSettingsPage({notify}:{notify:(t:string)=>void}) {
+  const [institutionName,setInstitutionName]=useState("N-Tells");
+  const [academicYear,setAcademicYear]=useState("2026/2027");
+  const [studentPrefix,setStudentPrefix]=useState("ONT");
+  const [instructorPrefix,setInstructorPrefix]=useState("STF");
+  const [idYear,setIdYear]=useState("26");
+  const [late,setLate]=useState("15 minutes");
+  const [qrExpiry,setQrExpiry]=useState("45 seconds");
+  const [excused,setExcused]=useState("Exclude from denominator");
+  const [openBefore,setOpenBefore]=useState("15 minutes");
+  const [closeAfter,setCloseAfter]=useState("15 minutes");
+  const [absenceNotice,setAbsenceNotice]=useState(true);
+  const [staffNotice,setStaffNotice]=useState(true);
+  const [auditRetention,setAuditRetention]=useState("365 days");
+  const [requireServerValidation,setRequireServerValidation]=useState(true);
+  const [logoName,setLogoName]=useState("");
+  const [error,setError]=useState("");
+  const save=()=>{
+    if(!institutionName.trim()||!studentPrefix.trim()||!instructorPrefix.trim()||!/^\\d{2}$/.test(idYear)){setError("Enter an institution name, both ID prefixes and a two-digit ID year.");return;}
+    setError("");
+    notify("Institution settings saved in this preview only. Backend policy enforcement and permanent storage are not connected.");
+  };
+  return <><div className="hero-row"><div><span className="page-title">Institution Settings</span><span className="page-subtitle">Configure organisation identity, academic defaults, attendance rules, notifications and security policies.</span></div><Action icon="check" onClick={save}>Save settings</Action></div>
+    <div className="settings-notice"><Icon name="alert" size={17}/><span>Preview configuration only. These values are not yet stored centrally or enforced by a secure backend.</span></div>
+    <div className="settings-grid institution-settings-grid">
+      <div className="card settings-card"><SectionTitle title="Institution identity" subtitle="The organisation details used across NTrack."/>
+        <Field label="Institution / organisation name" value={institutionName} onChange={setInstitutionName} placeholder="N-Tells"/>
+        <div className="institution-logo-setting"><img src="/ntells-logo.svg" alt="Current N-Tells logo"/><div><strong>Current institution logo</strong><span>{logoName||"N-Tells logo asset"}</span><label className="action action--secondary action--compact">Choose replacement<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={e=>setLogoName(e.target.files?.[0]?.name||"")} /></label></div></div>
+      </div>
+      <div className="card settings-card"><SectionTitle title="Academic defaults" subtitle="Default period for new academic records."/>
+        <Field label="Current academic year" value={academicYear} onChange={setAcademicYear} placeholder="2026/2027"/>
+        <p className="settings-help">Academic periods, programmes, courses and sections are managed in their dedicated workspace. This value is the institution-wide default label only.</p>
+      </div>
+      <div className="card settings-card"><SectionTitle title="Digital ID formats" subtitle="Prefixes used when generating institutional IDs."/>
+        <Field label="Student ID prefix" value={studentPrefix} onChange={setStudentPrefix}/>
+        <Field label="Instructor / staff ID prefix" value={instructorPrefix} onChange={setInstructorPrefix}/>
+        <Field label="ID year (two digits)" value={idYear} onChange={setIdYear} placeholder="26"/>
+        <div className="id-format-preview"><span>Student example</span><strong>{studentPrefix.trim()||"ONT"}-{idYear||"26"}-001</strong><span>Instructor example</span><strong>{instructorPrefix.trim()||"STF"}-{idYear||"26"}-001</strong></div>
+      </div>
+      <div className="card settings-card"><SectionTitle title="Attendance policy" subtitle="Institution-wide defaults for attendance classification."/>
+        <SelectControl label="Late threshold" options={["5 minutes","10 minutes","15 minutes","20 minutes","30 minutes"]} value={late} onChange={setLate}/>
+        <SelectControl label="Excused attendance reporting" options={["Exclude from denominator","Count as present","Count as absent"]} value={excused} onChange={setExcused}/>
+        <SelectControl label="Session opens before scheduled start" options={["At scheduled time","5 minutes","10 minutes","15 minutes","30 minutes"]} value={openBefore} onChange={setOpenBefore}/>
+        <SelectControl label="Automatic session close-out after scheduled end" options={["At scheduled time","5 minutes","10 minutes","15 minutes","30 minutes"]} value={closeAfter} onChange={setCloseAfter}/>
+        <p className="settings-help">Absent status should only be applied after a session is finalised. Manual corrections must remain auditable.</p>
+      </div>
+      <div className="card settings-card"><SectionTitle title="QR attendance security" subtitle="Controls for institution QR check-in."/>
+        <SelectControl label="QR validity / refresh interval" options={["15 seconds","30 seconds","45 seconds","60 seconds","90 seconds"]} value={qrExpiry} onChange={setQrExpiry}/>
+        <div className="setting-row"><div><strong>Server-side QR and session validation</strong><span>Validate identity, enrolment, active session, expiry and duplicate check-ins.</span></div><Badge tone="warning">Backend required</Badge></div>
+        <p className="settings-help">The printed institution QR remains a permanent entry point; the secure check-in token must be validated by the server.</p>
+      </div>
+      <div className="card settings-card"><SectionTitle title="Notifications" subtitle="Institution-wide notification preferences."/>
+        <label className="setting-toggle"><span><strong>Absence notifications</strong><small>Notify the student after the session is finalised.</small></span><input type="checkbox" checked={absenceNotice} onChange={e=>setAbsenceNotice(e.target.checked)}/></label>
+        <label className="setting-toggle"><span><strong>Staff account notifications</strong><small>Notify relevant administrators about staff invitation and account changes.</small></span><input type="checkbox" checked={staffNotice} onChange={e=>setStaffNotice(e.target.checked)}/></label>
+      </div>
+      <div className="card settings-card"><SectionTitle title="Security and audit" subtitle="Baseline governance settings for the institution."/>
+        <label className="setting-toggle"><span><strong>Deny-by-default access</strong><small>Users receive only permissions explicitly granted to their role.</small></span><input type="checkbox" checked={requireServerValidation} onChange={e=>setRequireServerValidation(e.target.checked)}/></label>
+        <SelectControl label="Audit record retention target" options={["90 days","180 days","365 days","2 years","Indefinite"]} value={auditRetention} onChange={setAuditRetention}/>
+        <div className="setting-row"><div><strong>Audit sensitive administrative actions</strong><span>Account lifecycle, attendance corrections and policy changes.</span></div><Badge tone="success">Required</Badge></div>
+        <div className="setting-row"><div><strong>Enforce permissions and policies on server</strong><span>Client-side settings alone cannot provide access control.</span></div><Badge tone="warning">Backend required</Badge></div>
+      </div>
+    </div>
+    {error&&<div className="form-message error"><Icon name="alert" size={15}/>{error}</div>}
+    <div className="settings-footer"><span>Changes remain local to this preview session.</span><Action icon="check" onClick={save}>Save institution settings</Action></div>
+  </>;
+}
 function SettingsPage({ role, notify }:{role:Role;notify:(t:string)=>void}) {
   const [late,setLate]=useState("15 minutes"); const [expiry,setExpiry]=useState("45 seconds");
   const [name,setName]=useState("Amelia Kim"); const [phone,setPhone]=useState("+1 555 014 8290"); const [excused,setExcused]=useState("Exclude from denominator");
-  return <><div className="hero-row"><div><span className="page-title">{role==="Student"?"My profile":"Settings"}</span><span className="page-subtitle">{role==="Student"?"Manage permitted personal information. Student ID and attendance are read-only.":"Institutional policy defaults for this local demonstration."}</span></div><Action onClick={()=>notify("Settings saved locally. Backend policy enforcement is not connected.")}>Save changes</Action></div><div className="settings-grid"><div className="card settings-card"><SectionTitle title={role==="Student"?"Profile information":"Attendance policy"}/>{role==="Student"?<><Field label="Full name" value={name} onChange={setName}/><Field label="Contact number" value={phone} onChange={setPhone}/><div className="field"><span>Student ID (read-only)</span><div className="field__control is-readonly">ONT-26-001</div></div></>:<><SelectControl label="Late threshold" options={["10 minutes","15 minutes","20 minutes"]} value={late} onChange={setLate}/><SelectControl label="Session QR expiry" options={["30 seconds","45 seconds","60 seconds"]} value={expiry} onChange={setExpiry}/><SelectControl label="Excused reporting" options={["Exclude from denominator","Count as present","Count as absent"]} value={excused} onChange={setExcused}/></>}</div><div className="card settings-card"><SectionTitle title="Security and access"/><div className="setting-row"><div><strong>Deny-by-default permissions</strong><span>Required for future backend RLS policies</span></div><Badge tone="success">Required</Badge></div><div className="setting-row"><div><strong>Session validation</strong><span>Server validation required before confirmation</span></div><Badge tone="warning">Backend needed</Badge></div><div className="setting-row"><div><strong>Audit retention</strong><span>Preserve original and corrected values</span></div><Badge tone="success">Configured</Badge></div></div></div></>;
+  return <><div className="hero-row"><div><span className="page-title">{role==="Student"?"My profile":"Settings"}</span><span className="page-subtitle">{role==="Student"?"Manage permitted personal information. Student ID and attendance are read-only.":"Personal and workspace settings for this local demonstration."}</span></div><Action onClick={()=>notify("Settings saved locally. Backend policy enforcement is not connected.")}>Save changes</Action></div><div className="settings-grid"><div className="card settings-card"><SectionTitle title={role==="Student"?"Profile information":"Attendance policy"}/>{role==="Student"?<><Field label="Full name" value={name} onChange={setName}/><Field label="Contact number" value={phone} onChange={setPhone}/><div className="field"><span>Student ID (read-only)</span><div className="field__control is-readonly">ONT-26-001</div></div></>:<><SelectControl label="Late threshold" options={["10 minutes","15 minutes","20 minutes"]} value={late} onChange={setLate}/><SelectControl label="Session QR expiry" options={["30 seconds","45 seconds","60 seconds"]} value={expiry} onChange={setExpiry}/><SelectControl label="Excused reporting" options={["Exclude from denominator","Count as present","Count as absent"]} value={excused} onChange={setExcused}/></>}</div><div className="card settings-card"><SectionTitle title="Security and access"/><div className="setting-row"><div><strong>Deny-by-default permissions</strong><span>Required for future backend RLS policies</span></div><Badge tone="success">Required</Badge></div><div className="setting-row"><div><strong>Session validation</strong><span>Server validation required before confirmation</span></div><Badge tone="warning">Backend needed</Badge></div><div className="setting-row"><div><strong>Audit retention</strong><span>Preserve original and corrected values</span></div><Badge tone="success">Configured</Badge></div></div></div></>;
 }
 function OfflineModal({onClose,notify}:{onClose:()=>void;notify:(t:string)=>void}) {
   const [state,setState]=useState("Waiting to sync");
@@ -768,6 +834,7 @@ export default function App() {
       return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify} approval={approval} onSubmitApproval={()=>setIdApprovals(current=>current.map(record=>record.id===id?{...record,status:"Pending",reason:undefined,submittedAt:"Just now"}:record))}/>;
     }
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
+    if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals]);
   if(!signedIn) return <AuthScreen
