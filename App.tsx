@@ -683,7 +683,6 @@ function InstitutionSettingsPage({notify}:{notify:(t:string)=>void}) {
   const [absenceNotice,setAbsenceNotice]=useState(true);
   const [staffNotice,setStaffNotice]=useState(true);
   const [auditRetention,setAuditRetention]=useState("365 days");
-  const [requireServerValidation,setRequireServerValidation]=useState(true);
   const [logoName,setLogoName]=useState("");
   const [error,setError]=useState("");
   const save=()=>{
@@ -696,7 +695,7 @@ function InstitutionSettingsPage({notify}:{notify:(t:string)=>void}) {
     <div className="settings-grid institution-settings-grid">
       <div className="card settings-card"><SectionTitle title="Institution identity" subtitle="The organisation details used across NTrack."/>
         <Field label="Institution / organisation name" value={institutionName} onChange={setInstitutionName} placeholder="N-Tells"/>
-        <div className="institution-logo-setting"><img src="/ntells-logo.svg" alt="Current N-Tells logo"/><div><strong>Current institution logo</strong><span>{logoName||"N-Tells logo asset"}</span><label className="action action--secondary action--compact">Choose replacement<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={e=>setLogoName(e.target.files?.[0]?.name||"")} /></label></div></div>
+        <div className="institution-logo-setting"><img src="/ntells-logo.svg" alt="Current N-Tells logo"/><div><strong>Current institution logo</strong><span>{logoName?logoName+" · not uploaded": "N-Tells logo asset · replacement upload not connected"}</span><label className="action action--secondary action--compact">Select logo file (preview only)<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={e=>setLogoName(e.target.files?.[0]?.name||"")} /></label></div></div>
       </div>
       <div className="card settings-card"><SectionTitle title="Academic defaults" subtitle="Default period for new academic records."/>
         <Field label="Current academic year" value={academicYear} onChange={setAcademicYear} placeholder="2026/2027"/>
@@ -725,7 +724,7 @@ function InstitutionSettingsPage({notify}:{notify:(t:string)=>void}) {
         <label className="setting-toggle"><span><strong>Staff account notifications</strong><small>Notify relevant administrators about staff invitation and account changes.</small></span><input type="checkbox" checked={staffNotice} onChange={e=>setStaffNotice(e.target.checked)}/></label>
       </div>
       <div className="card settings-card"><SectionTitle title="Security and audit" subtitle="Baseline governance settings for the institution."/>
-        <label className="setting-toggle"><span><strong>Deny-by-default access</strong><small>Users receive only permissions explicitly granted to their role.</small></span><input type="checkbox" checked={requireServerValidation} onChange={e=>setRequireServerValidation(e.target.checked)}/></label>
+        <div className="setting-row"><div><strong>Deny-by-default access</strong><span>Users receive only permissions explicitly granted to their role.</span></div><Badge tone="success">Required</Badge></div>
         <SelectControl label="Audit record retention target" options={["90 days","180 days","365 days","2 years","Indefinite"]} value={auditRetention} onChange={setAuditRetention}/>
         <div className="setting-row"><div><strong>Audit sensitive administrative actions</strong><span>Account lifecycle, attendance corrections and policy changes.</span></div><Badge tone="success">Required</Badge></div>
         <div className="setting-row"><div><strong>Enforce permissions and policies on server</strong><span>Client-side settings alone cannot provide access control.</span></div><Badge tone="warning">Backend required</Badge></div>
