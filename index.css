@@ -1083,3 +1083,29 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .audit-detail-grid strong{font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .audit-detail-grid .audit-detail-reason{grid-column:1/-1}
 @media(max-width:520px){.audit-detail-grid{grid-template-columns:1fr}}
+
+
+/* Super Admin institution settings workspace */
+.settings-notice{display:flex;align-items:flex-start;gap:10px;margin:0 0 16px;padding:12px 14px;border:1px solid #e8d7a5;border-radius:11px;background:#fff9e9;color:#72551a;font-size:12px;line-height:1.5}
+.settings-notice svg{flex:0 0 auto;margin-top:1px}
+.institution-settings-grid{align-items:start}
+.institution-settings-grid .settings-card{min-width:0}
+.institution-logo-setting{display:flex;align-items:center;gap:15px;padding:13px;border:1px solid var(--border);border-radius:11px;background:var(--surface-soft,#f7f8fa)}
+.institution-logo-setting>img{width:105px;height:58px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:8px;padding:7px}
+.institution-logo-setting>div{display:grid;gap:5px;min-width:0}
+.institution-logo-setting>div strong{font-size:12px}
+.institution-logo-setting>div span{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.institution-logo-setting input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.settings-help{margin:2px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+.id-format-preview{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px;border-radius:10px;background:var(--surface-soft,#f7f8fa)}
+.id-format-preview span{font-size:11px;color:var(--muted)}
+.id-format-preview strong{font-size:12px;font-variant-numeric:tabular-nums}
+.setting-toggle{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px 0;border-bottom:1px solid var(--border)}
+.setting-toggle:last-child{border-bottom:0}
+.setting-toggle>span{display:grid;gap:4px}
+.setting-toggle strong{font-size:12px}
+.setting-toggle small{font-size:11px;color:var(--muted);line-height:1.45}
+.setting-toggle input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--primary,#b83238)}
+.settings-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface,#fff)}
+.settings-footer>span{font-size:11px;color:var(--muted)}
+@media(max-width:600px){.institution-logo-setting{align-items:flex-start;flex-direction:column}.settings-footer{align-items:stretch;flex-direction:column}.settings-footer .action{width:100%}}
