@@ -1074,3 +1074,12 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .staff-edit-modal { max-height: calc(100dvh - 24px); padding-bottom: 17px; }
   .staff-edit-modal .modal__actions { bottom: -17px; margin: 0 -17px -17px; padding: 12px 17px 15px; }
 }
+
+
+/* Audit log record details */
+.audit-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:15px;background:var(--surface-soft,#f7f8fa);border:1px solid var(--border);border-radius:12px}
+.audit-detail-grid>div{display:grid;gap:5px;min-width:0}
+.audit-detail-grid span{font-size:11px;color:var(--muted)}
+.audit-detail-grid strong{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.audit-detail-grid .audit-detail-reason{grid-column:1/-1}
+@media(max-width:520px){.audit-detail-grid{grid-template-columns:1fr}}
