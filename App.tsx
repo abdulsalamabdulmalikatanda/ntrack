@@ -456,27 +456,96 @@ function ScannerPanel({ onScan }: { onScan:()=>void }) {
 }
 function InstitutionQrPosterPage({ role, notify }: { role:Role; notify:(message:string)=>void }) {
   const [institution,setInstitution]=useState("N-Tells");
+  const [contactPhone,setContactPhone]=useState("");
+  const [contactEmail,setContactEmail]=useState("");
   const attendanceUrl=window.location.origin+"/?attendance=1";
-  const qrImageUrl="https://api.qrserver.com/v1/create-qr-code/?size=520x520&margin=24&data="+encodeURIComponent(attendanceUrl);
+  const qrImageUrl="https://api.qrserver.com/v1/create-qr-code/?size=640x640&margin=24&data="+encodeURIComponent(attendanceUrl);
+  const logoUrl=window.location.origin+"/ntells-logo.svg";
+  const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]||char));
   const printPoster=()=>{
     const win=window.open("","_blank");
-    if(!win){notify("Allow pop-ups to open the printable QR sheet.");return;}
-    win.document.write(`<!doctype html><html><head><title>Institution QR</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-      *{box-sizing:border-box}@page{size:A4 portrait;margin:0}
-      html,body{width:210mm;height:297mm;margin:0;padding:0;background:#fff}
-      body{display:grid;place-items:center}
-      .sheet{width:210mm;height:297mm;display:grid;place-items:center;background:#fff}
-      img{display:block;width:100mm;height:100mm;object-fit:contain}
-      @media screen{body{background:#edf0f4}.sheet{margin:12px auto;box-shadow:0 8px 34px #18233a22}}
-      @media print{html,body,.sheet{width:210mm;height:297mm;margin:0;box-shadow:none}}
-    </style></head><body><main class="sheet"><img src="${qrImageUrl}" alt="Institution attendance QR code"></main><script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>`);
+    if(!win){notify("Allow pop-ups to open the printable A4 attendance poster.");return;}
+    const safeInstitution=escapeHtml(institution.trim()||"N-Tells");
+    const safePhone=escapeHtml(contactPhone.trim());
+    const safeEmail=escapeHtml(contactEmail.trim());
+    const contactLine=[safePhone,safeEmail].filter(Boolean).join("  |  ");
+    win.document.write(`<!doctype html><html><head><title>${safeInstitution} Attendance Poster</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+      *{box-sizing:border-box}
+      @page{size:A4 portrait;margin:0}
+      html,body{width:210mm;min-height:297mm;margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#202b3b}
+      .sheet{width:210mm;height:297mm;padding:13mm 16mm 12mm;display:flex;flex-direction:column;align-items:center;overflow:hidden;background:#fff;position:relative}
+      .top-accent{position:absolute;top:0;left:0;width:100%;height:5mm;background:#ed333d}
+      .brand{width:100%;height:45mm;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #e5e7eb}
+      .brand img{display:block;width:128mm;height:39mm;object-fit:contain}
+      .heading{text-align:center;margin:8mm 0 3mm}
+      .eyebrow{font-size:11pt;letter-spacing:2.2px;font-weight:700;color:#e3343e;text-transform:uppercase;margin-bottom:2mm}
+      h1{font-size:25pt;line-height:1.12;letter-spacing:-.5px;margin:0;color:#172b4d;font-weight:800}
+      .subheading{font-size:12pt;color:#596579;margin:3mm 0 0}
+      .steps{width:100%;margin:3mm 0 5mm;padding:5mm 8mm;background:#f6f7f9;border-left:2mm solid #e3343e;border-radius:3mm}
+      .steps p{font-size:10.5pt;line-height:1.45;margin:1.4mm 0;color:#344054}
+      .steps strong{color:#172b4d}
+      .qr-wrap{width:108mm;height:108mm;display:grid;place-items:center;padding:3mm;border:1.5mm solid #e3343e;border-radius:5mm;background:#fff;margin:1mm auto 4mm}
+      .qr-wrap img{width:100%;height:100%;object-fit:contain;display:block}
+      .qr-caption{font-size:10pt;color:#697586;text-align:center;margin:0 0 5mm}
+      .footer{width:100%;margin-top:auto;border-top:1px solid #d9dee7;padding-top:4mm;text-align:center}
+      .footer-name{font-size:11pt;font-weight:800;color:#172b4d;letter-spacing:.4px}
+      .contact{font-size:9pt;color:#596579;margin-top:2mm;min-height:4mm}
+      .footer-note{font-size:8pt;color:#7b8493;margin-top:2mm}
+      @media screen{body{background:#e9edf2;padding:12px}.sheet{margin:0 auto;box-shadow:0 8px 34px #18233a22}}
+      @media print{html,body{width:210mm;height:297mm;margin:0;padding:0}.sheet{width:210mm;height:297mm;margin:0;box-shadow:none}}
+    </style></head><body><main class="sheet">
+      <div class="top-accent"></div>
+      <header class="brand"><img src="${logoUrl}" alt="N-Tells logo"></header>
+      <section class="heading"><div class="eyebrow">Attendance made simple</div><h1>SCAN TO MARK YOUR ATTENDANCE</h1><p class="subheading">Quick • Easy • Secure</p></section>
+      <section class="steps">
+        <p><strong>1.</strong> Open your phone camera and point it at the QR code below.</p>
+        <p><strong>2.</strong> Tap the link that appears and sign in with your student account.</p>
+        <p><strong>3.</strong> Select the available attendance check-in and wait for confirmation.</p>
+        <p><strong>4.</strong> If you need help, contact the institution using the details below.</p>
+      </section>
+      <div class="qr-wrap"><img src="${qrImageUrl}" alt="Attendance QR code"></div>
+      <p class="qr-caption">Scan the code with your phone camera to open the attendance page.</p>
+      <footer class="footer"><div class="footer-name">${safeInstitution}</div><div class="contact">${contactLine||"For assistance, contact your institution's support office."}</div><div class="footer-note">Only check in when you are present and an eligible session is open.</div></footer>
+    </main><script>window.onload=()=>setTimeout(()=>window.print(),650)</script></body></html>`);
     win.document.close();
   };
-  if(role!=="Admin"&&role!=="Super Admin"&&role!=="Instructor")return <StateBlock icon="shield" title="Access restricted" detail="Only authorised institutional staff can download the attendance QR sheet." />;
-  return <><div className="hero-row"><div><span className="page-title">Institution QR Poster</span><span className="page-subtitle">A permanent institution attendance QR code, prepared as a clean single-code A4 printout.</span></div><Action icon="download" onClick={printPoster}>Print / Save as PDF</Action></div>
-    <div className="status-banner"><Icon name="alert"/><div><strong>Permanent institution QR code</strong><span>The printed A4 sheet contains only the QR code. It does not change for each class or day.</span></div><Badge tone="success">Permanent entry link</Badge></div>
-    <div className="institution-poster-layout"><section className="card institution-poster-preview institution-poster-preview--qr-only"><div className="poster-qr-only"><img src={qrImageUrl} alt="Permanent N-Tells attendance QR code"/></div></section>
-    <section className="card institution-poster-controls"><SectionTitle title="QR poster settings" subtitle="Manage the destination and print the permanent QR sheet."/><Field label="Institution / training centre name (administrative reference)" value={institution} onChange={setInstitution}/><div className="poster-url"><span>Attendance destination (not printed on the QR sheet)</span><code>{attendanceUrl}</code><Action compact variant="secondary" icon="download" onClick={()=>{void navigator.clipboard?.writeText(attendanceUrl);notify("Attendance link copied if clipboard access is available.");}}>Copy link</Action></div><div className="security-note"><Icon name="shield"/><div><strong>The QR code does not mark attendance by itself</strong><span>It opens the attendance portal. Students must sign in, and an eligible session must be open before check-in is allowed.</span></div></div><Action icon="download" onClick={printPoster}>Print QR-only sheet / Save as PDF</Action><p className="poster-demo-note">Preview limitation: the QR image uses an online QR service and currently opens this Preview domain. Do not print for permanent use until the production domain is confirmed. Live identity verification and attendance validation require the backend.</p></section></div>
+  if(role!=="Admin"&&role!=="Super Admin"&&role!=="Instructor")return <StateBlock icon="shield" title="Access restricted" detail="Only authorised institutional staff can download the attendance QR poster." />;
+  return <><div className="hero-row"><div><span className="page-title">Institution QR Poster</span><span className="page-subtitle">A branded A4 attendance poster with clear student instructions and the permanent institution QR code.</span></div><Action icon="download" onClick={printPoster}>Print / Save as PDF</Action></div>
+    <div className="status-banner"><Icon name="alert"/><div><strong>Permanent institution QR code</strong><span>The QR code opens the attendance portal. Students must sign in and an eligible session must be open before check-in is allowed.</span></div><Badge tone="success">Permanent entry link</Badge></div>
+    <div className="institution-poster-layout">
+      <section className="card institution-poster-preview" style={{padding:16,background:"#eef1f5",overflow:"auto"}}>
+        <div style={{width:"100%",maxWidth:520,margin:"0 auto",background:"#fff",padding:"22px 24px",borderTop:"6px solid #ed333d",boxShadow:"0 8px 28px #18233a18",display:"flex",flexDirection:"column",alignItems:"center",gap:12,color:"#202b3b",textAlign:"center"}}>
+          <img src="/ntells-logo.svg" alt="N-Tells logo" style={{width:"76%",height:86,objectFit:"contain",borderBottom:"1px solid #e5e7eb",paddingBottom:12}}/>
+          <div style={{fontSize:11,fontWeight:800,letterSpacing:2,color:"#e3343e",textTransform:"uppercase"}}>Attendance made simple</div>
+          <div style={{fontSize:25,lineHeight:1.12,fontWeight:850,color:"#172b4d"}}>SCAN TO MARK YOUR ATTENDANCE</div>
+          <div style={{fontSize:13,color:"#596579"}}>Quick • Easy • Secure</div>
+          <div style={{width:"100%",textAlign:"left",background:"#f6f7f9",borderLeft:"5px solid #e3343e",borderRadius:7,padding:"10px 13px",fontSize:11,lineHeight:1.5,color:"#344054"}}>
+            <div><strong>1.</strong> Open your phone camera and scan the QR code.</div>
+            <div><strong>2.</strong> Tap the link and sign in with your student account.</div>
+            <div><strong>3.</strong> Check in when your class session is open.</div>
+            <div><strong>4.</strong> Contact the institution if you need assistance.</div>
+          </div>
+          <div style={{width:220,height:220,padding:7,border:"4px solid #e3343e",borderRadius:13,background:"#fff"}}>
+            <img src={qrImageUrl} alt="Permanent N-Tells attendance QR code" style={{width:"100%",height:"100%",objectFit:"contain"}}/>
+          </div>
+          <div style={{fontSize:10,color:"#697586"}}>Scan the code with your phone camera to open the attendance page.</div>
+          <div style={{width:"100%",borderTop:"1px solid #d9dee7",paddingTop:10,marginTop:4}}>
+            <strong style={{fontSize:12,color:"#172b4d"}}>{institution.trim()||"N-Tells"}</strong>
+            <div style={{fontSize:10,color:"#596579",marginTop:4}}>{[contactPhone.trim(),contactEmail.trim()].filter(Boolean).join("  |  ")||"Institution support contact details can be added in the settings."}</div>
+            <div style={{fontSize:9,color:"#7b8493",marginTop:4}}>Only check in when you are present and an eligible session is open.</div>
+          </div>
+        </div>
+      </section>
+      <section className="card institution-poster-controls"><SectionTitle title="Poster details" subtitle="Add the official support contact details before printing. These appear in the footer of the A4 poster."/>
+        <Field label="Institution / company name" value={institution} onChange={setInstitution}/>
+        <Field label="Contact phone (optional)" value={contactPhone} onChange={setContactPhone} placeholder="Enter official phone number"/>
+        <Field label="Contact email (optional)" value={contactEmail} onChange={setContactEmail} placeholder="Enter official support email"/>
+        <div className="poster-url"><span>Attendance destination (not printed)</span><code>{attendanceUrl}</code><Action compact variant="secondary" onClick={()=>{void navigator.clipboard?.writeText(attendanceUrl);notify("Attendance link copied if clipboard access is available.");}}>Copy link</Action></div>
+        <div className="security-note"><Icon name="shield"/><div><strong>The QR code does not mark attendance by itself</strong><span>It opens the attendance portal. Students must sign in, and an eligible session must be open before check-in is allowed.</span></div></div>
+        <Action icon="download" onClick={printPoster}>Print A4 poster / Save as PDF</Action>
+        <p className="poster-demo-note">Preview limitation: the QR image uses an online QR service and currently opens this Preview domain. Do not print for permanent use until the production domain is confirmed. Live identity verification and attendance validation require the backend.</p>
+      </section>
+    </div>
   </>;
 }
 function CheckInPage({ onCheckIn, activeSession, existingRecord }: { onCheckIn:(sessionId:string)=>void; activeSession?:DemoSession; existingRecord?:AttendanceRecord }) {
