@@ -486,9 +486,11 @@ const initialIdApprovals:IdApprovalRecord[]=[
   {id:"ONT-26-001",name:"Amelia Kim",role:"Student",department:"Computer Studies",submittedAt:"Today · 09:10",status:"Pending"},
   {id:"STF-26-001",name:"Dr. Maya Chen",role:"Instructor",department:"Computer Studies",submittedAt:"Today · 09:15",status:"Pending"}
 ];
-function IdApprovalsPage({records,setRecords,notify}:{records:IdApprovalRecord[];setRecords:Dispatch<SetStateAction<IdApprovalRecord[]>>;notify:(message:string)=>void}) {
+function IdApprovalsPage({records,setRecords,notify,profilePhotos}:{records:IdApprovalRecord[];setRecords:Dispatch<SetStateAction<IdApprovalRecord[]>>;notify:(message:string)=>void;profilePhotos:Partial<Record<Role,string>>}) {
   const [filter,setFilter]=useState("Pending");
+  const [selectedId,setSelectedId]=useState(records.find(record=>record.status==="Pending")?.id||records[0]?.id||"");
   const visible=records.filter(record=>filter==="All"||record.status===filter);
+  const selected=visible.find(record=>record.id===selectedId)||visible[0];
   const decide=(id:string,status:IdApprovalStatus)=>{
     const item=records.find(record=>record.id===id);
     if(!item||item.status!=="Pending")return;
@@ -497,12 +499,27 @@ function IdApprovalsPage({records,setRecords,notify}:{records:IdApprovalRecord[]
     setRecords(current=>current.map(record=>record.id===id?{...record,status,reason:reason||undefined}:record));
     notify(status==="Approved"?"ID approved. The applicant can now download the official N-Tells ID card.":"ID request rejected. The applicant can review the reason and resubmit.");
   };
-  return <div className="id-approvals-page"><div className="hero-row"><div><span className="page-title">Digital ID approvals</span><span className="page-subtitle">Review student and instructor ID details submitted from their own portals.</span></div><Badge tone="warning">{records.filter(record=>record.status==="Pending").length} pending</Badge></div>
+  const initials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase();
+  return <div className="id-approvals-page">
+    <div className="hero-row"><div><span className="page-title">Digital ID approvals</span><span className="page-subtitle">Inspect both sides of each submitted ID before approving a student or instructor.</span></div><Badge tone="warning">{records.filter(record=>record.status==="Pending").length} pending</Badge></div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Admin-only approval</strong><span>Only Admin approves student and instructor digital IDs. Super Admin has no ID approval role.</span></div><Badge tone="success">Admin</Badge></div>
-    <div className="toolbar card"><SelectControl label="Request status" options={["Pending","Approved","Rejected","All"]} value={filter} onChange={setFilter}/></div>
-    <div className="approval-list">{visible.map(record=><div className="card approval-card" key={record.id}><div className="approval-card__main"><div className="avatar avatar--blue">{record.name.split(" ").map(part=>part[0]).join("")}</div><div className="approval-card__identity"><strong>{record.name}</strong><span>{record.role==="Student"?"Student":"Instructor"} · {record.department}</span><small>{record.id} · Submitted {record.submittedAt}</small></div><Badge tone={record.status==="Approved"?"success":record.status==="Rejected"?"danger":"warning"}>{record.status}</Badge></div>{record.reason&&<div className="id-approval-reason"><strong>Rejection reason</strong><span>{record.reason}</span></div>}{record.status==="Pending"&&<div className="approval-card__actions"><Action variant="secondary" onClick={()=>decide(record.id,"Rejected")}>Reject</Action><Action icon="check" onClick={()=>decide(record.id,"Approved")}>Approve ID</Action></div>}</div>)}</div>
-    {visible.length===0&&<div className="card"><StateBlock icon="search" title="No matching ID requests" detail="Choose another status filter."/></div>}
-    <div className="security-note"><Icon name="alert"/><div><strong>Preview workflow only</strong><span>Approval state is held in local app memory. Production must verify the admin role on the server and keep an append-only approval history.</span></div></div>
+    <div className="toolbar card"><SelectControl label="Request status" options={["Pending","Approved","Rejected","All"]} value={filter} onChange={value=>{setFilter(value);const next=records.find(record=>value==="All"||record.status===value);setSelectedId(next?.id||"");}}/></div>
+    <div className="id-review-grid">
+      <div className="approval-list">{visible.map(record=><button type="button" className={`card approval-card approval-card--selectable ${selected?.id===record.id?"is-selected":""}`} key={record.id} onClick={()=>setSelectedId(record.id)}>
+        <div className="approval-card__main"><div className="avatar avatar--blue">{initials(record.name)}</div><div className="approval-card__identity"><strong>{record.name}</strong><span>{record.role==="Student"?"Student":"Instructor"} · {record.department}</span><small>{record.id} · Submitted {record.submittedAt}</small></div><Badge tone={record.status==="Approved"?"success":record.status==="Rejected"?"danger":"warning"}>{record.status}</Badge></div>
+      </button>)}
+      {visible.length===0&&<div className="card"><StateBlock icon="search" title="No matching ID requests" detail="Choose another status filter."/></div>}</div>
+      {selected&&<section className="card id-review-panel">
+        <div className="id-review-panel__heading"><div><span className="page-title">ID card review</span><span className="page-subtitle">Check the details and front/back layout before making a decision.</span></div><Badge tone={selected.status==="Approved"?"success":selected.status==="Rejected"?"danger":"warning"}>{selected.status}</Badge></div>
+        <div className="id-review-card id-review-card--front"><div className="id-review-card__brand"><img src="/ntells-logo.svg" alt="N-Tells"/><span>OFFICIAL IDENTITY CARD</span></div><div className="id-review-card__person">{profilePhotos[selected.role]?<img className="id-review-card__photo" src={profilePhotos[selected.role]} alt="Applicant profile"/>:<div className="id-review-card__photo id-review-card__initials">{initials(selected.name)}</div>}<div className="id-review-card__details"><strong>{selected.name}</strong><span>{selected.role}</span><small>{selected.id}</small><small>{selected.department}</small></div></div><div className="id-review-card__footer">ISSUED BY <b>N-Tells</b></div></div>
+        <div className="id-review-card id-review-card--back"><div className="id-review-card__brand"><img src="/ntells-logo.svg" alt="N-Tells"/><span>IDENTITY VERIFICATION</span></div><div className="id-review-card__back-content"><div className="id-review-card__qr"><img src={"https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data="+encodeURIComponent("NTELLS|IDENTITY|"+selected.id)} alt="Applicant ID QR preview"/></div><div><strong>Identity reference</strong><span>{selected.id}</span><small>This preview represents the applicant's ID QR. Production verification will use a secure signed token.</small></div></div><div className="id-review-card__footer">PROPERTY OF <b>N-Tells</b></div></div>
+        <div className="id-review-details"><div><span>Full name</span><strong>{selected.name}</strong></div><div><span>Role</span><strong>{selected.role}</strong></div><div><span>Department</span><strong>{selected.department}</strong></div><div><span>Unique ID</span><strong>{selected.id}</strong></div><div><span>Submitted</span><strong>{selected.submittedAt}</strong></div><div><span>Decision</span><strong>{selected.status}</strong></div></div>
+        {selected.reason&&<div className="id-approval-reason"><strong>Rejection reason</strong><span>{selected.reason}</span></div>}
+        {selected.status==="Pending"&&<div className="approval-card__actions"><Action variant="secondary" onClick={()=>decide(selected.id,"Rejected")}>Reject ID</Action><Action icon="check" onClick={()=>decide(selected.id,"Approved")}>Approve ID</Action></div>}
+        <p className="poster-demo-note">Demo preview: confirm the applicant's name, photo, role, department and ID number against the submitted account details. Approval is currently held in frontend memory only.</p>
+      </section>}
+    </div>
+    <div className="security-note"><Icon name="alert"/><div><strong>Production review controls still required</strong><span>Server-side Admin permission checks, durable approval history, applicant notifications and signed QR verification will be added with the backend.</span></div></div>
   </div>;
 }
 
@@ -692,7 +709,7 @@ export default function App() {
     if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
-    if(active==="ID Approvals" && role==="Admin") return <IdApprovalsPage records={idApprovals} setRecords={setIdApprovals} notify={notify}/>;
+    if(active==="ID Approvals" && role==="Admin") return <IdApprovalsPage records={idApprovals} setRecords={setIdApprovals} notify={notify} profilePhotos={profilePhotos}/>;
     if(active==="Device Management"||active==="My Devices") return <DeviceManagementPage role={role} records={deviceRecords} setRecords={setDeviceRecords} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
