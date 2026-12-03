@@ -1048,3 +1048,21 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .id-review-details strong{font-size:12px;overflow-wrap:anywhere}
 @media(max-width:900px){.id-review-grid{grid-template-columns:1fr}.id-review-panel{order:-1}}
 @media(max-width:520px){.id-review-card{min-height:0}.id-review-card__person{gap:11px;padding:14px}.id-review-card__photo{width:68px;height:84px;flex-basis:68px}.id-review-card__details strong{font-size:14px}.id-review-card__back-content{gap:10px;padding:13px}.id-review-card__qr{width:82px;height:82px;flex-basis:82px}.id-review-details{grid-template-columns:1fr 1fr}}
+
+
+/* Super Admin administrator management */
+.staff-account-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.staff-account-summary>div{display:grid;gap:5px;padding:15px 17px;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px}
+.staff-account-summary strong{font-size:23px;line-height:1.2;color:var(--text,#202638)}
+.staff-account-summary span{font-size:11px;color:var(--muted,#737b88)}
+.staff-management-table{width:100%;overflow-x:auto}
+.staff-management-row{display:grid;grid-template-columns:100px minmax(155px,1.25fr) minmax(120px,.9fr) minmax(130px,1fr) 105px minmax(145px,auto);gap:13px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border,#e8eaf0);font-size:12px;min-width:820px}
+.staff-management-row:last-child{border-bottom:0}
+.staff-management-row--head{background:var(--surface-soft,#f7f8fa);color:var(--muted,#737b88);font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.055em;border-radius:9px}
+.staff-management-row>span{min-width:0;overflow-wrap:anywhere}
+.staff-management-row>span:nth-child(2){display:grid;gap:4px}
+.staff-management-row>span:nth-child(2) strong{font-size:12px;color:var(--text,#202638)}
+.staff-management-row>span:nth-child(2) small{font-size:10px;color:var(--muted,#737b88);overflow-wrap:anywhere}
+.staff-management-id{font-weight:750;color:var(--text,#202638)}
+.staff-management-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+@media(max-width:720px){.staff-account-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-account-summary>div{padding:12px}.staff-management-row{min-width:760px}}
