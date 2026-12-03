@@ -483,15 +483,36 @@ function DigitalId({role,photo,onPhotoChange,notify}:{role:Role;photo:string;onP
   const [side,setSide]=useState<"front"|"back">("front");
   const qrPayload="NTELLS|IDENTITY|"+id;
   const personalQr="https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data="+encodeURIComponent(qrPayload);
-  const printBothSides=async()=>{
-    const images=Array.from(document.querySelectorAll<HTMLImageElement>(".id-face img"));
-    await Promise.all(images.map(image=>image.decode().catch(()=>undefined)));
-    if("fonts" in document) await document.fonts.ready.catch(()=>undefined);
-    document.body.classList.add("id-print-mode");
-    const cleanup=()=>document.body.classList.remove("id-print-mode");
-    window.addEventListener("afterprint",cleanup,{once:true});
-    window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>window.print()));
-    window.setTimeout(cleanup,60000);
+  const printBothSides=()=>{
+    const printWindow=window.open("","_blank");
+    if(!printWindow){notify("Allow pop-ups for this site, then try printing the ID again.");return;}
+    const cards=Array.from(document.querySelectorAll<HTMLElement>(".id-faces .id-face"));
+    if(cards.length!==2){printWindow.close();notify("Both sides of the ID card could not be found. Please reload and try again.");return;}
+    const cardMarkup=cards.map(card=>{const clone=card.cloneNode(true) as HTMLElement;clone.classList.remove("id-face--selected");return clone.outerHTML;}).join("");
+    const stylesheet=Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')).map(link=>link.href).find(Boolean)||"";
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>N-Tells Digital ID</title>${stylesheet?'<link rel="stylesheet" href="'+stylesheet+'">':""}<style>
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0;background:#fff;font-family:Arial,Helvetica,sans-serif}
+      body{padding:12mm}
+      .print-cards{display:flex;flex-direction:column;align-items:center;gap:12mm}
+      .id-face{display:block!important;width:86mm!important;max-width:86mm!important;min-height:54mm!important;overflow:hidden!important;margin:0!important;border:1px solid #d5d8df!important;border-radius:4mm!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important;print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}
+      .id-face .student-id__top{min-height:14mm!important;padding:4mm 5mm!important}
+      .id-brand-logo{display:block;width:38mm!important;max-width:52%!important;height:auto!important}
+      .id-front-content{gap:5mm!important;padding:5mm!important}
+      .id-front-content .id-photo{flex:0 0 22mm!important;width:22mm!important;height:27mm!important}
+      .id-front-name strong{font-size:13pt!important}
+      .id-front-details{padding:3mm 5mm 4mm!important;margin:0 4mm!important}
+      .id-back-content{gap:5mm!important;padding:5mm!important}
+      .id-back-content img{width:29mm!important;height:29mm!important;flex:0 0 29mm!important}
+      .id-back-footer{padding:3mm 5mm!important}
+      @page{size:A4 portrait;margin:10mm}
+      @media print{body{padding:0}.print-cards{gap:10mm}}
+    </style></head><body><main class="print-cards">${cardMarkup}</main><script>
+      (async()=>{const images=Array.from(document.images);await Promise.all(images.map(img=>{if(img.complete)return Promise.resolve();return new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,7000);});}));if(document.fonts&&document.fonts.ready)await document.fonts.ready;setTimeout(()=>{window.focus();window.print();},350);})();
+      window.onafterprint=()=>setTimeout(()=>window.close(),250);
+    </script></body></html>`);
+    printWindow.document.close();
   };
   const handlePhoto=(event:ChangeEvent<HTMLInputElement>)=>{
     const file=event.target.files?.[0];
