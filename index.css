@@ -977,3 +977,15 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   body.id-print-mode .id-back-footer { padding:3mm 5mm !important; }
   @page { size:A4 portrait; margin:12mm; }
 }
+
+/* Digital ID PDF export: override the timetable-only print visibility rule. */
+@media print {
+  body.id-print-mode .id-layout--two-sided,
+  body.id-print-mode .id-layout--two-sided * {
+    visibility: visible !important;
+  }
+  body.id-print-mode .id-faces,
+  body.id-print-mode .id-faces * {
+    visibility: visible !important;
+  }
+}
