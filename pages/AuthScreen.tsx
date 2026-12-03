@@ -33,6 +33,7 @@ export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () =
   const changeMode = (next: "login" | "register" | "forgot") => {
     setMode(next);
     setMessage("");
+    setRecoveryPreviewed(false);
     setResetPreviewSubmitted(false);
   };
 
@@ -78,7 +79,7 @@ export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () =
           <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => changeMode("login")}>Sign in</button>
           <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => changeMode("register")}>Student registration</button>
         </div>}
-        <form className="auth-form" onSubmit={submit}>
+        {mode === "forgot" && recoveryPreviewed ? <div className="auth-form" role="status"><div className="form-message info"><Icon name="shield" size={16}/>Recovery request preview created for <strong>{email.trim()}</strong>.</div><div className="mock-notice"><Icon name="alert" size={16}/><span>No reset email was sent and no password was changed. This screen is a frontend preview; secure recovery requires a verified, single-use reset link from the authentication service.</span></div><button className="action action--secondary auth-submit" type="button" onClick={() => { setRecoveryPreviewed(false); setMessage(""); }}>Use a different email</button><button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button></div> : <form className="auth-form" onSubmit={submit}>
           {mode === "register" && <>
             <Field label="Full name" value={name} placeholder="Enter your full name" onChange={setName} autoComplete="name" required />
             <Field label="Phone number (optional)" value={phone} placeholder="Enter your phone number if required" onChange={setPhone} inputType="tel" autoComplete="tel" />
@@ -93,7 +94,7 @@ export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () =
           {message && <div className={message.startsWith("This is a preview") || message.startsWith("Preview request recorded") ? "form-message info" : "form-message error"} role="status"><Icon name="alert" size={16}/>{message}</div>}
           {mode === "login" && <button className="auth-forgot" type="button" onClick={() => changeMode("forgot")}>Forgot password?</button>}
           {!(mode === "forgot" && resetPreviewSubmitted) && <button className="action action--primary auth-submit" type="submit">{mode === "login" ? "Sign in" : mode === "register" ? "Submit student application" : "Preview reset request"}</button>}
-        </form>
+        </form>}
         {mode === "register" && <div className="auth-google-wrap"><span className="auth-or">or</span><button className="action action--secondary auth-submit auth-google" type="button" onClick={() => setMessage("Google sign-in will be available when secure authentication is connected.")}><strong>G</strong>Continue with Google</button></div>}
         {mode === "forgot" && <div className="auth-recovery-actions">{resetPreviewSubmitted && <button className="auth-back" type="button" onClick={() => { setResetPreviewSubmitted(false); setMessage(""); }}>Use a different email</button>}<button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button></div>}
         {mode === "login" && <div className="preview-access">
