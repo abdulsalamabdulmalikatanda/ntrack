@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, useRef, type ChangeEvent, type KeyboardEvent, type Dispatch, type SetStateAction } from "react";
 import type { Role, IconName } from "./types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl, StateBlock, Field, toneFor } from "./components/ui";
 import AuthScreen from "./pages/AuthScreen";
@@ -13,7 +13,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Institution QR Poster", icon: "scan" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
-    { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
+    { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" }, { label: "ID Approvals", icon: "id" },
     { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" }, { label: "Reports", icon: "chart" },
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Settings", icon: "settings" },
@@ -420,7 +420,7 @@ function ScannerPanel({ onScan }: { onScan:()=>void }) {
   return <><div className="hero-row"><div><span className="page-title">QR attendance scanner</span><span className="page-subtitle">Validates secure student ID tokens for CSC-201 only.</span></div><Badge tone={state==="Camera active"?"success":"warning"}>{state}</Badge></div><div className="scanner-page card"><div className="scanner"><div className="scanner__beam"/><span className="corner corner--tl"/><span className="corner corner--tr"/><span className="corner corner--bl"/><span className="corner corner--br"/><div className="scanner__content"><Icon name="scan" size={48}/><strong>{state}</strong><span>No camera stream is accessed in this frontend demonstration.</span></div></div><div className="scanner-controls"><Action variant="secondary" onClick={()=>setState("Camera unavailable")}>Test unavailable state</Action><Action onClick={()=>{setState("Camera active");onScan();}}>Simulate valid scan</Action></div><div className="state-strip">{["Success","Duplicate","Not enrolled","Invalid ID","Network unavailable"].map(s=><Badge key={s} tone={s==="Success"?"success":s==="Duplicate"?"warning":"danger"}>{s}</Badge>)}</div></div></>;
 }
 function InstitutionQrPosterPage({ role, notify }: { role:Role; notify:(message:string)=>void }) {
-  const [institution,setInstitution]=useState("nTells");
+  const [institution,setInstitution]=useState("N-Tells");
   const attendanceUrl=window.location.origin+"/?attendance=1";
   const qrImageUrl="https://api.qrserver.com/v1/create-qr-code/?size=520x520&margin=18&data="+encodeURIComponent(attendanceUrl);
   const phone="+234 809 119 1550";
@@ -428,28 +428,34 @@ function InstitutionQrPosterPage({ role, notify }: { role:Role; notify:(message:
     const win=window.open("","_blank");
     if(!win){notify("Allow pop-ups to open the printable poster.");return;}
     const safeInstitution=institution.replace(/[&<>"]/g,"");
-    win.document.write(`<!doctype html><html><head><title>NTrack attendance QR poster</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-      *{box-sizing:border-box}body{margin:0;padding:28px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202638;text-align:center}
-      .poster{max-width:760px;margin:0 auto;background:#fff;border:1px solid #e4e7eb;border-radius:24px;overflow:hidden;box-shadow:0 12px 40px #18233a18}
-      .head{background:#242638;padding:30px 24px 24px;color:#fff}.head img{width:210px;max-width:75%;height:auto}.head p{margin:10px 0 0;color:#c8ccd5;font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
-      .body{padding:28px 24px 30px}.eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#00865f;font-weight:800}
-      h1{font-size:34px;margin:12px 0}.copy{font-size:17px;line-height:1.5;color:#626b7a;max-width:500px;margin:0 auto 20px}
-      .qr{width:320px;max-width:82%;padding:12px;border:1px solid #e3e7e9;border-radius:18px;margin:0 auto 16px}.qr img{width:100%;display:block}
-      .steps{font-size:15px;line-height:1.8;margin-top:12px;color:#333b4d}.steps b{color:#00865f}
-      .url{font-size:11px;color:#00865f;overflow-wrap:anywhere;margin-top:18px}
-      .foot{border-top:1px solid #e9ecef;padding:18px 12px;color:#687080;font-size:12px;line-height:1.8}.foot strong{color:#242638}
-      @media print{body{padding:0;background:#fff}.poster{border:0;border-radius:0;box-shadow:none;max-width:none;min-height:98vh;display:flex;flex-direction:column;justify-content:space-between}.head{padding:34px}.body{flex:1;display:flex;flex-direction:column;justify-content:center}.qr{width:340px}}
-    </style></head><body><main class="poster"><header class="head"><img src="${window.location.origin}/ntrack-logo.svg" alt="NTrack logo"><p>A product of nTells · ${safeInstitution}</p></header><section class="body"><div class="eyebrow">Institution attendance access</div><h1>Scan to access NTrack</h1><p class="copy">Use your phone camera to scan this official NTrack entry code. Sign in with your own account and follow the attendance instructions.</p><div class="qr"><img src="${qrImageUrl}" alt="NTrack attendance QR code"></div><div class="steps"><b>1.</b> Scan the code &nbsp; <b>2.</b> Sign in &nbsp; <b>3.</b> Check in when your class session is open</div><p class="url">${attendanceUrl}</p></section><footer class="foot"><strong>nTells</strong> · Digital growth, training and technology<br>Contact: ${phone} · <strong>ontells.com</strong></footer></main><script>window.onload=()=>setTimeout(()=>window.print(),700)</script></body></html>`);
+    win.document.write(`<!doctype html><html><head><title>N-Tells institution attendance poster</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+      *{box-sizing:border-box}@page{size:A4 portrait;margin:0}
+      html,body{width:210mm;height:297mm;margin:0;padding:0;background:#fff;font-family:Arial,sans-serif;color:#202638}
+      body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+      .poster{width:210mm;height:297mm;max-height:297mm;overflow:hidden;margin:0 auto;padding:14mm 16mm 12mm;display:flex;flex-direction:column;align-items:center;text-align:center;background:#fff}
+      .brand{width:100%;padding:7mm 0 6mm;border-bottom:1px solid #e5e7eb;display:flex;flex-direction:column;align-items:center;gap:3mm}
+      .brand img{width:66mm;max-height:22mm;object-fit:contain}.brand span{font-size:9pt;font-weight:700;letter-spacing:2.2pt;color:#687080;text-transform:uppercase}
+      .content{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4mm 0}
+      .eyebrow{font-size:10pt;letter-spacing:2pt;text-transform:uppercase;color:#b83238;font-weight:800}
+      h1{font-size:27pt;line-height:1.1;margin:6mm 0 3mm;color:#202638}
+      .copy{font-size:12pt;line-height:1.5;color:#626b7a;max-width:145mm;margin:0 auto 5mm}
+      .qr{width:86mm;height:86mm;padding:4mm;border:1px solid #e3e7e9;border-radius:5mm;margin:2mm auto 5mm;background:#fff;display:grid;place-items:center}
+      .qr img{width:100%;height:100%;object-fit:contain;display:block}
+      .steps{font-size:11pt;line-height:1.6;color:#333b4d;margin-top:1mm}.steps b{color:#b83238}
+      .url{font-size:8pt;color:#687080;overflow-wrap:anywhere;margin:4mm auto 0;max-width:160mm}
+      .foot{width:100%;border-top:1px solid #e9ecef;padding-top:5mm;color:#687080;font-size:9pt;line-height:1.6}.foot strong{color:#202638}
+      @media screen{body{background:#edf0f4}.poster{box-shadow:0 8px 34px #18233a22;margin:12px auto}}
+      @media print{html,body{width:210mm;height:297mm}.poster{margin:0;box-shadow:none;break-after:avoid;page-break-after:avoid}}
+    </style></head><body><main class="poster"><header class="brand"><img src="${window.location.origin}/ntells-logo.svg" alt="N-Tells logo"><span>${safeInstitution}</span></header><section class="content"><div class="eyebrow">Institution attendance access</div><h1>Scan to check in</h1><p class="copy">Scan this permanent institution QR code with your phone camera. Sign in to your own account, then check in when your class session is open.</p><div class="qr"><img src="${qrImageUrl}" alt="Permanent N-Tells attendance QR code"></div><div class="steps"><b>1.</b> Scan the code &nbsp; <b>2.</b> Sign in &nbsp; <b>3.</b> Check in when your session is open</div><p class="url">${attendanceUrl}</p></section><footer class="foot"><strong>N-Tells</strong> · Digital growth, training and technology<br>Contact: ${phone} · <strong>ontells.com</strong></footer></main><script>window.onload=()=>setTimeout(()=>window.print(),500)</script></body></html>`);
     win.document.close();
   };
-  if(role!=="Admin"&&role!=="Super Admin")return <StateBlock icon="shield" title="Access restricted" detail="Only Admin and Super Admin can generate the institution attendance poster."/>;
-  return <><div className="hero-row"><div><span className="page-title">Institution QR Poster</span><span className="page-subtitle">A permanent, branded NTrack entry point for student attendance.</span></div><Action icon="download" onClick={printPoster}>Print / Save as PDF</Action></div>
-    <div className="status-banner"><Icon name="alert"/><div><strong>One permanent institution QR code</strong><span>Print this poster and place it at approved attendance points. It does not need replacing for each class or day.</span></div><Badge tone="success">Permanent entry link</Badge></div>
-    <div className="institution-poster-layout"><section className="card institution-poster-preview institution-poster-preview--branded"><div className="poster-logo-panel"><img src="/ntrack-logo.svg" alt="NTrack logo"/><span>A PRODUCT OF nTells</span></div><span className="poster-eyebrow">INSTITUTION ATTENDANCE ACCESS</span><h2>Scan to access NTrack</h2><p>Use your phone camera to scan this official entry code. Sign in with your own account and follow the attendance instructions.</p><div className="poster-qr-frame"><img src={qrImageUrl} alt="Permanent NTrack attendance QR code"/></div><strong>Scan · Sign in · Check in</strong><small>Attendance is available only when an eligible class session is open.</small><div className="poster-contact"><b>nTells</b><span>{phone} · ontells.com</span></div></section>
-    <section className="card institution-poster-controls"><SectionTitle title="Poster settings" subtitle="Company details sourced from the official nTells website."/><Field label="Institution / training centre name" value={institution} onChange={setInstitution}/><div className="poster-url"><span>Permanent attendance link</span><code>{attendanceUrl}</code><Action compact variant="secondary" icon="download" onClick={()=>{void navigator.clipboard?.writeText(attendanceUrl);notify("Attendance link copied if clipboard access is available.");}}>Copy link</Action></div><div className="security-note"><Icon name="shield"/><div><strong>The poster does not mark attendance by itself</strong><span>It opens NTrack. Students must sign in, and an eligible session must be open before check-in is allowed.</span></div></div><Action icon="download" onClick={printPoster}>Print poster / Save as PDF</Action><p className="poster-demo-note">Preview limitation: the QR image uses an online QR service and the current entry URL is the Preview domain. Do not print for permanent use until the production domain is confirmed. Live identity verification and attendance validation require the backend.</p></section></div>
+  if(role!=="Admin")return <StateBlock icon="shield" title="Access restricted" detail="Only Admin can manage and print the institution attendance poster." />;
+  return <><div className="hero-row"><div><span className="page-title">Institution QR Poster</span><span className="page-subtitle">One permanent N-Tells attendance entry poster, formatted for a single A4 page.</span></div><Action icon="download" onClick={printPoster}>Print / Save as PDF</Action></div>
+    <div className="status-banner"><Icon name="alert"/><div><strong>One permanent institution QR code</strong><span>Print this single-page poster and place it at approved attendance points. It does not need replacing for each class or day.</span></div><Badge tone="success">Permanent entry link</Badge></div>
+    <div className="institution-poster-layout"><section className="card institution-poster-preview institution-poster-preview--branded"><div className="poster-logo-panel"><img src="/ntells-logo.svg" alt="N-Tells logo"/><span>{institution}</span></div><span className="poster-eyebrow">INSTITUTION ATTENDANCE ACCESS</span><h2>Scan to check in</h2><p>Scan this permanent institution QR code with your phone camera. Sign in to your own account, then check in when your class session is open.</p><div className="poster-qr-frame"><img src={qrImageUrl} alt="Permanent N-Tells attendance QR code"/></div><strong>Scan · Sign in · Check in</strong><small>Attendance is available only when an eligible class session is open.</small><div className="poster-contact"><b>N-Tells</b><span>{phone} · ontells.com</span></div></section>
+    <section className="card institution-poster-controls"><SectionTitle title="Poster settings" subtitle="N-Tells organisation branding and institution details."/><Field label="Institution / training centre name" value={institution} onChange={setInstitution}/><div className="poster-url"><span>Permanent attendance link</span><code>{attendanceUrl}</code><Action compact variant="secondary" icon="download" onClick={()=>{void navigator.clipboard?.writeText(attendanceUrl);notify("Attendance link copied if clipboard access is available.");}}>Copy link</Action></div><div className="security-note"><Icon name="shield"/><div><strong>The poster does not mark attendance by itself</strong><span>It opens the attendance portal. Students must sign in, and an eligible session must be open before check-in is allowed.</span></div></div><Action icon="download" onClick={printPoster}>Print poster / Save as PDF</Action><p className="poster-demo-note">Preview limitation: the QR image uses an online QR service and the current entry URL is the Preview domain. Do not print for permanent use until the production domain is confirmed. Live identity verification and attendance validation require the backend.</p></section></div>
   </>;
 }
-
 function CheckInPage({ onCheckIn, activeSession, existingRecord }: { onCheckIn:(sessionId:string)=>void; activeSession?:DemoSession; existingRecord?:AttendanceRecord }) {
   const [result,setResult]=useState("");
   const [attendanceState,setAttendanceState]=useState<"Not checked in"|"Present"|"Checked out">(existingRecord&&(existingRecord.status==="Present"||existingRecord.status==="Late")?"Present":"Not checked in");
@@ -474,7 +480,33 @@ function StudentHistory({ page }: { page:string }) {
   return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">Personal records only · Daily and class-session attendance are reported separately.</span></div><Action variant="secondary" icon="download" onClick={()=>downloadFile("my-attendance.csv",headers.join(",")+"\n"+rows.map(r=>r.join(",")).join("\n"))}>Download CSV</Action></div><div className="card directory-card"><div className="tabs">{["Session attendance","Daily attendance","Course summary"].map(item=><span role="button" tabIndex={0} className={tab===item?"active":""} key={item} onClick={()=>setTab(item)} onKeyDown={(e)=>activate(e,()=>setTab(item))}>{item}</span>)}</div><DataTable headers={headers} rows={rows}/></div></>;
 }
 
-function DigitalId({role,photo,onPhotoChange,notify}:{role:Role;photo:string;onPhotoChange:(value:string)=>void;notify:(t:string)=>void}) {
+type IdApprovalStatus="Pending"|"Approved"|"Rejected";
+type IdApprovalRecord={id:string;name:string;role:"Student"|"Instructor";department:string;submittedAt:string;status:IdApprovalStatus;reason?:string};
+const initialIdApprovals:IdApprovalRecord[]=[
+  {id:"ONT-26-001",name:"Amelia Kim",role:"Student",department:"Computer Studies",submittedAt:"Today · 09:10",status:"Pending"},
+  {id:"STF-26-001",name:"Dr. Maya Chen",role:"Instructor",department:"Computer Studies",submittedAt:"Today · 09:15",status:"Pending"}
+];
+function IdApprovalsPage({records,setRecords,notify}:{records:IdApprovalRecord[];setRecords:Dispatch<SetStateAction<IdApprovalRecord[]>>;notify:(message:string)=>void}) {
+  const [filter,setFilter]=useState("Pending");
+  const visible=records.filter(record=>filter==="All"||record.status===filter);
+  const decide=(id:string,status:IdApprovalStatus)=>{
+    const item=records.find(record=>record.id===id);
+    if(!item||item.status!=="Pending")return;
+    let reason="";
+    if(status==="Rejected"){const entered=window.prompt("Enter a reason for rejecting this ID request:");if(!entered?.trim()){notify("Rejection cancelled. A reason is required.");return;}reason=entered.trim();}
+    setRecords(current=>current.map(record=>record.id===id?{...record,status,reason:reason||undefined}:record));
+    notify(status==="Approved"?"ID approved. The applicant can now download the official N-Tells ID card.":"ID request rejected. The applicant can review the reason and resubmit.");
+  };
+  return <div className="id-approvals-page"><div className="hero-row"><div><span className="page-title">Digital ID approvals</span><span className="page-subtitle">Review student and instructor ID details submitted from their own portals.</span></div><Badge tone="warning">{records.filter(record=>record.status==="Pending").length} pending</Badge></div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Admin-only approval</strong><span>Only Admin approves student and instructor digital IDs. Super Admin has no ID approval role.</span></div><Badge tone="success">Admin</Badge></div>
+    <div className="toolbar card"><SelectControl label="Request status" options={["Pending","Approved","Rejected","All"]} value={filter} onChange={setFilter}/></div>
+    <div className="approval-list">{visible.map(record=><div className="card approval-card" key={record.id}><div className="approval-card__main"><div className="avatar avatar--blue">{record.name.split(" ").map(part=>part[0]).join("")}</div><div className="approval-card__identity"><strong>{record.name}</strong><span>{record.role==="Student"?"Student":"Instructor"} · {record.department}</span><small>{record.id} · Submitted {record.submittedAt}</small></div><Badge tone={record.status==="Approved"?"success":record.status==="Rejected"?"danger":"warning"}>{record.status}</Badge></div>{record.reason&&<div className="id-approval-reason"><strong>Rejection reason</strong><span>{record.reason}</span></div>}{record.status==="Pending"&&<div className="approval-card__actions"><Action variant="secondary" onClick={()=>decide(record.id,"Rejected")}>Reject</Action><Action icon="check" onClick={()=>decide(record.id,"Approved")}>Approve ID</Action></div>}</div>)}</div>
+    {visible.length===0&&<div className="card"><StateBlock icon="search" title="No matching ID requests" detail="Choose another status filter."/></div>}
+    <div className="security-note"><Icon name="alert"/><div><strong>Preview workflow only</strong><span>Approval state is held in local app memory. Production must verify the admin role on the server and keep an append-only approval history.</span></div></div>
+  </div>;
+}
+
+function DigitalId({role,photo,onPhotoChange,notify,approval,onSubmitApproval}:{role:Role;photo:string;onPhotoChange:(value:string)=>void;notify:(t:string)=>void;approval:IdApprovalRecord;onSubmitApproval:()=>void}) {
   const student=role==="Student";
   const name=users[role].name;
   const initials=users[role].initials;
@@ -526,7 +558,8 @@ function DigitalId({role,photo,onPhotoChange,notify}:{role:Role;photo:string;onP
     reader.onload=()=>{if(typeof reader.result==="string"){onPhotoChange(reader.result);notify("Profile photo updated on this demonstration ID card. It is not uploaded to a server.");}};
     reader.readAsDataURL(file);
   };
-  return <><div className="hero-row"><div><span className="page-title">My digital ID</span><span className="page-subtitle">Your two-sided N-Tells identity card. Switch between the front and back, or download both sides as a PDF.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={()=>void printBothSides()}>Download ID card</Action></div></div>
+  return <><div className="hero-row"><div><span className="page-title">My digital ID</span><span className="page-subtitle">Your two-sided N-Tells identity card. Admin approval is required before it becomes an official downloadable ID.</span></div>{approval.status==="Approved"&&<div className="hero-actions"><Action variant="secondary" icon="download" onClick={()=>void printBothSides()}>Download ID card</Action></div>}</div>
+    <div className={`status-banner id-status-banner id-status-banner--${approval.status.toLowerCase()}`}><Icon name={approval.status==="Approved"?"check":approval.status==="Rejected"?"alert":"clock"}/><div><strong>ID request: {approval.status}</strong><span>{approval.status==="Approved"?"Your N-Tells digital ID has been approved by Admin and is ready to download.":approval.status==="Rejected"?"Admin returned this ID request. Review the reason below, update your details, then resubmit.":"Your ID details have been submitted. Admin must approve the request before the official card can be downloaded."}{approval.reason&&approval.status==="Rejected"?" Reason: "+approval.reason:""}</span></div>{approval.status==="Rejected"&&<Action compact onClick={onSubmitApproval}>Resubmit ID</Action>}</div>
     <div className="id-layout id-layout--two-sided"><div className="id-card-preview">
       <div className="id-side-switch" role="tablist" aria-label="ID card side"><button className={side==="front"?"active":""} onClick={()=>setSide("front")} type="button">Front</button><button className={side==="back"?"active":""} onClick={()=>setSide("back")} type="button">Back</button></div>
       <div className="id-faces">
@@ -543,7 +576,7 @@ function DigitalId({role,photo,onPhotoChange,notify}:{role:Role;photo:string;onP
         </div>
       </div>
       <div className="id-side-dots"><button aria-label="Show front of ID" className={side==="front"?"active":""} onClick={()=>setSide("front")}/><button aria-label="Show back of ID" className={side==="back"?"active":""} onClick={()=>setSide("back")}/></div>
-    </div><div className="card id-help"><SectionTitle title="Profile photo" subtitle="Upload a clear, recent photo for your ID card."/><label className="photo-upload"><span className="photo-upload__preview">{photo?<img src={photo} alt="Profile preview"/>:initials}</span><span><strong>{photo?"Change profile photo":"Upload profile photo"}</strong><small>JPG, PNG or WEBP · Maximum 3 MB</small></span><input type="file" accept="image/*" onChange={handlePhoto}/></label><div className="security-note"><Icon name="shield"/><div><strong>Photo privacy</strong><span>This preview keeps the selected image in temporary app state only. Permanent photo storage and access controls will be connected with the backend later.</span></div></div><SectionTitle title="ID information" subtitle="N-Tells identity record"/><div className="id-detail-list"><div><span>{student?"Student ID":"Staff ID"}</span><strong>{id}</strong></div><div><span>Full name</span><strong>{name}</strong></div><div><span>Role</span><strong>{student?"Student":"Instructor"}</strong></div><div><span>Department</span><strong>{department}</strong></div></div><div className="security-note"><Icon name="alert"/><div><strong>QR code preview</strong><span>This demo QR contains the displayed ID reference for scanner testing. Production verification will use a signed, revocable token and server-side checks.</span></div></div><Action variant="secondary" icon="check" onClick={()=>notify("Your ID details are displayed. Changes to official identity records require an authorised update.")}>Review ID details</Action></div></div></>;
+    </div><div className="card id-help"><SectionTitle title="Profile photo" subtitle="Upload a clear, recent photo for your ID card."/><label className="photo-upload"><span className="photo-upload__preview">{photo?<img src={photo} alt="Profile preview"/>:initials}</span><span><strong>{photo?"Change profile photo":"Upload profile photo"}</strong><small>JPG, PNG or WEBP · Maximum 3 MB</small></span><input type="file" accept="image/*" onChange={handlePhoto}/></label><div className="security-note"><Icon name="shield"/><div><strong>Photo privacy</strong><span>This preview keeps the selected image in temporary app state only. Permanent photo storage and access controls will be connected with the backend later.</span></div></div><SectionTitle title="ID information" subtitle="N-Tells identity record"/><div className="id-detail-list"><div><span>{student?"Student ID":"Staff ID"}</span><strong>{id}</strong></div><div><span>Full name</span><strong>{name}</strong></div><div><span>Role</span><strong>{student?"Student":"Instructor"}</span></div><div><span>Department</span><strong>{department}</strong></div><div><span>Approval status</span><strong>{approval.status}</strong></div></div>{approval.status==="Pending"&&<div className="security-note"><Icon name="clock"/><div><strong>Awaiting Admin approval</strong><span>Your ID request is already in the Admin approval queue. You can download the official ID after approval.</span></div></div>}{approval.status==="Rejected"&&<Action icon="check" onClick={onSubmitApproval}>Resubmit ID for approval</Action>}<div className="security-note"><Icon name="alert"/><div><strong>QR code preview</strong><span>This demo QR contains the displayed ID reference for scanner testing. Production verification will use a signed, revocable token and server-side checks.</span></div></div><Action variant="secondary" icon="check" onClick={()=>notify("Your ID details are displayed. Changes to official identity records require an authorised update.")}>Review ID details</Action></div></div></>;
 }
 function ReportsPage({ role, notify }: { role:Role; notify:(t:string)=>void }) {
   const [type,setType]=useState(role==="Student"?"Personal attendance":"Institutional daily attendance");
@@ -640,6 +673,7 @@ export default function App() {
   const [sessions,setSessions]=useState<DemoSession[]>(initialSessions);
   const [attendanceRecords,setAttendanceRecords]=useState<AttendanceRecord[]>(attendanceStudents);
   const [profilePhotos,setProfilePhotos]=useState<Partial<Record<Role,string>>>({});
+  const [idApprovals,setIdApprovals]=useState<IdApprovalRecord[]>(initialIdApprovals);
   const [deviceRecords,setDeviceRecords]=useState<DeviceRecord[]>(initialDeviceRecords);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
   const nav=navByRole[role];
@@ -658,15 +692,20 @@ export default function App() {
     if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
+    if(active==="ID Approvals" && role==="Admin") return <IdApprovalsPage records={idApprovals} setRecords={setIdApprovals} notify={notify}/>;
     if(active==="Device Management"||active==="My Devices") return <DeviceManagementPage role={role} records={deviceRecords} setRecords={setDeviceRecords} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
     if(active==="Notifications") return <NotificationsPage role={role}/>;
-    if(active==="My Digital ID" && (role==="Student"||role==="Instructor")) return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify}/>;
+    if(active==="My Digital ID" && (role==="Student"||role==="Instructor")) {
+      const id=role==="Student"?"ONT-26-001":"STF-26-001";
+      const approval=idApprovals.find(record=>record.id===id) || {id,name:users[role].name,role,department:"Computer Studies",submittedAt:"Today",status:"Pending" as IdApprovalStatus};
+      return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify} approval={approval} onSubmitApproval={()=>setIdApprovals(current=>current.map(record=>record.id===id?{...record,status:"Pending",reason:undefined,submittedAt:"Just now"}:record))}/>;
+    }
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords]);
+  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals]);
   if(!signedIn) return <AuthScreen
     onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
     onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
