@@ -1,7 +1,16 @@
-const allowedOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
+const configuredOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+
+// The preview app needs an explicit browser origin until project-level CORS
+// configuration is supplied. Keep this allowlist narrow; never use "*".
+const allowedOrigins = configuredOrigins.length > 0
+  ? configuredOrigins
+  : [
+    "https://ntrack-coyevwvr2-matech2.vercel.app",
+    "https://ntrack-git-ontells-implementation-phase-1-matech2.vercel.app",
+  ];
 
 export function isOriginAllowed(origin: string | null): boolean {
   // Native/server-to-server clients may omit Origin. Authentication remains required.
