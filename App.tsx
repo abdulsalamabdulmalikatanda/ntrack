@@ -419,6 +419,25 @@ function ClassSessionsPage({ role, notify, sessions, setSessions, setRecords }: 
   </>;
 }
 
+function AttendanceHistoryPage({role,sessions,notify}:{role:Role;sessions:DemoSession[];notify:(text:string)=>void}) {
+  const assignments=[{course:"CSC-201 · Computer Studies",section:"Section A"},{course:"MAT-203 · Applied Mathematics",section:"Section A"}];
+  const [status,setStatus]=useState("All statuses");
+  const [query,setQuery]=useState("");
+  const visible=sessions.filter(session=>(role!=="Instructor"||(session.instructor==="Dr. Maya Chen"&&assignments.some(a=>a.course===session.course&&a.section===session.section)))&&(status==="All statuses"||session.status===status)&&[session.id,session.course,session.section,session.instructor,session.schedule].join(" ").toLowerCase().includes(query.toLowerCase()));
+  const completed=visible.filter(session=>session.status==="Finalised");
+  const exportCsv=()=>{
+    const rows=[["Session ID","Course","Section","Instructor","Schedule","Enrolled","Checked in","Absent","Status"],...visible.map(s=>[s.id,s.course,s.section,s.instructor,s.schedule,s.enrolled,s.checkedIn,s.absent,s.status])];
+    downloadFile("attendance-session-history.csv",rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(",")).join("\n"));
+  };
+  return <div className="attendance-page">
+    <div className="hero-row"><div><span className="page-title">Attendance history</span><span className="page-subtitle">{role==="Instructor"?"Review sessions for your assigned courses and sections.":"Review institution class-session attendance history."}</span></div><Action variant="secondary" icon="download" onClick={exportCsv}>Export history</Action></div>
+    <div className="data-note"><Icon name="info" size={15}/> This preview stores attendance status records separately from session history. The table below reports session-level totals; individual student attendance by historical session requires backend session-linked records.</div>
+    <div className="kpi-grid"><Kpi label="Sessions shown" value={String(visible.length)} change="Matching filters" icon="calendar" tone="blue"/><Kpi label="Finalised" value={String(completed.length)} change="Completed sessions" icon="check" tone="green"/><Kpi label="Students enrolled" value={String(visible.reduce((sum,s)=>sum+s.enrolled,0))} change="Across listed sessions" icon="users" tone="blue"/><Kpi label="Check-ins" value={String(visible.reduce((sum,s)=>sum+s.checkedIn,0))} change="Recorded session totals" icon="clock" tone="amber"/></div>
+    <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search attendance history" placeholder="Search course, section or session…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl label="Session status" options={["All statuses","Scheduled","Open","In progress","Closing","Finalised"]} value={status} onChange={setStatus}/></div>
+    <div className="card directory-card"><SectionTitle title="Session history" subtitle="Session dates, enrolment totals, check-ins and finalisation status."/><DataTable headers={["Session","Course","Section","Date / time","Enrolled","Checked in","Absent","Status"]} rows={visible.map(s=>[s.id,s.course,s.section,s.schedule,String(s.enrolled),String(s.checkedIn),String(s.absent),s.status])}/>{visible.length===0&&<StateBlock icon="calendar" title="No matching sessions" detail="Try another search or status filter."/>}</div>
+  </div>;
+}
+
 type AttendanceAuditEntry = { timestamp:string; actor:string; action:string; student:string; before:string; after:string; reason:string; category?:string };
 function AttendancePage({ role, page, openScanner, notify, auditEntries, setAuditEntries, records, setRecords, sessions, setSessions }: { role: Role; page: string; openScanner:()=>void; notify:(text:string)=>void; auditEntries:AttendanceAuditEntry[]; setAuditEntries:(value:AttendanceAuditEntry[] | ((prev:AttendanceAuditEntry[])=>AttendanceAuditEntry[]))=>void; records:AttendanceRecord[]; setRecords:(value:AttendanceRecord[]|((prev:AttendanceRecord[])=>AttendanceRecord[]))=>void; sessions:DemoSession[]; setSessions:(value:DemoSession[]|((prev:DemoSession[])=>DemoSession[]))=>void }) {
   const instructorAssignments=[{course:"CSC-201 · Computer Studies",section:"Section A"},{course:"MAT-203 · Applied Mathematics",section:"Section A"}];
@@ -964,6 +983,7 @@ export default function App() {
     if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
     
     if(active==="Device Management"||active==="My Devices") return <DeviceManagementPage role={role} records={deviceRecords} setRecords={setDeviceRecords} notify={notify}/>;
+    if(active==="Attendance History" && role==="Instructor") return <AttendanceHistoryPage role={role} sessions={sessions} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={()=>setScannerOpen(true)} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify}/>;
     if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
