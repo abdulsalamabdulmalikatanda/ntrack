@@ -83,6 +83,24 @@ AS $function$
   );
 $function$;
 
+CREATE OR REPLACE FUNCTION private.is_teacher_for_student(p_student_id uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.batch_enrollments be
+    JOIN public.batch_instructors bi
+      ON bi.organisation_id=be.organisation_id AND bi.batch_id=be.batch_id
+    JOIN public.teachers t
+      ON t.id=bi.teacher_id AND t.organisation_id=bi.organisation_id
+    WHERE be.student_id=p_student_id AND be.status='active'
+      AND bi.is_active=true AND t.is_active=true
+      AND t.profile_id=(SELECT auth.uid())
+  );
+$function$;
+
 CREATE OR REPLACE FUNCTION private.is_student_for_class(p_class_id uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -214,11 +232,7 @@ FOR SELECT TO authenticated
 USING (
   profile_id=(SELECT auth.uid())
   OR private.is_admin_for_org(organisation_id)
-  OR EXISTS (
-    SELECT 1 FROM public.batch_enrollments be
-    WHERE be.student_id=students.id AND be.status='active'
-      AND private.is_teacher_for_batch(be.batch_id)
-  )
+  OR private.is_teacher_for_student(id)
 );
 CREATE POLICY teachers_read_scoped ON public.teachers
 FOR SELECT TO authenticated
