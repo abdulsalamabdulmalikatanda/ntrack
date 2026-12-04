@@ -13,7 +13,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Admin Management", icon: "shield" },
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" },
     { label: "Instructors", icon: "users" },
-    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" }, { label: "Shift Configuration", icon: "clock" }
+    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" }, { label: "Shift Configuration", icon: "clock" },
     { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
@@ -21,7 +21,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
-    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" }, { label: "Instructor Assignments", icon: "users" } { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
+    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" }, { label: "Reports", icon: "chart" },
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Settings", icon: "settings" },
   ],
