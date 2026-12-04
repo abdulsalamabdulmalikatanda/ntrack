@@ -4,6 +4,7 @@ import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl
 import AuthScreen from "./pages/AuthScreen";
 import Dashboard from "./pages/Dashboard";
 import { users } from "./data/demoData";
+import { getSupabaseClient } from "./src/lib/supabase";
 import { initialTrainingShifts, initialTrainingBatches, initialBatchInstructorAssignments, type TrainingShift, type TrainingBatch, type TrainingBatchInstructorAssignment } from "./data/trainingBatches";
 import TrainingBatchesPage from "./pages/TrainingBatchesPage";
 import InstructorAssignmentsPage from "./pages/InstructorAssignmentsPage";
@@ -66,6 +67,20 @@ const initialDeviceRecords:DeviceRecord[] = [
   {id:"DEV-005",owner:"Executive Office",ownerId:"STF-26-003",role:"Super Admin",device:"iPhone · Safari",platform:"iOS",lastSeen:"Today · 08:05",status:"Active"}
 ];
 
+function mapSupabaseRole(value: string): Role | null {
+  const roles: Record<string, Role> = { super_admin: "Super Admin", admin: "Admin", teacher: "Instructor", instructor: "Instructor", student: "Student" };
+  return roles[value] ?? null;
+}
+async function loadSupabaseAccount(userId: string): Promise<{ role: Role; status: "approved" | "pending" }> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.from("profiles").select("role,is_active,approval_status").eq("id", userId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Your sign-in succeeded, but your OnTells profile was not found. Please contact the administrator.");
+  if (data.is_active === false || data.approval_status === "rejected") throw new Error("This account is inactive or has been rejected. Please contact OnTells Academy.");
+  const role = mapSupabaseRole(data.role ?? "");
+  if (!role) throw new Error("Your account role is not recognised. Please contact the administrator.");
+  return { role, status: data.approval_status && data.approval_status !== "approved" ? "pending" : "approved" };
+}
 function activate(event: KeyboardEvent<HTMLElement>, action?: () => void) {
   if (event.key === "Enter" || event.key === " ") { event.preventDefault(); action?.(); }
 }
@@ -1009,6 +1024,9 @@ function ShiftConfigurationPage({ shifts, setShifts, notify }:{shifts:TrainingSh
 }
 
 export default function App() {
+  const [realAccount,setRealAccount]=useState(false);
+  const [accountStatus,setAccountStatus]=useState<"approved"|"pending"|"error">("approved");
+  const [accountMessage,setAccountMessage]=useState("");
   const [demoMode,setDemoMode]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [signedIn,setSignedIn]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [role,setRole]=useState<Role>(()=>new URLSearchParams(window.location.search).get("attendance")==="1"?"Student":"Admin");
@@ -1034,9 +1052,44 @@ export default function App() {
   const nav=navByRole[role];
   const user=users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
+  const handleSignIn = async (email: string, password: string) => {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) throw error;
+    if (!data.user) throw new Error("Authentication did not return a user account.");
+    try {
+      const account = await loadSupabaseAccount(data.user.id);
+      setRole(account.role); setAccountStatus(account.status); setAccountMessage("");
+      setDemoMode(false); setRealAccount(true); setSignedIn(true);
+    } catch (cause) { await supabase.auth.signOut().catch(() => undefined); throw cause; }
+  };
+  useEffect(() => {
+    let active = true;
+    try {
+      const supabase = getSupabaseClient();
+      void supabase.auth.getSession().then(async ({ data, error }) => {
+        if (error) throw error;
+        if (!data.session?.user) return;
+        const account = await loadSupabaseAccount(data.session.user.id);
+        if (!active) return;
+        setRole(account.role); setAccountStatus(account.status); setAccountMessage("");
+        setRealAccount(true); setSignedIn(true);
+      }).catch(cause => {
+        if (!active) return;
+        setAccountStatus("error"); setAccountMessage(cause instanceof Error ? cause.message : "Unable to restore your OnTells account.");
+        setRealAccount(true);
+      });
+    } catch { /* Supabase is optional for the local sample workspace. */ }
+    return () => { active = false; };
+  }, []);
   const navigate=(page:string)=>{setActive(page);setMobileOpen(false);window.scrollTo(0,0);};
   const changeRole=(next:Role)=>{setRole(next);setActive("Dashboard");setRoleOpen(false);notify(`Demo role changed to ${next}.`);};
-  const signOut=()=>{setSignedIn(false);setDemoMode(false);setRoleOpen(false);window.history.replaceState(null,"",window.location.pathname);};
+  const signOut=async()=>{
+    if (!demoMode) { try { await getSupabaseClient().auth.signOut(); } catch { /* Return to sign-in even if the network is unavailable. */ } }
+    setRealAccount(false); setAccountStatus("approved"); setAccountMessage("");
+    setSignedIn(false); setDemoMode(false); setRoleOpen(false);
+    window.history.replaceState(null,"",window.location.pathname);
+  };
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
@@ -1067,7 +1120,14 @@ export default function App() {
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches]);
+  if(realAccount) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
+    <span className="page-title">{accountStatus === "pending" ? "Application awaiting approval" : accountStatus === "error" ? "Account access needs attention" : "Signed in to OnTells Academy"}</span>
+    <span className="page-subtitle">{accountStatus === "pending" ? "Your student account is awaiting administrator review. Protected academic records and attendance remain restricted until approval." : accountStatus === "error" ? accountMessage : "Your email and password were verified successfully. The original dashboard is being connected to live institutional records in the next implementation stage. Sample records are intentionally not shown to real accounts."}</span>
+    {accountStatus === "approved" && <div className="status-banner"><Icon name="shield"/><div><strong>Secure account verified</strong><span>Account role: {role}. Your authenticated session is active.</span></div></div>}
+    <button className="action action--primary auth-submit" type="button" onClick={() => void signOut()}>Sign out</button>
+  </div></div></div>;
   if(!signedIn) return <AuthScreen
+    onSignIn={handleSignIn}
     onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
     onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
   />;
