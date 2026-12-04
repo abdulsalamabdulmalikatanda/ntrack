@@ -306,13 +306,16 @@ function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:str
  const [showForm,setShowForm]=useState(false);const [day,setDay]=useState("All days");
  const [course,setCourse]=useState("CSC-201 · Computer Studies");const [section,setSection]=useState("Section A");const [date,setDate]=useState("Monday");const [start,setStart]=useState("09:00");const [end,setEnd]=useState("10:30");const [room,setRoom]=useState("Lab 2");const [assignedInstructor,setAssignedInstructor]=useState("Dr. Maya Chen");
  const instructor=role==="Instructor"; const student=role==="Student";
+ const instructorAssignments=[{course:"CSC-201 · Computer Studies",section:"Section A"},{course:"MAT-203 · Applied Mathematics",section:"Section A"}];
+ const instructorCourses=[...new Set(instructorAssignments.map(a=>a.course))];
+ const availableSections=instructor?instructorAssignments.filter(a=>a.course===course).map(a=>a.section):course.startsWith("CSC-201")||course.startsWith("MAT-203")?["Section A","Section B"]:["Section A"];
  // Amelia Kim is the active sample student. Production enrolments will come from
  // the authenticated student's server-authorised enrolment records.
  const studentId="ONT-26-001";
  const enrolments=student?(demoStudentEnrolments[studentId]||[]):[];
  const visible=entries.filter(e=>{
   if(e.status!=="Published")return false;
-  if(instructor&&e.instructor!=="Dr. Maya Chen")return false;
+  if(instructor&&(e.instructor!=="Dr. Maya Chen"||!instructorAssignments.some(a=>a.course===e.course&&a.section===e.section)))return false;
   if(student){
    const courseCode=e.course.split(" · ")[0].trim();
    if(!enrolments.some(enrolment=>enrolment.courseCode===courseCode&&enrolment.section===e.section))return false;
@@ -320,6 +323,7 @@ function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:str
   return day==="All days"||e.day===day;
  });
  const create=()=>{
+  if(instructor&&!instructorAssignments.some(a=>a.course===course&&a.section===section)){notify("Access denied. You can only publish timetable entries for your assigned courses and sections.");return;}
   if(start>=end){notify("End time must be later than start time.");return;}
   const conflict=entries.some(e=>e.day===date&&e.room===room&&start<e.end&&end>e.start);
   if(conflict){notify("Room/time conflict detected. Choose another time or room.");return;}
@@ -333,8 +337,8 @@ function TimetablePage({role,notify,entries,setEntries}:{role:Role;notify:(t:str
  <div className="timetable-list">{["Monday","Tuesday","Wednesday","Thursday","Friday"].filter(d=>day==="All days"||day===d).map(d=><section className="card timetable-day" key={d}><div className="timetable-day__head"><strong>{d}</strong><span>{visible.filter(e=>e.day===d).length} classes</span></div>{visible.filter(e=>e.day===d).sort((a,b)=>a.start.localeCompare(b.start)).map(e=><div className="timetable-entry" key={e.id}><div className="timetable-entry__time"><strong>{e.start}</strong><span>{e.end}</span></div><div className="timetable-entry__body"><strong>{e.course}</strong><span>{e.section} · {e.instructor}</span><small>{e.room}</small></div><Badge tone={e.status==="Published"?"success":"danger"}>{e.status}</Badge></div>)}{visible.filter(e=>e.day===d).length===0&&<StateBlock icon="calendar" title="No classes scheduled" detail="No timetable entries for this day in the current view."/>}</section>)}</div>
  <div className="security-note"><Icon name="alert"/><div><strong>Conflict checks and publication</strong><span>This preview checks overlapping room bookings. Production must also validate instructor, section, academic-period and room conflicts on the server before publication.</span></div></div>
  {showForm&&<div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Create timetable entry</span><span>{instructor?"Your entry is published immediately for your assigned teaching scope.":"Your entry is published immediately in this local preview."}</span></div><div className="icon-action" role="button" tabIndex={0} onClick={()=>setShowForm(false)}><Icon name="close"/></div></div>
- <label className="field"><span>Course</span><select className="field__control" value={course} onChange={e=>setCourse(e.target.value)}>{(instructor?["CSC-201 · Computer Studies"]:["CSC-201 · Computer Studies","BUS-105 · Business Fundamentals","DES-110 · Design Principles","MAT-203 · Applied Mathematics"]).map(c=><option key={c}>{c}</option>)}</select></label>
- <label className="field"><span>Section</span><select className="field__control" value={section} onChange={e=>setSection(e.target.value)}>{(instructor?["Section A"]:["Section A","Section B"]).map(v=><option key={v}>{v}</option>)}</select></label>
+ <label className="field"><span>Course</span><select className="field__control" value={course} onChange={e=>{setCourse(e.target.value);setSection("Section A");}}>{(instructor?instructorCourses:["CSC-201 · Computer Studies","BUS-105 · Business Fundamentals","DES-110 · Design Principles","MAT-203 · Applied Mathematics"]).map(c=><option key={c}>{c}</option>)}</select></label>
+ <label className="field"><span>Section</span><select className="field__control" value={section} onChange={e=>setSection(e.target.value)}>{(instructor?availableSections:["Section A","Section B"]).map(v=><option key={v}>{v}</option>)}</select></label>
  {!instructor&&<label className="field"><span>Instructor / timetable owner</span><select className="field__control" value={assignedInstructor} onChange={e=>setAssignedInstructor(e.target.value)}>{["Dr. Maya Chen","James Okafor","Amara Bello","Samuel Reed","Admin (self-managed)"].map(v=><option key={v}>{v}</option>)}</select></label>}
  <label className="field"><span>Day</span><select className="field__control" value={date} onChange={e=>setDate(e.target.value)}>{["Monday","Tuesday","Wednesday","Thursday","Friday"].map(d=><option key={d}>{d}</option>)}</select></label>
  <div className="timetable-form-grid"><label className="field"><span>Start time</span><input className="field__control" type="time" value={start} onChange={e=>setStart(e.target.value)}/></label><label className="field"><span>End time</span><input className="field__control" type="time" value={end} onChange={e=>setEnd(e.target.value)}/></label></div>
