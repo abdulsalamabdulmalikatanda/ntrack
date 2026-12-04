@@ -110,12 +110,12 @@ export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onGoogleS
             <Field label="Full name" value={name} placeholder="Enter your full name" onChange={setName} autoComplete="name" required />
             <Field label="Phone number (optional)" value={phone} placeholder="Enter your phone number if required" onChange={setPhone} inputType="tel" autoComplete="tel" />
           </>}
-          <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />
+          {mode !== "reset" && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
           {mode === "register" && <>
             <label className="field"><span>Programme</span><select className="field__control" value={programme} required onChange={event => { setProgramme(event.target.value); setCourses([]); }}><option value="">Select your programme</option>{programmes.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
             {programme && <fieldset className="course-picker"><legend>Course selection</legend><span className="course-picker__hint">Select the courses you are applying to enrol in.</span>{availableCourses.map(course => <label className="course-option" key={course}><input type="checkbox" checked={courses.includes(course)} onChange={() => toggleCourse(course)}/><span>{course}</span></label>)}</fieldset>}
           </>}
-          {(mode === "login" || mode === "register" || mode === "reset") && <Field label="Password" value={password} placeholder={mode === "register" ? "At least 8 characters" : "Enter your password"} onChange={setPassword} secret autoComplete={mode === "register" ? "new-password" : "current-password"} required />}
+          {(mode === "login" || mode === "register" || mode === "reset") && <Field label="Password" value={password} placeholder={mode === "register" || mode === "reset" ? "At least 8 characters" : "Enter your password"} onChange={setPassword} secret autoComplete={mode === "login" ? "current-password" : "new-password"} required />}
           {(mode === "register" || mode === "reset") && <Field label="Confirm password" value={confirmation} placeholder="Re-enter your password" onChange={setConfirmation} secret autoComplete="new-password" required />}
           {message && <div className={message.includes("updated") || message.includes("sent") ? "form-message info" : "form-message error"} role="status"><Icon name="alert" size={16}/>{message}</div>}
           {mode === "login" && <button className="auth-forgot" type="button" onClick={() => changeMode("forgot")}>Forgot password?</button>}
