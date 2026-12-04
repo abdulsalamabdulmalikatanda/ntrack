@@ -17,7 +17,7 @@ const demoAccounts: { role: Role; email: string }[] = [
   { role: "Student", email: "student@ntrack.demo" },
 ];
 
-export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () => void; onDemoLogin: (role: Role) => void }) {
+export default function AuthScreen({ onPreview, onDemoLogin, onSignIn }: { onPreview: () => void; onDemoLogin: (role: Role) => void; onSignIn: (email: string, password: string) => Promise<void> }) {
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -36,7 +36,7 @@ export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () =
     setResetPreviewSubmitted(false);
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (mode === "forgot") {
       setMessage("Preview request recorded on this screen only. No email was sent and no password or account details were changed. A secure, time-limited reset link will be available after authentication is connected.");
@@ -61,7 +61,12 @@ export default function AuthScreen({ onPreview, onDemoLogin }: { onPreview: () =
     }
     const account = demoAccounts.find(item => item.email === email.trim().toLowerCase());
     if (account && password === demoPassword) { onDemoLogin(account.role); return; }
-    setMessage("Those details do not match a NTrack demo account. Choose a demo role below to fill in its test credentials.");
+    try {
+      await onSignIn(email.trim(), password);
+      setMessage("");
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : "Unable to sign in. Check your details and try again.");
+    }
   };
 
   const toggleCourse = (course: string) => {
