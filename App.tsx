@@ -239,6 +239,29 @@ function AcademicManagementPage({page,role,notify}:{page:string;role:Role;notify
     {form&&canManage&&<div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Add {page.replace(/s$/,"").toLowerCase()}</span><span>New records are saved as local Drafts.</span></div><div className="icon-action" role="button" tabIndex={0} onClick={()=>setForm(false)}><Icon name="close"/></div></div><Field label="Name" value={name} onChange={setName} placeholder="Enter name"/><Field label="Code / identifier" value={code} onChange={setCode} placeholder="e.g. CSC-301"/><div className="modal__actions"><Action variant="secondary" onClick={()=>setForm(false)}>Cancel</Action><Action onClick={create}>Save draft</Action></div></div></div>}
   </>;
 }
+
+function MyStudentsPage({notify}:{notify:(text:string)=>void}) {
+ const [query,setQuery]=useState("");
+ const [filter,setFilter]=useState("All assigned students");
+ const assignedSections=["CSC-201|Section A","MAT-203|Section A"];
+ const rows=studentRows.flatMap(student=>{
+  const enrolments=demoStudentEnrolments[student[0]]||[];
+  return enrolments.filter(enrolment=>assignedSections.includes(enrolment.courseCode+"|"+enrolment.section)&&student[3]==="Active").map(enrolment=>{
+   const course=courseRows.find(row=>row[0]===enrolment.courseCode);
+   return [student[0],student[1],student[2],course?.[0]||enrolment.courseCode,course?.[1]||"Course",enrolment.section,student[3],student[4]];
+  });
+ });
+ const visible=rows.filter(row=>(filter==="All assigned students"||row[6]===filter)&&row.join(" ").toLowerCase().includes(query.toLowerCase()));
+ const headers=["Student ID","Student","Programme","Course code","Course","Section","Enrolment","Attendance"];
+ return <>
+  <div className="hero-row"><div><span className="page-title">My Students</span><span className="page-subtitle">Students actively enrolled in your assigned courses and sections.</span></div><Badge tone="info">{rows.length} enrolment records</Badge></div>
+  <div className="status-banner"><Icon name="shield"/><div><strong>Assigned students only</strong><span>This directory is limited to the instructor’s assigned course and section combinations. Application reviews remain under Student Approvals. These are demonstration records; production access must be enforced by the server.</span></div><Badge tone="warning">Preview data</Badge></div>
+  <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search assigned students" placeholder="Search student, ID, course or section…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl options={["All assigned students","Active"]} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile("my-assigned-students.csv",[headers,...visible].map(row=>row.join(",")).join("\n"))}>Export CSV</Action></div>
+  <div className="card directory-card"><DataTable headers={headers} rows={visible} onRow={row=>notify(row[1]+" · "+row[0]+" opened in read-only preview mode.")}/>{visible.length===0&&<StateBlock icon="users" title="No assigned students found" detail="No active student enrolments match your assigned courses, sections and search."/ >}</div>
+  <div className="security-note"><Icon name="alert"/><div><strong>Production access control</strong><span>The course/section restriction here is frontend demo logic. The backend must independently verify the signed-in instructor’s active assignment and each student’s active enrolment before returning student records.</span></div></div>
+ </>;
+}
+
 type ApprovalRecord={id:string;name:string;email:string;programme:string;course:string;section:string;submitted:string;status:"Pending"|"Approved"|"Rejected";studentId?:string;reason?:string};
 const initialApplications:ApprovalRecord[]=[
  {id:"APP-1042",name:"Sofia Nguyen",email:"sofia.nguyen@example.edu",programme:"Creative Design",course:"DES-110",section:"Section A",submitted:"Today · 08:42",status:"Pending"},
@@ -911,7 +934,7 @@ export default function App() {
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
-    if(active==="Student Approvals" || active==="My Students") return <StudentApprovalsPage role={role} notify={notify}/>;
+    if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;\n     if(active==="Student Approvals") return <StudentApprovalsPage role={role} notify={notify}/>;
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Instructor Assignments","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
