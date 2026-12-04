@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard";
 import { users } from "./data/demoData";
 import { initialTrainingShifts, initialTrainingBatches, type TrainingShift, type TrainingBatch } from "./data/trainingBatches";
 import TrainingBatchesPage from "./pages/TrainingBatchesPage";
+import { initialAcademicCourses, initialAcademicStudents, initialAcademicInstructors } from "./data/academicData";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -37,25 +38,10 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   ],
 };
 
-const studentRows = [
-  ["ONT-26-001", "Amelia Kim", "Computer Studies", "Active", "94.8%"],
-  ["ONT-26-002", "Jordan Davis", "Business Studies", "Active", "91.2%"],
-  ["ONT-26-003", "Sofia Nguyen", "Design Studies", "Pending", "—"],
-  ["ONT-26-004", "Noah Williams", "Computer Studies", "Active", "87.6%"],
-  ["ONT-26-005", "Leila Hassan", "Business Studies", "Suspended", "82.1%"],
-];
-const courseRows = [
-  ["CSC-201", "Computer Studies", "Dr. Maya Chen", "42 students", "Active"],
-  ["BUS-105", "Business Fundamentals", "James Okafor", "38 students", "Active"],
-  ["DES-110", "Design Principles", "Amara Bello", "31 students", "Active"],
-  ["MAT-203", "Applied Mathematics", "Dr. Maya Chen", "36 students", "Active"],
-];
-const instructorRows = [
-  ["INS-048", "Dr. Maya Chen", "Computer Studies", "2 courses", "Active"],
-  ["INS-052", "James Okafor", "Business Studies", "3 courses", "Active"],
-  ["INS-061", "Amara Bello", "Design Studies", "2 courses", "Active"],
-  ["INS-064", "Samuel Reed", "Mathematics", "1 course", "Invited"],
-];
+// Legacy table projections preserve existing screen contracts while sharing the underlying records.
+const studentRows = initialAcademicStudents.map(s=>[s.studentNumber,s.name,s.programmeCode==="PRG-001"?"Computer Studies":s.programmeCode==="PRG-002"?"Business Studies":"Design Studies",s.status,s.attendanceLabel]);
+const courseRows = initialAcademicCourses.map(c=>[c.code,c.name,c.instructorName,c.enrolmentLabel,c.status]);
+const instructorRows = initialAcademicInstructors.map(i=>[i.staffId,i.name,i.department,i.staffId==="INS-048"||i.staffId==="INS-061"?"2 courses":i.staffId==="INS-052"?"3 courses":"1 course",i.status]);
 const sessionRows = [
   ["CSC-201", "Computer Studies", "Today · 09:00", "34 / 42", "In progress"],
   ["BUS-105", "Business Fundamentals", "Today · 11:00", "0 / 38", "Scheduled"],
@@ -125,12 +111,7 @@ const demoStaff:Record<"Admin"|"Instructor",StaffRecord[]> = {
   {id:"ADM-002",name:"Daniel Price",email:"daniel@northbridge.edu",department:"Administration",assignments:"Institution-wide",status:"Active"},
   {id:"ADM-003",name:"Ruth Mensah",email:"ruth@northbridge.edu",department:"Administration",assignments:"Invitation sent",status:"Invited"}
  ],
- Instructor:[
-  {id:"INS-048",name:"Dr. Maya Chen",email:"maya.chen@northbridge.edu",department:"Computer Studies",assignments:"CSC-201 · Section A; MAT-203 · Section A",status:"Active"},
-  {id:"INS-052",name:"James Okafor",email:"james.okafor@northbridge.edu",department:"Business Studies",assignments:"BUS-105 · Section A",status:"Active"},
-  {id:"INS-061",name:"Amara Bello",email:"amara.bello@northbridge.edu",department:"Design Studies",assignments:"DES-110 · Section A",status:"Active"},
-  {id:"INS-064",name:"Samuel Reed",email:"samuel.reed@northbridge.edu",department:"Mathematics",assignments:"MAT-203 · Section B",status:"Invited"}
- ]
+ Instructor: initialAcademicInstructors.map(i=>({id:i.staffId,name:i.name,email:i.email,department:i.department,assignments:i.staffId==="INS-048"?"CSC-201 · Section A; MAT-203 · Section A":i.staffId==="INS-052"?"BUS-105 · Section A":i.staffId==="INS-061"?"DES-110 · Section A":"MAT-203 · Section B",status:i.status}))
 };
 const staffCourseOptions=[
  {course:"CSC-201 · Computer Studies",sections:["Section A","Section B"]},
@@ -1049,7 +1030,7 @@ export default function App() {
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
-    if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} role={role} notify={notify}/>;
+    if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
      if(active==="Student Approvals") return <StudentApprovalsPage role={role} notify={notify}/>;
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
