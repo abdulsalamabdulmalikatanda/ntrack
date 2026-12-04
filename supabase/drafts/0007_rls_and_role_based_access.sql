@@ -31,6 +31,16 @@ AS $function$
   );
 $function$;
 
+CREATE OR REPLACE FUNCTION private.current_organisation_id()
+RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=''
+AS $function$
+  SELECT p.organisation_id FROM public.profiles p
+  WHERE p.id=(SELECT auth.uid()) AND p.is_active=true
+  LIMIT 1;
+$function$;
+
 CREATE OR REPLACE FUNCTION private.is_super_admin()
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -200,7 +210,7 @@ CREATE POLICY organisations_read_own ON public.organisations
 FOR SELECT TO authenticated
 USING (
   private.is_active_profile()
-  AND (id=(SELECT public.current_organisation_id()) OR private.is_super_admin())
+  AND (id=(SELECT private.current_organisation_id()) OR private.is_super_admin())
 );
 CREATE POLICY platform_settings_super_admin_read ON public.platform_settings
 FOR SELECT TO authenticated
@@ -208,7 +218,7 @@ USING (private.is_super_admin());
 CREATE POLICY school_settings_read_org ON public.school_settings
 FOR SELECT TO authenticated
 USING (private.is_active_profile() AND private.is_admin_for_org(organisation_id)
-       OR (private.is_active_profile() AND organisation_id=(SELECT public.current_organisation_id())));
+       OR (private.is_active_profile() AND organisation_id=(SELECT private.current_organisation_id())));
 CREATE POLICY notification_preferences_read_admin ON public.notification_preferences
 FOR SELECT TO authenticated
 USING (private.is_admin_for_org(organisation_id));
@@ -225,7 +235,7 @@ CREATE POLICY classes_read_org ON public.classes
 FOR SELECT TO authenticated
 USING (
   private.is_active_profile()
-  AND organisation_id=(SELECT public.current_organisation_id())
+  AND organisation_id=(SELECT private.current_organisation_id())
 );
 CREATE POLICY students_read_scoped ON public.students
 FOR SELECT TO authenticated
@@ -317,10 +327,10 @@ USING (
 -- (including pending students); batch rosters/sessions require approval/enrolment.
 CREATE POLICY courses_read_org ON public.courses
 FOR SELECT TO authenticated
-USING (private.is_active_profile() AND organisation_id=(SELECT public.current_organisation_id()));
+USING (private.is_active_profile() AND organisation_id=(SELECT private.current_organisation_id()));
 CREATE POLICY training_shifts_read_org ON public.training_shifts
 FOR SELECT TO authenticated
-USING (private.is_active_profile() AND organisation_id=(SELECT public.current_organisation_id()));
+USING (private.is_active_profile() AND organisation_id=(SELECT private.current_organisation_id()));
 CREATE POLICY training_batches_read_scoped ON public.training_batches
 FOR SELECT TO authenticated
 USING (
