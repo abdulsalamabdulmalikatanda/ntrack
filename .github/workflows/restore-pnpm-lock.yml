@@ -1,0 +1,27 @@
+name: Restore generated pnpm lockfile
+on:
+  push:
+    paths:
+      - ".lock-source/part-*.b64"
+permissions:
+  contents: write
+jobs:
+  restore:
+    if: github.ref == 'refs/heads/ontells-implementation-phase-1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Rebuild lockfile
+        shell: bash
+        run: |
+          if [ ! -d .lock-source ]; then exit 0; fi
+          cat .lock-source/part-*.b64 | base64 --decode | gzip --decompress > pnpm-lock.yaml
+          rm -rf .lock-source
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update pnpm lockfile for Supabase Auth"
+          git push
