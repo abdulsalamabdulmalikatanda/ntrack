@@ -15,6 +15,7 @@ The following ordered drafts are now in the repository:
 | 0005 | Batch timetable and automatically generated sessions |
 | 0006 | Batch attendance, QR/manual/self check-in/out, absence finalisation and audit history |
 | 0007 | Organisation-scoped role-based RLS policies |
+| 0008 | Legacy function search-path and execution hardening |
 
 Each migration has a corresponding read-only verification SQL draft. Emergency rollback for 0001 is included; 0002 is forward-only with a non-destructive registration pause script in the original review package.
 
@@ -47,7 +48,8 @@ Each migration has a corresponding read-only verification SQL draft. Emergency r
 4. The current database has legacy data-quality issues (missing organisation IDs on some profiles and orphan Auth accounts). These are deliberately not repaired by migrations.
 5. Deno runtime checks and endpoint tests remain pending. The functions use `@supabase/server@1.9.2`, and authenticated endpoints retain gateway JWT verification.
 6. Configure `CORS_ALLOWED_ORIGINS` with exact production web origins. Store server credentials only as Supabase Edge Function secrets.
-7. The frontend is still a demo using local state; real Supabase Auth and backend data integration remain to be implemented.
+7. The frontend is still a demo using local state; real Supabase Auth and backend data integration remain to be implemented. The TypeScript frontend project excludes `supabase/functions/` because those files run in Deno and are not part of the Vite browser bundle.
+9. There is currently no committed npm lockfile; generate and commit one using the project's chosen package manager before relying on reproducible CI builds.
 8. Do not run `supabase db push`, apply migrations, deploy Edge Functions, or alter production until backups, staging tests and security review pass and the user approves the production operation.
 
 ## Next implementation work
