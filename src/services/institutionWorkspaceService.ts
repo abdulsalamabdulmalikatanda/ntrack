@@ -33,7 +33,8 @@ async function request<T>(accessToken: string, resource: string): Promise<T> {
   const baseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   if (!baseUrl) throw new Error("VITE_SUPABASE_URL is not configured.");
   if (!accessToken.trim()) throw new Error("A signed-in session is required.");
-  const url = new URL(`${baseUrl.replace(/\\/$/, "")}/functions/v1/institution-workspace`);
+  const normalizedBaseUrl = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
+  const url = new URL(`${normalizedBaseUrl}/functions/v1/institution-workspace`);
   url.searchParams.set("resource", resource);
   const response = await fetch(url, {
     method: "GET",
