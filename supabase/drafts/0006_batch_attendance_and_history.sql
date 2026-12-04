@@ -239,9 +239,18 @@ BEGIN
   WHERE e.organisation_id=v_session.organisation_id
     AND e.batch_id=v_session.batch_id
     AND e.student_id=p_student_id
-    AND e.status='active'
-    AND e.enrolled_at<=v_session.ends_at
-    AND (e.ended_at IS NULL OR e.ended_at>=v_session.starts_at)
+    AND (
+      (p_action='check_in' AND e.status='active'
+       AND e.enrolled_at<=v_session.ends_at
+       AND (e.ended_at IS NULL OR e.ended_at>=v_session.starts_at))
+      OR
+      (p_action='check_out' AND EXISTS (
+        SELECT 1 FROM public.batch_attendance existing
+        WHERE existing.session_id=p_session_id
+          AND existing.student_id=p_student_id
+          AND existing.enrollment_id=e.id
+      ))
+    )
   ORDER BY e.enrolled_at DESC
   LIMIT 1
   FOR SHARE;
