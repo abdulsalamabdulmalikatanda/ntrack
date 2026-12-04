@@ -4,7 +4,8 @@ import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl
 import AuthScreen from "./pages/AuthScreen";
 import Dashboard from "./pages/Dashboard";
 import { users } from "./data/demoData";
-import { initialTrainingShifts, type TrainingShift } from "./data/trainingBatches";
+import { initialTrainingShifts, initialTrainingBatches, type TrainingShift, type TrainingBatch } from "./data/trainingBatches";
+import TrainingBatchesPage from "./pages/TrainingBatchesPage";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -12,7 +13,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Admin Management", icon: "shield" },
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" },
     { label: "Instructors", icon: "users" },
-    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Shift Configuration", icon: "clock" },
+    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" }, { label: "Shift Configuration", icon: "clock" }
     { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
@@ -20,7 +21,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
-    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
+    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" }, { label: "Instructor Assignments", icon: "users" } { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" }, { label: "Reports", icon: "chart" },
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Settings", icon: "settings" },
   ],
@@ -1037,6 +1038,7 @@ export default function App() {
   const [idApprovals,setIdApprovals]=useState<IdApprovalRecord[]>(initialIdApprovals);
   const [deviceRecords,setDeviceRecords]=useState<DeviceRecord[]>(initialDeviceRecords);
   const [trainingShifts,setTrainingShifts]=useState<TrainingShift[]>(initialTrainingShifts);
+  const [trainingBatches,setTrainingBatches]=useState<TrainingBatch[]>(initialTrainingBatches);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
   const nav=navByRole[role];
   const user=users[role];
@@ -1047,6 +1049,7 @@ export default function App() {
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
+    if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} role={role} notify={notify}/>;
     if(active==="Shift Configuration" && role==="Super Admin") return <ShiftConfigurationPage shifts={trainingShifts} setShifts={setTrainingShifts} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
      if(active==="Student Approvals") return <StudentApprovalsPage role={role} notify={notify}/>;
@@ -1071,7 +1074,7 @@ export default function App() {
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts]);
+  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches]);
   if(!signedIn) return <AuthScreen
     onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
     onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
