@@ -17,7 +17,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
-    { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Institution Settings", icon: "settings" },
+    { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Training Shifts", icon: "clock" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
@@ -849,7 +849,7 @@ function AuditPage({ attendanceAudit }:{attendanceAudit:AttendanceAuditEntry[]})
   {selected&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Audit record details</span><span>{selected.timestamp}</span></div><button className="icon-action" type="button" onClick={()=>setSelected(null)} aria-label="Close audit details"><Icon name="close"/></button></div><div className="audit-detail-grid"><div><span>Actor</span><strong>{selected.actor}</strong></div><div><span>Action</span><strong>{selected.action}</strong></div><div><span>Affected account / target</span><strong>{selected.student}</strong></div><div><span>Previous value</span><strong>{selected.before}</strong></div><div><span>New value</span><strong>{selected.after}</strong></div><div><span>Category</span><strong>{selected.category||"Attendance / system"}</strong></div><div className="audit-detail-reason"><span>Reason / details</span><strong>{selected.reason||"No additional reason supplied."}</strong></div></div><div className="modal__actions"><Action variant="secondary" onClick={()=>setSelected(null)}>Close</Action></div></div></div>}
  </>;
 }
-function InstitutionSettingsPage({notify,shifts,setShifts}:{notify:(t:string)=>void;shifts:TrainingShift[];setShifts:Dispatch<SetStateAction<TrainingShift[]>>}) {
+function InstitutionSettingsPage({notify}:{notify:(t:string)=>void}) {
   const [institutionName,setInstitutionName]=useState("N-Tells");
   const [academicYear,setAcademicYear]=useState("2026/2027");
   const [studentPrefix,setStudentPrefix]=useState("ONT");
@@ -910,7 +910,6 @@ function InstitutionSettingsPage({notify,shifts,setShifts}:{notify:(t:string)=>v
         <div className="setting-row"><div><strong>Enforce permissions and policies on server</strong><span>Client-side settings alone cannot provide access control.</span></div><Badge tone="warning">Backend required</Badge></div>
       </div>
     </div>
-    <div style={{marginTop:20}}><ShiftConfigurationPage shifts={shifts} setShifts={setShifts} notify={notify}/></div>
     {error&&<div className="form-message error"><Icon name="alert" size={15}/>{error}</div>}
     <div className="settings-footer"><span>Changes remain local to this preview session.</span><Action icon="check" onClick={save}>Save institution settings</Action></div>
   </>;
@@ -1072,7 +1071,8 @@ export default function App() {
       return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify} approval={approval} onSubmitApproval={()=>setIdApprovals(current=>current.map(record=>record.id===id?{...record,status:"Pending",reason:undefined,submittedAt:"Just now"}:record))}/>;
     }
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
-    if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify} shifts={trainingShifts} setShifts={setTrainingShifts}/>;
+    if(active==="Training Shifts" && role==="Super Admin") return <ShiftConfigurationPage shifts={trainingShifts} setShifts={setTrainingShifts} notify={notify}/>;
+    if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches]);
   if(!signedIn) return <AuthScreen
