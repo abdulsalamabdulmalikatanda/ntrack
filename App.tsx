@@ -4,6 +4,7 @@ import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl
 import AuthScreen from "./pages/AuthScreen";
 import Dashboard from "./pages/Dashboard";
 import { users } from "./data/demoData";
+import { initialTrainingShifts, type TrainingShift } from "./data/trainingBatches";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -11,7 +12,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Admin Management", icon: "shield" },
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" },
     { label: "Instructors", icon: "users" },
-    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" },
+    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Shift Configuration", icon: "clock" },
     { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
@@ -965,6 +966,58 @@ function RoleSwitcher({ role, onChange, onClose }:{role:Role;onChange:(r:Role)=>
   return <div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Switch demonstration role</span><span>Frontend preview only. Production roles require backend authorization.</span></div><div className="icon-action" onClick={onClose}><Icon name="close"/></div></div><div className="role-grid">{(["Super Admin","Admin","Instructor","Student"] as Role[]).map(r=><div className={`role-option ${r===role?"active":""}`} key={r} onClick={()=>onChange(r)}><span className="avatar avatar--blue">{users[r].initials}</span><div><strong>{r}</strong><span>{users[r].name}</span></div>{r===role&&<Icon name="check" size={17}/>}</div>)}</div></div></div>;
 }
 
+
+function ShiftConfigurationPage({ shifts, setShifts, notify }:{shifts:TrainingShift[];setShifts:Dispatch<SetStateAction<TrainingShift[]>>;notify:(message:string)=>void}) {
+  const [editing,setEditing]=useState<TrainingShift|null>(null);
+  const [creating,setCreating]=useState(false);
+  const [name,setName]=useState("");
+  const [code,setCode]=useState("");
+  const [start,setStart]=useState("09:00");
+  const [end,setEnd]=useState("12:00");
+  const [error,setError]=useState("");
+  const activeCount=shifts.filter(s=>s.status==="Active").length;
+  const openCreate=()=>{setEditing(null);setName("");setCode("");setStart("09:00");setEnd("12:00");setError("");setCreating(true);};
+  const openEdit=(shift:TrainingShift)=>{setEditing(shift);setName(shift.name);setCode(shift.code);setStart(shift.defaultStartTime);setEnd(shift.defaultEndTime);setError("");setCreating(true);};
+  const save=()=>{
+    const cleanName=name.trim();const cleanCode=code.trim().toUpperCase();
+    if(!cleanName||!cleanCode||!start||!end){setError("Complete all required fields.");return;}
+    if(end<=start){setError("The default end time must be later than the start time.");return;}
+    if(shifts.some(s=>s.id!==editing?.id&&(s.name.toLowerCase()===cleanName.toLowerCase()||s.code.toLowerCase()===cleanCode.toLowerCase()))){setError("A shift with this name or code already exists.");return;}
+    if(editing){setShifts(current=>current.map(s=>s.id===editing.id?{...s,name:cleanName,code:cleanCode,defaultStartTime:start,defaultEndTime:end}:s));notify("Shift updated in this preview.");}
+    else {const id="SHIFT-"+cleanCode.replace(/[^A-Z0-9]+/g,"-")+"-"+Date.now().toString(36).toUpperCase();setShifts(current=>[...current,{id,name:cleanName,code:cleanCode,defaultStartTime:start,defaultEndTime:end,status:"Active"}]);notify("Shift created in this preview.");}
+    setCreating(false);
+  };
+  const toggle=(shift:TrainingShift)=>{const next=shift.status==="Active"?"Inactive":"Active";setShifts(current=>current.map(s=>s.id===shift.id?{...s,status:next}:s));notify(next==="Active"?"Shift activated.":"Shift deactivated. Existing batch references must be retained.");};
+  return <div>
+    <div className="hero-row"><div><span className="page-title">Shift Configuration</span><span className="page-subtitle">Set institution-wide shift names and default times used when creating Training Batches.</span></div><Action icon="plus" onClick={openCreate}>Create Shift</Action></div>
+    <div className="kpi-grid">
+      <Kpi label="Total shifts" value={String(shifts.length)} change="Configured shift definitions" icon="clock" tone="blue"/>
+      <Kpi label="Active shifts" value={String(activeCount)} change="Available for new batches" icon="check" tone="green"/>
+      <Kpi label="Inactive shifts" value={String(shifts.length-activeCount)} change="Not available for new batches" icon="alert" tone="amber"/>
+      <Kpi label="Time rules" value="Flexible" change="Timetable times can differ" icon="calendar" tone="coral"/>
+    </div>
+    <div className="card directory-card">
+      <SectionTitle title="Institution shifts" subtitle="Deactivate a shift instead of deleting it so historical batch references can remain valid."/>
+      <div className="data-table" style={{marginTop:18}}>
+        <div className="data-table__head" style={{gridTemplateColumns:"1.1fr 1fr 1fr .8fr 1fr"}}><span>Shift</span><span>Code</span><span>Default time</span><span>Status</span><span>Actions</span></div>
+        {shifts.map(shift=><div className="data-table__row" key={shift.id} style={{gridTemplateColumns:"1.1fr 1fr 1fr .8fr 1fr"}}>
+          <span className="strong-cell">{shift.name}</span><span>{shift.code}</span><span>{shift.defaultStartTime} – {shift.defaultEndTime}</span><span><Badge tone={shift.status==="Active"?"success":"neutral"}>{shift.status}</Badge></span>
+          <span style={{display:"flex",gap:7,flexWrap:"wrap"}}><Action compact variant="secondary" onClick={()=>openEdit(shift)}>Edit</Action><Action compact variant="secondary" onClick={()=>toggle(shift)}>{shift.status==="Active"?"Deactivate":"Activate"}</Action></span>
+        </div>)}
+        {shifts.length===0&&<StateBlock icon="clock" title="No shifts configured" detail="Create the first institution shift to make it available for Training Batches."/>}
+      </div>
+    </div>
+    <div className="security-note" style={{marginTop:16}}><Icon name="alert"/><div><strong>Important: shifts are defaults, not timetable restrictions</strong><span>Admins can use these default times when setting up a Training Batch. The actual timetable remains the source of truth, so a class may be scheduled outside its shift's default hours when needed. Shift changes here are temporary preview data until backend persistence is connected.</span></div></div>
+    {creating&&<div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">{editing?"Edit Shift":"Create Shift"}</span><span>Define a reusable institution-wide shift.</span></div><div className="icon-action" role="button" tabIndex={0} onClick={()=>setCreating(false)}><Icon name="close"/></div></div>
+      <Field label="Shift name" value={name} placeholder="e.g. Weekend Session" onChange={setName}/>
+      <Field label="Unique code" value={code} placeholder="e.g. WEEKEND" onChange={setCode}/>
+      <div className="form-grid"><label className="field"><span>Default start time</span><input className="field__control" type="time" value={start} onChange={e=>setStart(e.target.value)}/></label><label className="field"><span>Default end time</span><input className="field__control" type="time" value={end} onChange={e=>setEnd(e.target.value)}/></label></div>
+      {error&&<div className="form-message error"><Icon name="alert" size={15}/>{error}</div>}
+      <div className="modal__actions"><Action variant="secondary" onClick={()=>setCreating(false)}>Cancel</Action><Action onClick={save}>{editing?"Save changes":"Create Shift"}</Action></div>
+    </div></div>}
+  </div>;
+}
+
 export default function App() {
   const [demoMode,setDemoMode]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [signedIn,setSignedIn]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
@@ -983,6 +1036,7 @@ export default function App() {
   const [profilePhotos,setProfilePhotos]=useState<Partial<Record<Role,string>>>({});
   const [idApprovals,setIdApprovals]=useState<IdApprovalRecord[]>(initialIdApprovals);
   const [deviceRecords,setDeviceRecords]=useState<DeviceRecord[]>(initialDeviceRecords);
+  const [trainingShifts,setTrainingShifts]=useState<TrainingShift[]>(initialTrainingShifts);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
   const nav=navByRole[role];
   const user=users[role];
@@ -992,7 +1046,8 @@ export default function App() {
   const signOut=()=>{setSignedIn(false);setDemoMode(false);setRoleOpen(false);window.history.replaceState(null,"",window.location.pathname);};
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
-    if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
+    if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true}/>;
+    if(active==="Shift Configuration" && role==="Super Admin") return <ShiftConfigurationPage shifts={trainingShifts} setShifts={setTrainingShifts} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
      if(active==="Student Approvals") return <StudentApprovalsPage role={role} notify={notify}/>;
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
@@ -1016,7 +1071,7 @@ export default function App() {
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals]);
+  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts]);
   if(!signedIn) return <AuthScreen
     onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
     onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
