@@ -73,13 +73,21 @@ function mapSupabaseRole(value: string): Role | null {
 }
 async function loadSupabaseAccount(userId: string): Promise<{ role: Role; status: "approved" | "pending" }> {
   const supabase = getSupabaseClient();
-  const { data, error } = await supabase.from("profiles").select("role,is_active,approval_status").eq("id", userId).maybeSingle();
+  // Keep authentication compatible with the currently deployed schema. New OAuth
+  // users are held in the pending state until an administrator creates their
+  // institutional student record; browser metadata never grants approval.
+  const { data, error } = await supabase.from("profiles").select("role,is_active").eq("id", userId).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error("Your sign-in succeeded, but your OnTells profile was not found. Please contact the administrator.");
-  if (data.is_active === false || data.approval_status === "rejected") throw new Error("This account is inactive or has been rejected. Please contact OnTells Academy.");
+  if (data.is_active === false) throw new Error("This account is inactive or has been rejected. Please contact OnTells Academy.");
   const role = mapSupabaseRole(data.role ?? "");
   if (!role) throw new Error("Your account role is not recognised. Please contact the administrator.");
-  return { role, status: data.approval_status && data.approval_status !== "approved" ? "pending" : "approved" };
+  if (role === "Student") {
+    const { data: student, error: studentError } = await supabase.from("students").select("id").eq("profile_id", userId).maybeSingle();
+    if (studentError) throw studentError;
+    if (!student) return { role, status: "pending" };
+  }
+  return { role, status: "approved" };
 }
 function activate(event: KeyboardEvent<HTMLElement>, action?: () => void) {
   if (event.key === "Enter" || event.key === " ") { event.preventDefault(); action?.(); }
