@@ -26,7 +26,7 @@ END;
 $preflight$;
 
 CREATE TABLE public.courses (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT extensions.uuid_generate_v4(),
   organisation_id uuid NOT NULL REFERENCES public.organisations(id) ON DELETE RESTRICT,
   name text NOT NULL CHECK (btrim(name)<>''),
   code text NOT NULL CHECK (btrim(code)<>''),
@@ -44,7 +44,7 @@ CREATE TABLE public.courses (
 -- Each organisation owns its shift definitions. These are reusable operating
 -- windows; they do not replace the actual timetable.
 CREATE TABLE public.training_shifts (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT extensions.uuid_generate_v4(),
   organisation_id uuid NOT NULL REFERENCES public.organisations(id) ON DELETE RESTRICT,
   code text NOT NULL CHECK (btrim(code)<>''),
   name text NOT NULL CHECK (btrim(name)<>''),
@@ -60,7 +60,7 @@ CREATE TABLE public.training_shifts (
 );
 
 CREATE TABLE public.training_batches (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT extensions.uuid_generate_v4(),
   organisation_id uuid NOT NULL REFERENCES public.organisations(id) ON DELETE RESTRICT,
   course_id uuid NOT NULL,
   shift_id uuid NOT NULL,
