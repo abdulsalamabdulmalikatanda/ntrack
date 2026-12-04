@@ -1,0 +1,10 @@
+project_id = "gimfkmqogsypepjeqldq"
+
+# The registration endpoints validate the user's JWT inside the function
+# using @supabase/server. Keep gateway JWT verification disabled only because
+# the function performs its own authentication before any privileged action.
+[functions.list-student-registrations]
+verify_jwt = false
+
+[functions.review-student-registration]
+verify_jwt = false
