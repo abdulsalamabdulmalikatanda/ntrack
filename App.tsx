@@ -1046,7 +1046,7 @@ export default function App() {
   const signOut=()=>{setSignedIn(false);setDemoMode(false);setRoleOpen(false);window.history.replaceState(null,"",window.location.pathname);};
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
-    if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true}/>;
+    if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
     if(active==="Shift Configuration" && role==="Super Admin") return <ShiftConfigurationPage shifts={trainingShifts} setShifts={setTrainingShifts} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
      if(active==="Student Approvals") return <StudentApprovalsPage role={role} notify={notify}/>;
