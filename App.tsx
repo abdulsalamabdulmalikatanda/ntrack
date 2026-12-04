@@ -1027,6 +1027,7 @@ export default function App() {
   const [realAccount,setRealAccount]=useState(false);
   const [accountStatus,setAccountStatus]=useState<"approved"|"pending"|"error">("approved");
   const [accountMessage,setAccountMessage]=useState("");
+  const [passwordRecovery,setPasswordRecovery]=useState(false);
   const [demoMode,setDemoMode]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [signedIn,setSignedIn]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [role,setRole]=useState<Role>(()=>new URLSearchParams(window.location.search).get("attendance")==="1"?"Student":"Admin");
@@ -1063,10 +1064,30 @@ export default function App() {
       setDemoMode(false); setRealAccount(true); setSignedIn(true);
     } catch (cause) { await supabase.auth.signOut().catch(() => undefined); throw cause; }
   };
+  const handleGoogleSignIn = async () => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } } });
+    if (error) throw error;
+  };
+  const handlePasswordReset = async (email: string) => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) throw error;
+  };
+  const handleUpdatePassword = async (password: string) => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    await supabase.auth.signOut();
+    setPasswordRecovery(false); setRealAccount(false); setSignedIn(false);
+  };
   useEffect(() => {
     let active = true;
+    let subscription: { unsubscribe: () => void } | undefined;
     try {
       const supabase = getSupabaseClient();
+      const authListener = supabase.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true); });
+      subscription = authListener.data.subscription;
       void supabase.auth.getSession().then(async ({ data, error }) => {
         if (error) throw error;
         if (!data.session?.user) return;
@@ -1080,7 +1101,7 @@ export default function App() {
         setRealAccount(true);
       });
     } catch { /* Supabase is optional for the local sample workspace. */ }
-    return () => { active = false; };
+    return () => { active = false; subscription?.unsubscribe(); };
   }, []);
   const navigate=(page:string)=>{setActive(page);setMobileOpen(false);window.scrollTo(0,0);};
   const changeRole=(next:Role)=>{setRole(next);setActive("Dashboard");setRoleOpen(false);notify(`Demo role changed to ${next}.`);};
@@ -1120,14 +1141,18 @@ export default function App() {
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches]);
-  if(realAccount) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
+  if(realAccount && !passwordRecovery) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
     <span className="page-title">{accountStatus === "pending" ? "Application awaiting approval" : accountStatus === "error" ? "Account access needs attention" : "Signed in to OnTells Academy"}</span>
     <span className="page-subtitle">{accountStatus === "pending" ? "Your student account is awaiting administrator review. Protected academic records and attendance remain restricted until approval." : accountStatus === "error" ? accountMessage : "Your email and password were verified successfully. The original dashboard is being connected to live institutional records in the next implementation stage. Sample records are intentionally not shown to real accounts."}</span>
     {accountStatus === "approved" && <div className="status-banner"><Icon name="shield"/><div><strong>Secure account verified</strong><span>Account role: {role}. Your authenticated session is active.</span></div></div>}
     <button className="action action--primary auth-submit" type="button" onClick={() => void signOut()}>Sign out</button>
   </div></div></div>;
-  if(!signedIn) return <AuthScreen
+  if(!signedIn || passwordRecovery) return <AuthScreen
     onSignIn={handleSignIn}
+    onGoogleSignIn={handleGoogleSignIn}
+    onPasswordReset={handlePasswordReset}
+    onUpdatePassword={handleUpdatePassword}
+    passwordRecovery={passwordRecovery}
     onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
     onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
   />;
