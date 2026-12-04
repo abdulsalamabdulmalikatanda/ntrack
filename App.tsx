@@ -13,7 +13,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Admin Management", icon: "shield" },
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" },
     { label: "Instructors", icon: "users" },
-    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" }, { label: "Shift Configuration", icon: "clock" },
+    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" },
     { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
@@ -849,7 +849,7 @@ function AuditPage({ attendanceAudit }:{attendanceAudit:AttendanceAuditEntry[]})
   {selected&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Audit record details</span><span>{selected.timestamp}</span></div><button className="icon-action" type="button" onClick={()=>setSelected(null)} aria-label="Close audit details"><Icon name="close"/></button></div><div className="audit-detail-grid"><div><span>Actor</span><strong>{selected.actor}</strong></div><div><span>Action</span><strong>{selected.action}</strong></div><div><span>Affected account / target</span><strong>{selected.student}</strong></div><div><span>Previous value</span><strong>{selected.before}</strong></div><div><span>New value</span><strong>{selected.after}</strong></div><div><span>Category</span><strong>{selected.category||"Attendance / system"}</strong></div><div className="audit-detail-reason"><span>Reason / details</span><strong>{selected.reason||"No additional reason supplied."}</strong></div></div><div className="modal__actions"><Action variant="secondary" onClick={()=>setSelected(null)}>Close</Action></div></div></div>}
  </>;
 }
-function InstitutionSettingsPage({notify}:{notify:(t:string)=>void}) {
+function InstitutionSettingsPage({notify,shifts,setShifts}:{notify:(t:string)=>void;shifts:TrainingShift[];setShifts:Dispatch<SetStateAction<TrainingShift[]>>}) {
   const [institutionName,setInstitutionName]=useState("N-Tells");
   const [academicYear,setAcademicYear]=useState("2026/2027");
   const [studentPrefix,setStudentPrefix]=useState("ONT");
@@ -910,6 +910,7 @@ function InstitutionSettingsPage({notify}:{notify:(t:string)=>void}) {
         <div className="setting-row"><div><strong>Enforce permissions and policies on server</strong><span>Client-side settings alone cannot provide access control.</span></div><Badge tone="warning">Backend required</Badge></div>
       </div>
     </div>
+    <div style={{marginTop:20}}><ShiftConfigurationPage shifts={shifts} setShifts={setShifts} notify={notify}/></div>
     {error&&<div className="form-message error"><Icon name="alert" size={15}/>{error}</div>}
     <div className="settings-footer"><span>Changes remain local to this preview session.</span><Action icon="check" onClick={save}>Save institution settings</Action></div>
   </>;
@@ -990,7 +991,7 @@ function ShiftConfigurationPage({ shifts, setShifts, notify }:{shifts:TrainingSh
   };
   const toggle=(shift:TrainingShift)=>{const next=shift.status==="Active"?"Inactive":"Active";setShifts(current=>current.map(s=>s.id===shift.id?{...s,status:next}:s));notify(next==="Active"?"Shift activated.":"Shift deactivated. Existing batch references must be retained.");};
   return <div>
-    <div className="hero-row"><div><span className="page-title">Shift Configuration</span><span className="page-subtitle">Set institution-wide shift names and default times used when creating Training Batches.</span></div><Action icon="plus" onClick={openCreate}>Create Shift</Action></div>
+    <div className="hero-row"><div><span className="page-title">Training Shifts</span><span className="page-subtitle">Define institution-wide Morning, Afternoon and Evening shift groups and their general operating windows. Individual class times always come from the timetable.</span></div><Action icon="plus" onClick={openCreate}>Create Shift</Action></div>
     <div className="kpi-grid">
       <Kpi label="Total shifts" value={String(shifts.length)} change="Configured shift definitions" icon="clock" tone="blue"/>
       <Kpi label="Active shifts" value={String(activeCount)} change="Available for new batches" icon="check" tone="green"/>
@@ -998,7 +999,7 @@ function ShiftConfigurationPage({ shifts, setShifts, notify }:{shifts:TrainingSh
       <Kpi label="Time rules" value="Flexible" change="Timetable times can differ" icon="calendar" tone="coral"/>
     </div>
     <div className="card directory-card">
-      <SectionTitle title="Institution shifts" subtitle="Deactivate a shift instead of deleting it so historical batch references can remain valid."/>
+      <SectionTitle title="Institution training shifts" subtitle="Deactivate a shift instead of deleting it so historical batch references can remain valid."/>
       <div className="data-table" style={{marginTop:18}}>
         <div className="data-table__head" style={{gridTemplateColumns:"1.1fr 1fr 1fr .8fr 1fr"}}><span>Shift</span><span>Code</span><span>Default time</span><span>Status</span><span>Actions</span></div>
         {shifts.map(shift=><div className="data-table__row" key={shift.id} style={{gridTemplateColumns:"1.1fr 1fr 1fr .8fr 1fr"}}>
@@ -1050,7 +1051,6 @@ export default function App() {
   const page=useMemo(()=>{
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} role={role} notify={notify}/>;
-    if(active==="Shift Configuration" && role==="Super Admin") return <ShiftConfigurationPage shifts={trainingShifts} setShifts={setTrainingShifts} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
      if(active==="Student Approvals") return <StudentApprovalsPage role={role} notify={notify}/>;
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
@@ -1072,7 +1072,7 @@ export default function App() {
       return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify} approval={approval} onSubmitApproval={()=>setIdApprovals(current=>current.map(record=>record.id===id?{...record,status:"Pending",reason:undefined,submittedAt:"Just now"}:record))}/>;
     }
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
-    if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
+    if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify} shifts={trainingShifts} setShifts={setTrainingShifts}/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches]);
   if(!signedIn) return <AuthScreen
