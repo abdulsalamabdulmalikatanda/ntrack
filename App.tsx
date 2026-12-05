@@ -4,10 +4,12 @@ import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl
 import AuthScreen from "./pages/AuthScreen";
 import Dashboard from "./pages/Dashboard";
 import { users } from "./data/demoData";
+import { getSupabaseClient } from "./src/lib/supabase";
 import { initialTrainingShifts, initialTrainingBatches, initialBatchInstructorAssignments, type TrainingShift, type TrainingBatch, type TrainingBatchInstructorAssignment } from "./data/trainingBatches";
 import TrainingBatchesPage from "./pages/TrainingBatchesPage";
 import InstructorAssignmentsPage from "./pages/InstructorAssignmentsPage";
 import { initialAcademicCourses, initialAcademicStudents, initialAcademicInstructors, type AcademicInstructor } from "./data/academicData";
+import { getInstitutionOverview, listInstitutionStudents, listInstitutionInstructors, type InstitutionOverview, type InstitutionStudent, type InstitutionInstructor } from "./src/services/institutionWorkspaceService";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -66,6 +68,28 @@ const initialDeviceRecords:DeviceRecord[] = [
   {id:"DEV-005",owner:"Executive Office",ownerId:"STF-26-003",role:"Super Admin",device:"iPhone · Safari",platform:"iOS",lastSeen:"Today · 08:05",status:"Active"}
 ];
 
+function mapSupabaseRole(value: string): Role | null {
+  const roles: Record<string, Role> = { super_admin: "Super Admin", admin: "Admin", teacher: "Instructor", instructor: "Instructor", student: "Student" };
+  return roles[value] ?? null;
+}
+async function loadSupabaseAccount(userId: string): Promise<{ role: Role; status: "approved" | "pending"; full_name: string | null; email: string | null; avatar_url: string | null }> {
+  const supabase = getSupabaseClient();
+  // Keep authentication compatible with the currently deployed schema. New OAuth
+  // users are held in the pending state until an administrator creates their
+  // institutional student record; browser metadata never grants approval.
+  const { data, error } = await supabase.from("profiles").select("role,is_active,full_name,email,avatar_url").eq("id", userId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Your sign-in succeeded, but your OnTells profile was not found. Please contact the administrator.");
+  if (data.is_active === false) throw new Error("This account is inactive or has been rejected. Please contact OnTells Academy.");
+  const role = mapSupabaseRole(data.role ?? "");
+  if (!role) throw new Error("Your account role is not recognised. Please contact the administrator.");
+  if (role === "Student") {
+    const { data: student, error: studentError } = await supabase.from("students").select("id").eq("profile_id", userId).maybeSingle();
+    if (studentError) throw studentError;
+    if (!student) return { role, status: "pending", full_name: data.full_name, email: data.email, avatar_url: data.avatar_url };
+  }
+  return { role, status: "approved", full_name: data.full_name, email: data.email, avatar_url: data.avatar_url };
+}
 function activate(event: KeyboardEvent<HTMLElement>, action?: () => void) {
   if (event.key === "Enter" || event.key === " ") { event.preventDefault(); action?.(); }
 }
@@ -94,6 +118,17 @@ function DirectoryPage({ page, notify, role, idApprovals, setIdApprovals, profil
     <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><div role="searchbox" contentEditable suppressContentEditableWarning data-placeholder={`Search ${page.toLowerCase()}…`} onInput={(e)=>setQuery(e.currentTarget.textContent || "")}/></div><SelectControl options={config.filters} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile(`${page.toLowerCase().replaceAll(" ","-")}.csv`,[config.headers,...visible].map(r=>r.join(",")).join("\n"))}>Export CSV</Action></div>
     <div className="card directory-card"><DataTable headers={config.headers} rows={visible} onRow={(row)=>notify(`${row[1] || row[0]} opened in read-only demo mode.`)}/>{visible.length===0 && <StateBlock icon="search" title="No matching records" detail="Try another search term or filter."/ >}</div>
     {page==="Students"&&<IdApprovalsPage records={idApprovals} setRecords={setIdApprovals} notify={notify} profilePhotos={profilePhotos} recordRole="Student"/>}\n    {formOpen && <RecordModal title={config.action} page={page} onClose={()=>setFormOpen(false)} onSave={()=>{setFormOpen(false);notify(`${config.action} saved locally. Backend persistence is not connected.`);}}/>}
+  </>;
+}
+
+function LiveDirectoryPage({ title, headers, rows, notify }: { title: string; headers: string[]; rows: string[][]; notify: (message: string) => void }) {
+  const [query, setQuery] = useState("");
+  const visible = rows.filter((row) => row.join(" ").toLowerCase().includes(query.toLowerCase()));
+  const csv = [headers, ...visible].map((row) => row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\\n");
+  return <>
+    <div className="hero-row"><div><span className="page-title">{title}</span><span className="page-subtitle">Live records from the OnTells Academy database. Read-only while secure management actions are being connected.</span></div><Action variant="secondary" icon="download" onClick={() => downloadFile(title.toLowerCase().replaceAll(" ", "-") + ".csv", csv)}>Export CSV</Action></div>
+    <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label={"Search " + title} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search " + title.toLowerCase() + "…"}/></div></div>
+    <div className="card directory-card"><DataTable headers={headers} rows={visible} onRow={(row) => notify((row[1] || row[0]) + " is shown from the live database. Editing is not enabled yet.")}/>{visible.length === 0 && <StateBlock icon="search" title="No matching records" detail="Try another search term."/>}</div>
   </>;
 }
 
@@ -1009,6 +1044,16 @@ function ShiftConfigurationPage({ shifts, setShifts, notify }:{shifts:TrainingSh
 }
 
 export default function App() {
+  const [realAccount,setRealAccount]=useState(false);
+  const [accountName,setAccountName]=useState("");
+  const [liveOverview,setLiveOverview]=useState<InstitutionOverview|null>(null);
+  const [liveStudents,setLiveStudents]=useState<InstitutionStudent[]>([]);
+  const [liveInstructors,setLiveInstructors]=useState<InstitutionInstructor[]>([]);
+  const [workspaceLoading,setWorkspaceLoading]=useState(false);
+  const [workspaceError,setWorkspaceError]=useState("");
+  const [accountStatus,setAccountStatus]=useState<"approved"|"pending"|"error">("approved");
+  const [accountMessage,setAccountMessage]=useState("");
+  const [passwordRecovery,setPasswordRecovery]=useState(false);
   const [demoMode,setDemoMode]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [signedIn,setSignedIn]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [role,setRole]=useState<Role>(()=>new URLSearchParams(window.location.search).get("attendance")==="1"?"Student":"Admin");
@@ -1031,15 +1076,101 @@ export default function App() {
   const [batchInstructorAssignments,setBatchInstructorAssignments]=useState<TrainingBatchInstructorAssignment[]>(initialBatchInstructorAssignments);
   const [academicInstructors,setAcademicInstructors]=useState<AcademicInstructor[]>(initialAcademicInstructors);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
-  const nav=navByRole[role];
-  const user=users[role];
+  const nav=realAccount ? navByRole[role].filter(item => ["Dashboard", "Students", "Instructors"].includes(item.label)) : navByRole[role];
+  const user=realAccount
+    ? { ...users[role], name: accountName || users[role].name, initials: (accountName || users[role].name).split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase() }
+    : users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
+  const loadWorkspace = async (accessToken: string) => {
+    setWorkspaceLoading(true);
+    setWorkspaceError("");
+    try {
+      const [overview, students, instructors] = await Promise.all([
+        getInstitutionOverview(accessToken),
+        listInstitutionStudents(accessToken),
+        listInstitutionInstructors(accessToken),
+      ]);
+      setLiveOverview(overview);
+      setLiveStudents(students);
+      setLiveInstructors(instructors);
+    } catch (cause) {
+      setLiveOverview(null);
+      setLiveStudents([]);
+      setLiveInstructors([]);
+      setWorkspaceError(cause instanceof Error ? cause.message : "Unable to load the OnTells workspace.");
+    } finally {
+      setWorkspaceLoading(false);
+    }
+  };
+  const handleSignIn = async (email: string, password: string) => {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) throw error;
+    if (!data.user) throw new Error("Authentication did not return a user account.");
+    try {
+      const account = await loadSupabaseAccount(data.user.id);
+      setRole(account.role); setAccountStatus(account.status); setAccountMessage("");
+      setAccountName(account.full_name || account.email || "OnTells user");
+      if (account.status === "approved" && (account.role === "Admin" || account.role === "Super Admin") && data.session?.access_token) {
+        await loadWorkspace(data.session.access_token);
+      }
+      setDemoMode(false); setRealAccount(true); setSignedIn(true);
+    } catch (cause) { await supabase.auth.signOut().catch(() => undefined); throw cause; }
+  };
+  const handleGoogleSignIn = async () => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } } });
+    if (error) throw error;
+  };
+  const handlePasswordReset = async (email: string) => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) throw error;
+  };
+  const handleUpdatePassword = async (password: string) => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    await supabase.auth.signOut();
+    setPasswordRecovery(false); setRealAccount(false); setSignedIn(false);
+  };
+  useEffect(() => {
+    let active = true;
+    let subscription: { unsubscribe: () => void } | undefined;
+    try {
+      const supabase = getSupabaseClient();
+      const authListener = supabase.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true); });
+      subscription = authListener.data.subscription;
+      void supabase.auth.getSession().then(async ({ data, error }) => {
+        if (error) throw error;
+        if (!data.session?.user) return;
+        const account = await loadSupabaseAccount(data.session.user.id);
+        if (!active) return;
+        setRole(account.role); setAccountStatus(account.status); setAccountMessage("");
+        setAccountName(account.full_name || account.email || "OnTells user");
+        if (account.status === "approved" && (account.role === "Admin" || account.role === "Super Admin")) {
+          await loadWorkspace(data.session.access_token);
+        }
+        setRealAccount(true); setSignedIn(true);
+      }).catch(cause => {
+        if (!active) return;
+        setAccountStatus("error"); setAccountMessage(cause instanceof Error ? cause.message : "Unable to restore your OnTells account.");
+        setRealAccount(true);
+      });
+    } catch { /* Supabase is optional for the local sample workspace. */ }
+    return () => { active = false; subscription?.unsubscribe(); };
+  }, []);
   const navigate=(page:string)=>{setActive(page);setMobileOpen(false);window.scrollTo(0,0);};
   const changeRole=(next:Role)=>{setRole(next);setActive("Dashboard");setRoleOpen(false);notify(`Demo role changed to ${next}.`);};
-  const signOut=()=>{setSignedIn(false);setDemoMode(false);setRoleOpen(false);window.history.replaceState(null,"",window.location.pathname);};
+  const signOut=async()=>{
+    if (!demoMode) { try { await getSupabaseClient().auth.signOut(); } catch { /* Return to sign-in even if the network is unavailable. */ } }
+    setRealAccount(false); setAccountStatus("approved"); setAccountMessage("");
+    setSignedIn(false); setDemoMode(false); setRoleOpen(false);
+    window.history.replaceState(null,"",window.location.pathname);
+  };
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
-    if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
+    if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
@@ -1048,6 +1179,8 @@ export default function App() {
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
     if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos} setAuditEntries={setAttendanceAudit} batches={trainingBatches} batchAssignments={batchInstructorAssignments} setBatchAssignments={setBatchInstructorAssignments} instructors={academicInstructors} setInstructors={setAcademicInstructors}/>;
+    if(active==="Students" && realAccount) return <LiveDirectoryPage title="Students" headers={["Student ID","Student","Email","Admission date","Status"]} rows={liveStudents.map(student=>[student.student_number,student.full_name,student.email,student.admission_date||"—",student.is_active?"Active":"Inactive"])} notify={notify}/>;
+    if(active==="Instructors" && realAccount) return <LiveDirectoryPage title="Instructors" headers={["Staff ID","Instructor","Email","Department","Status"]} rows={liveInstructors.map(instructor=>[instructor.employee_number||"—",instructor.full_name,instructor.email,instructor.department,instructor.is_active?"Active":"Inactive"])} notify={notify}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify} role={role} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
     
@@ -1066,8 +1199,20 @@ export default function App() {
     if(active==="Training Shifts" && role==="Super Admin") return <ShiftConfigurationPage shifts={trainingShifts} setShifts={setTrainingShifts} notify={notify}/>;
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches]);
-  if(!signedIn) return <AuthScreen
+  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches,realAccount,liveOverview,liveStudents,liveInstructors,accountName]);
+  if(realAccount && !passwordRecovery && (role === "Student" || role === "Instructor" || accountStatus !== "approved")) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
+    <span className="page-title">{accountStatus === "pending" ? "Application awaiting approval" : accountStatus === "error" ? "Account access needs attention" : "Signed in to OnTells Academy"}</span>
+    <span className="page-subtitle">{accountStatus === "pending" ? "Your student account is awaiting administrator review. Protected academic records and attendance remain restricted until approval." : accountStatus === "error" ? accountMessage : "Your email and password were verified successfully. The original dashboard is being connected to live institutional records in the next implementation stage. Sample records are intentionally not shown to real accounts."}</span>
+    {accountStatus === "approved" && <div className="status-banner"><Icon name="shield"/><div><strong>Secure account verified</strong><span>Account role: {role}. Your authenticated session is active.</span></div></div>}
+    <button className="action action--primary auth-submit" type="button" onClick={() => void signOut()}>Sign out</button>
+  </div></div></div>;
+  if(realAccount && !passwordRecovery && (role === "Admin" || role === "Super Admin") && !liveOverview) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card"><span className="page-title">{workspaceLoading ? "Loading your OnTells workspace" : "Workspace connection needs attention"}</span><span className="page-subtitle">{workspaceLoading ? "Your account is verified. The app is retrieving live institutional records." : workspaceError || "The live workspace could not be loaded."}</span>{!workspaceLoading && <button className="action action--primary auth-submit" type="button" onClick={() => { void getSupabaseClient().auth.getSession().then(({data}) => { if(data.session?.access_token) void loadWorkspace(data.session.access_token); }); }}>Retry connection</button>}<button className="action action--secondary auth-submit" type="button" onClick={() => void signOut()}>Sign out</button></div></div></div>;
+  if(!signedIn || passwordRecovery) return <AuthScreen
+    onSignIn={handleSignIn}
+    onGoogleSignIn={handleGoogleSignIn}
+    onPasswordReset={handlePasswordReset}
+    onUpdatePassword={handleUpdatePassword}
+    passwordRecovery={passwordRecovery}
     onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
     onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
   />;
@@ -1075,11 +1220,11 @@ export default function App() {
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
       <div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div>
       <div className="role-card" role={demoMode ? "button" : undefined} tabIndex={demoMode ? 0 : undefined} onClick={demoMode ? ()=>setRoleOpen(true) : undefined} onKeyDown={demoMode ? (e)=>activate(e,()=>setRoleOpen(true)) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{user.title}</span></div><Icon name="arrow" size={15}/></div>
-      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span>{item.label==="Student Approvals"&&<small>12</small>}</div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className="nav-item" onClick={()=>navigate(role==="Student"?"My Profile":"Settings")}><Icon name="person"/><span>Profile</span></div>}<div className="nav-item" onClick={signOut}><Icon name="logout"/><span>Sign out</span></div></nav>
-      <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>Demo data online</strong><span>No backend connected</span></div></div><span className="version">NTrack frontend preview · v1.1</span></div>
+      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span>{item.label==="Student Approvals"&&demoMode&&<small>12</small>}</div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className="nav-item" onClick={()=>navigate(role==="Student"?"My Profile":"Settings")}><Icon name="person"/><span>Profile</span></div>}<div className="nav-item" onClick={signOut}><Icon name="logout"/><span>Sign out</span></div></nav>
+      <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>{realAccount ? "Live data connected" : "Demo data online"}</strong><span>{realAccount ? "OnTells secure workspace" : "No backend connected"}</span></div></div><span className="version">NTrack frontend preview · v1.1</span></div>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>Local demo</span></div><div className="icon-action" onClick={()=>navigate("Notifications")}><Icon name="bell"/><i/></div><div className="profile" onClick={demoMode ? ()=>setRoleOpen(true) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
+      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>{realAccount ? "Live workspace" : "Local demo"}</span></div><div className="icon-action" onClick={()=>navigate("Notifications")}><Icon name="bell"/><i/></div><div className="profile" onClick={demoMode ? ()=>setRoleOpen(true) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
       <main className="main-content">{page}</main>
       <div className="mobile-nav">{nav.slice(0,4).map(item=><div className={active===item.label?"active":""} key={item.label} onClick={()=>navigate(item.label)}><Icon name={item.icon}/><span>{item.label.replace(" Management","").replace("Student ","")}</span></div>)}</div>
     </div>

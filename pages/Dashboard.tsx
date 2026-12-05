@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Role, IconName } from "../types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle } from "../components/ui";
 import { users } from "../data/demoData";
+import type { InstitutionOverview } from "../src/services/institutionWorkspaceService";
 
 const sessionRows = [
   ["CSC-201", "Computer Studies", "Today · 09:00", "34 / 42", "In progress"],
@@ -23,8 +24,30 @@ const roleMetrics: Record<Role, [string, string, string, IconName, string][]> = 
 };
 
 
-export default function Dashboard({ role, navigate, openModal }: { role: Role; navigate: (page: string) => void; openModal: (type: string) => void }) {
-  const firstName = users[role].name.split(" ")[0].replace("Dr.", "").trim();
+export default function Dashboard({ role, navigate, openModal, liveOverview, displayName }: { role: Role; navigate: (page: string) => void; openModal: (type: string) => void; liveOverview?: InstitutionOverview | null; displayName?: string }) {
+  const firstName = (displayName || users[role].name).split(" ")[0].replace("Dr.", "").trim();
+  if (liveOverview && (role === "Admin" || role === "Super Admin")) return <>
+    <div className="hero-row"><div><span className="page-title">Good day, {firstName}</span><span className="page-subtitle">Live institutional overview for {liveOverview.organisation.name}.</span></div><div className="hero-actions"><Action variant="secondary" icon="users" onClick={() => navigate("Students")}>View students</Action><Action icon="users" onClick={() => navigate("Instructors")}>View instructors</Action></div></div>
+    <div className="kpi-grid">
+      <Kpi label="Active students" value={String(liveOverview.active_students)} change="Current institutional records" icon="users" tone="coral"/>
+      <Kpi label="Active instructors" value={String(liveOverview.active_instructors)} change="Current staff records" icon="person" tone="blue"/>
+      <Kpi label="Active classes" value={String(liveOverview.active_classes)} change="Configured class groups" icon="book" tone="amber"/>
+      <Kpi label="Sessions today" value={String(liveOverview.sessions_today)} change="Scheduled in institution time" icon="calendar" tone="green"/>
+    </div>
+    <div className="analytics-grid">
+      <div className="card quick-card"><SectionTitle title="Institution records" subtitle="Open the live directories backed by OnTells records."/>
+        <Quick icon="users" title="Student directory" detail={liveOverview.active_students + " active student records"} action="Open" onClick={() => navigate("Students")}/>
+        <Quick icon="person" title="Instructor directory" detail={liveOverview.active_instructors + " active instructor records"} action="Open" onClick={() => navigate("Instructors")}/>
+        <Quick icon="calendar" title="Training batches" detail="Manage training groups and delivery schedules" action="Open" onClick={() => navigate("Training Batches")}/>
+      </div>
+      <div className="card quick-card"><SectionTitle title="Next implementation areas" subtitle="These screens remain disabled for live accounts until their secure data services are connected."/>
+        <Quick icon="book" title="Courses and enrolments" detail="Course catalogue and student batch enrolments" action="Pending" onClick={() => navigate("Courses")}/>
+        <Quick icon="scan" title="Attendance" detail="Session-linked attendance and secure check-in" action="Pending" onClick={() => navigate("Attendance Management")}/>
+        <Quick icon="chart" title="Reports" detail="Verified attendance and academic reporting" action="Pending" onClick={() => navigate("Reports")}/>
+      </div>
+    </div>
+    <div className="data-note">Live data is retrieved through an authenticated server endpoint and scoped to the OnTells Academy organisation. Unconnected demo metrics are intentionally hidden.</div>
+  </>;
   const action = role === "Student" ? ["Check in now","Check In","scan"] : role === "Instructor" ? ["Open scanner","QR Attendance Scanner","scan"] : ["Open attendance", role === "Admin" ? "Attendance Management" : "Attendance","plus"];
   if (role === "Super Admin") return <>
     <div className="hero-row"><div><span className="page-title">Institutional oversight</span><span className="page-subtitle">A high-level view of institutional performance, governance and matters requiring executive attention.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={() => downloadFile("ntrack-institution-summary.csv","Metric,Value\\nStudents,1248\\nAdministrators,6\\nInstructors,48\\nAttendance,92.4%")}>Export overview</Action><Action icon="shield" onClick={() => navigate("Admin Management")}>Manage admins</Action></div></div>
