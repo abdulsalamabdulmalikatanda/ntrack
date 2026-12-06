@@ -84,3 +84,16 @@ Each migration has a corresponding read-only verification SQL draft. Emergency r
 - Replace demo-only role switching and local state with authenticated server data.
 - Add tests for every role, tenant boundary, attendance path and historical transfer.
 - Deploy a preview only after build and integration checks pass.
+
+
+## Draft Migration 0009 — Public RPC boundary and certificate integrity
+
+Files:
+- `0009_rpc_boundary_and_certificate_integrity.sql`
+- `0009_rpc_boundary_and_certificate_integrity_verification.sql`
+
+Adds a narrow set of `public` PostgREST RPC wrappers for authenticated workflows while keeping the underlying SECURITY DEFINER implementations in the non-exposed `private` schema. The wrappers do not accept actor IDs or roles; authorisation remains in the private functions and uses the caller's `auth.uid()`.
+
+Also adds a composite foreign key so a certificate's batch and course must match the same training batch in the same organisation.
+
+Draft only. No SQL has been applied or executed against the Supabase project. The verification file checks the composite FK, wrapper existence and role privileges after application.
