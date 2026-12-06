@@ -89,13 +89,13 @@ Deno.serve(async (req: Request) => {
       const { data: duplicate } = await admin.from("profiles").select("id").eq("email", email).neq("id", profileId).maybeSingle();
       if (duplicate) return fail("EMAIL_IN_USE", "Another account already uses this email address.", 409, origin);
       if (email !== target.email) {
-        const { error: authUpdateError } = await admin.auth.admin.updateUserById(profileId, { email, email_confirm: true });
+        const { error: authUpdateError } = await admin.auth.admin.updateUserById(profileId, { email });
         if (authUpdateError) return fail("EMAIL_UPDATE_FAILED", "The email address could not be updated. No profile changes were saved.", 502, origin);
       }
-      const { error: updateError } = await admin.from("profiles").update({ full_name: fullName, email, phone, updated_at: new Date().toISOString() }).eq("id", profileId).eq("organisation_id", org.id).eq("role", "admin");
+      const { error: updateError } = await admin.from("profiles").update({ full_name: fullName, phone, updated_at: new Date().toISOString() }).eq("id", profileId).eq("organisation_id", org.id).eq("role", "admin");
       if (updateError) return fail("UPDATE_FAILED", "Unable to save the Admin details.", 500, origin);
       await audit(admin, org.id, actor, "admin_account.updated", "profile", profileId, { changed_fields: ["full_name", "email", "phone"] });
-      return reply({ success: true, data: { profile_id: profileId } }, 200, origin);
+      return reply({ success: true, data: { profile_id: profileId, email_change_pending: email !== target.email } }, 200, origin);
     }
 
     if (action === "set_admin_status") {
