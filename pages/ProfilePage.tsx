@@ -370,7 +370,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
           <div><span>Institution status</span><strong>{organisation.is_active ? "Active" : "Inactive"}</strong></div>
           <div><span>Contact email</span><strong>{organisation.contact_email || "Not provided"}</strong></div>
           <div><span>Contact phone</span><strong>{organisation.contact_phone || "Not provided"}</strong></div>
-        </div> : <div className="profile-readonly-note"><Icon name="info" size={16}/><span>{orgMessage || "No organisation details are available for this account."}</span></div>}
+        </div> : <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>{orgMessage || "No organisation details are available for this account."}</span></div>}
       </section>}
 
       <section className="card profile-card profile-card--account">
