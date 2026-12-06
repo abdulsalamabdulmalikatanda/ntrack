@@ -182,17 +182,25 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
-  IF TG_OP = 'INSERT' OR NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+  IF TG_OP = 'INSERT' THEN
     SELECT p.role, p.organisation_id
       INTO v_actor_role, v_actor_org
     FROM public.profiles AS p
     WHERE p.id = NEW.created_by AND p.is_active = true;
+  ELSIF NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+    SELECT p.role, p.organisation_id
+      INTO v_actor_role, v_actor_org
+    FROM public.profiles AS p
+    WHERE p.id = NEW.created_by AND p.is_active = true;
+  ELSE
+    v_actor_role := 'admin';
+    v_actor_org := NEW.organisation_id;
+  END IF;
 
-    IF v_actor_role IS NULL OR v_actor_role NOT IN ('admin', 'super_admin')
-       OR (v_actor_role = 'admin' AND v_actor_org IS DISTINCT FROM NEW.organisation_id) THEN
-      RAISE EXCEPTION 'Only an authorised Admin or Super Admin can create a timetable.'
-        USING ERRCODE = '42501';
-    END IF;
+  IF v_actor_role IS NULL OR v_actor_role NOT IN ('admin', 'super_admin')
+     OR (v_actor_role = 'admin' AND v_actor_org IS DISTINCT FROM NEW.organisation_id) THEN
+    RAISE EXCEPTION 'Only an authorised Admin or Super Admin can create or reassign a timetable.'
+      USING ERRCODE = '42501';
   END IF;
 
   RETURN NEW;
@@ -249,6 +257,8 @@ BEGIN
       t.start_time,
       t.end_time,
       t.closeout_minutes,
+      b.starts_on AS batch_starts_on,
+      b.ends_on AS batch_ends_on,
       o.timezone
     FROM public.batch_timetables AS t
     JOIN public.organisations AS o ON o.id = t.organisation_id
@@ -266,8 +276,16 @@ BEGIN
     CROSS JOIN LATERAL (
       SELECT gs::date AS session_date
       FROM pg_catalog.generate_series(
-        GREATEST(p_from_date, COALESCE(e.starts_on, p_from_date))::timestamp,
-        LEAST(p_through_date, COALESCE(e.ends_on, p_through_date))::timestamp,
+        GREATEST(
+          p_from_date,
+          COALESCE(e.starts_on, p_from_date),
+          COALESCE(e.batch_starts_on, p_from_date)
+        )::timestamp,
+        LEAST(
+          p_through_date,
+          COALESCE(e.ends_on, p_through_date),
+          COALESCE(e.batch_ends_on, p_through_date)
+        )::timestamp,
         interval '1 day'
       ) AS gs
       WHERE e.schedule_type = 'weekly'
@@ -278,6 +296,8 @@ BEGIN
       SELECT e.one_time_date
       WHERE e.schedule_type = 'one_time'
         AND e.one_time_date BETWEEN p_from_date AND p_through_date
+        AND (e.batch_starts_on IS NULL OR e.one_time_date >= e.batch_starts_on)
+        AND (e.batch_ends_on IS NULL OR e.one_time_date <= e.batch_ends_on)
     ) AS d
   ),
   inserted AS (
@@ -420,6 +440,10 @@ BEGIN
   WHERE id = p_timetable_id;
 
   IF v_timetable.schedule_type = 'one_time' THEN
+    IF v_timetable.one_time_date < v_today THEN
+      RAISE EXCEPTION 'A one-time timetable cannot be published for a past date.'
+        USING ERRCODE = '22023';
+    END IF;
     v_inserted := private.generate_batch_sessions(
       v_timetable.one_time_date, v_timetable.one_time_date, v_timetable.batch_id
     );
@@ -528,6 +552,7 @@ CREATE POLICY batch_timetables_read_scoped
           )
           OR (
             p.role = 'instructor'
+            AND batch_timetables.status = 'published'
             AND EXISTS (
               SELECT 1 FROM public.batch_instructors AS bi
               WHERE bi.organisation_id = batch_timetables.organisation_id
@@ -548,6 +573,7 @@ CREATE POLICY batch_timetables_read_scoped
           )
           OR (
             p.role = 'student'
+            AND batch_timetables.status = 'published'
             AND EXISTS (
               SELECT 1 FROM public.batch_enrolments AS e
               WHERE e.organisation_id = batch_timetables.organisation_id
