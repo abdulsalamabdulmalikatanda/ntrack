@@ -163,7 +163,7 @@ begin
     where organisation_id = v_student.organisation_id
       and student_number ~ ('^ONT-' || to_char(current_date, 'YY') || '-[0-9]+$');
 
-    v_student_number := 'ONT-26-' || lpad(v_next_number::text, 3, '0');
+    v_student_number := 'ONT-' || to_char(current_date, 'YY') || '-' || lpad(v_next_number::text, 3, '0');
 
     insert into public.students (
       profile_id, organisation_id, student_number, admission_date, is_active
