@@ -33,7 +33,9 @@ SELECT conrelid::regclass AS table_name, conname
 FROM pg_catalog.pg_constraint
 WHERE conname IN (
   'batch_timetables_batch_same_org_fk',
-  'batch_sessions_timetable_same_org_fk',
+  'batch_timetables_org_id_unique',
+  'batch_timetables_org_id_batch_unique',
+  'batch_sessions_timetable_batch_same_org_fk',
   'batch_sessions_batch_same_org_fk'
 )
 ORDER BY conname;
