@@ -14,6 +14,7 @@ import { getInstitutionOverview, listInstitutionStudents, listInstitutionInstruc
 import { listStudentRegistrations, reviewStudentRegistration, type StudentRegistration } from "./src/services/studentRegistrationService";
 import { listStaffAccounts, createStaffInvitation, type StaffAccount } from "./src/services/staffManagementService";
 import { getInstructorWorkspace, type InstructorWorkspaceData, type InstructorBatch } from "./src/services/instructorWorkspaceService";
+import ProfilePage from "./pages/ProfilePage";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -305,6 +306,37 @@ function MyStudentsPage({notify}:{notify:(text:string)=>void}) {
   <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search assigned students" placeholder="Search student, ID, course or section…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl options={["All assigned students","Active"]} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile("my-assigned-students.csv",[headers,...visible].map(row=>row.join(",")).join("\n"))}>Export CSV</Action></div>
   <div className="card directory-card"><DataTable headers={headers} rows={visible} onRow={row=>notify(row[1]+" · "+row[0]+" opened in read-only preview mode.")}/>{visible.length===0&&<StateBlock icon="users" title="No assigned students found" detail="No active student enrolments match your assigned courses, sections and search."/ >}</div>
   <div className="security-note"><Icon name="alert"/><div><strong>Production access control</strong><span>The course/section restriction here is frontend demo logic. The backend must independently verify the signed-in instructor’s active assignment and each student’s active enrolment before returning student records.</span></div></div>
+ </>;
+}
+
+function LiveFeaturePlaceholder({ page, role }: { page: string; role: Role }) {
+ const descriptions: Record<string, string> = {
+  "Academic Periods": "Create and manage the institution's academic periods before attaching courses and batches.",
+  Programmes: "Programme configuration will be connected to the existing academic catalogue.",
+  Courses: "Create the Academy's real courses here. Course records will drive batches, instructor assignments and student enrolment.",
+  Sections: "Section and batch structure will be connected to the existing training-batch model.",
+  "Training Batches": "Create course batches and assign their training shifts before enrolling students.",
+  "Instructor Assignments": "Assign instructors to the appropriate course batches with the existing lead and supporting roles.",
+  Timetable: "Publish batch timetables to generate the class sessions used by attendance.",
+  Enrolments: "Enrol approved students into active course batches and preserve their enrolment history.",
+  "Class Sessions": "Sessions will be generated from published timetables and managed through the existing session workflow.",
+  "Attendance Management": "Attendance records will appear after live class sessions are scheduled and opened.",
+  "Device Management": "Device registration and management will be connected to the existing device workflow.",
+  "Reports & Analytics": "Reports will use verified attendance, enrolment and academic records.",
+  Reports: "Teaching and attendance reports will appear when your assigned sessions contain live records.",
+  "Awards & Certificates": "Certificate issuance will use course completion and the Academy's configured award criteria.",
+  "Audit Logs": "Institutional actions will appear here from the append-only audit history.",
+  "Institution QR Poster": "The official attendance QR will be connected to the institution's live QR-token workflow.",
+  Notifications: "Account, academic and attendance notifications will appear here when live events are generated.",
+  "Training Shifts": "Configure the Academy's existing Morning, Afternoon and Evening shifts.",
+  "Institution Settings": "Institution-wide settings will use the existing organisation and security configuration.",
+  Settings: "Personal and account preferences are available from My Profile. Institution settings remain role-restricted.",
+ };
+ const detail = descriptions[page] || "This section will be connected to the existing OnTells Academy records in the next workflow stage.";
+ return <>
+  <div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">{role} workspace · Existing OnTells Academy architecture.</span></div></div>
+  <div className="card directory-card"><StateBlock icon="book" title={page+" is ready for live integration"} detail={detail}/></div>
+  <div className="security-note"><Icon name="shield"/><div><strong>Existing workflow preserved</strong><span>This page is intentionally not showing demonstration records to a real account. Its existing navigation and data model are retained while the live database connection is completed.</span></div></div>
  </>;
 }
 
@@ -1251,7 +1283,7 @@ export default function App() {
   const [batchInstructorAssignments,setBatchInstructorAssignments]=useState<TrainingBatchInstructorAssignment[]>(initialBatchInstructorAssignments);
   const [academicInstructors,setAcademicInstructors]=useState<AcademicInstructor[]>(initialAcademicInstructors);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
-  const nav=realAccount ? (role === "Instructor" ? navByRole.Instructor : navByRole[role].filter(item => ["Dashboard", "Students", "Student Approvals", "Instructors"].includes(item.label) || (role === "Super Admin" && item.label === "Admin Management"))) : [];
+  const nav = navByRole[role];
   const user=realAccount
     ? { ...users[role], name: accountName || users[role].name, initials: (accountName || users[role].name).split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase() }
     : users[role];
@@ -1428,9 +1460,11 @@ export default function App() {
   };
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
+    if(realAccount && active==="My Profile") return <ProfilePage role={role} notify={notify}/>;
     if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
+    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
@@ -1478,7 +1512,7 @@ export default function App() {
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
       <div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div>
       <div className="role-card"><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{user.title}</span></div><Icon name="arrow" size={15}/></div>
-      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span></div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className="nav-item" onClick={()=>navigate(role==="Student"?"My Profile":"Settings")}><Icon name="person"/><span>Profile</span></div>}<div className="nav-item" onClick={signOut}><Icon name="logout"/><span>Sign out</span></div></nav>
+      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span></div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className={`nav-item ${active==="My Profile"?"nav-item--active":""}`} onClick={()=>navigate("My Profile")}><Icon name="person"/><span>My Profile</span></div>}<div className="nav-item" onClick={signOut}><Icon name="logout"/><span>Sign out</span></div></nav>
       <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>Account authenticated</strong><span>OnTells Academy account</span></div></div><span className="version">OnTells Academy · NTrack</span></div>
     </aside>
     <div className="workspace">
