@@ -148,7 +148,7 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
     const matchesFilter = filter === "All students"
       || (filter === "Active" && student.is_active)
       || (filter === "Inactive" && !student.is_active)
-      || (filter === "Pending approval" && student.approval_status !== "approved")
+      
       || (filter === "Suspended" && student.status === "suspended");
     return matchesQuery && matchesFilter;
   });
@@ -163,17 +163,17 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
   ]);
   const csv = [headers, ...rows].map((row) => row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\n");
   const activeCount = students.filter((student) => student.is_active).length;
-  const pendingCount = students.filter((student) => student.approval_status !== "approved").length;
+  const inactiveCount = students.filter((student) => !student.is_active && student.status !== "suspended").length;
   return <>
     <div className="hero-row"><div><span className="page-title">{title}</span><span className="page-subtitle">Live student records from OnTells Academy. Select a student to view their profile and academic details.</span></div><Action variant="secondary" icon="download" onClick={() => downloadFile("students.csv", csv)}>Export CSV</Action></div>
     <div className="kpi-grid">
       <Kpi label="Total students" value={students.length.toString()} change="Registered records" icon="users" tone="blue"/>
       <Kpi label="Active students" value={activeCount.toString()} change="Currently active" icon="check" tone="green"/>
-      <Kpi label="Pending approval" value={pendingCount.toString()} change="Awaiting review" icon="clock" tone="amber"/>
+      <Kpi label="Inactive students" value={inactiveCount.toString()} change="Not currently active" icon="clock" tone="amber"/>
     </div>
     <div className="toolbar card">
       <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, ID, email, programme or course…"/></div>
-      <SelectControl options={["All students", "Active", "Inactive", "Pending approval", "Suspended"]} value={filter} onChange={setFilter}/>
+      <SelectControl options={["All students", "Active", "Inactive", "Suspended"]} value={filter} onChange={setFilter}/>
     </div>
     <div className="card directory-card">
       <DataTable headers={headers} rows={rows} onRow={(row) => setSelected(filtered.find((student) => student.student_number === row[0]) ?? null)}/>
@@ -200,7 +200,7 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
           <div><span>Approval</span><strong>{selected.approval_status || "Not recorded"}</strong></div>
           <div><span>Account status</span><strong>{selected.status || "Not recorded"}</strong></div>
           <div className="audit-detail-reason"><span>Courses</span><strong>{selected.courses.length ? selected.courses.join(", ") : "No course records yet"}</strong></div>
-          <div className="detail-grid__wide"><span>Training batches</span><strong>{selected.batches.length ? selected.batches.join(", ") : "No batch enrolments yet"}</strong></div>
+          <div className="audit-detail-reason"><span>Training batches</span><strong>{selected.batches.length ? selected.batches.join(", ") : "No batch enrolments yet"}</strong></div>
         </div>
         <div className="modal__actions"><Action variant="secondary" onClick={() => setSelected(null)}>Close</Action></div>
       </div>
