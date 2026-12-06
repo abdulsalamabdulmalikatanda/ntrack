@@ -37,6 +37,8 @@ CREATE TABLE public.batch_timetables (
   published_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT batch_timetables_org_id_unique UNIQUE (organisation_id, id),
+  CONSTRAINT batch_timetables_org_id_batch_unique UNIQUE (organisation_id, id, batch_id),
   CONSTRAINT batch_timetables_batch_same_org_fk
     FOREIGN KEY (organisation_id, batch_id)
     REFERENCES public.training_batches (organisation_id, id) ON DELETE RESTRICT,
@@ -100,9 +102,9 @@ CREATE TABLE public.batch_sessions (
   cancellation_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT batch_sessions_timetable_same_org_fk
-    FOREIGN KEY (organisation_id, timetable_id)
-    REFERENCES public.batch_timetables (organisation_id, id) ON DELETE RESTRICT,
+  CONSTRAINT batch_sessions_timetable_batch_same_org_fk
+    FOREIGN KEY (organisation_id, timetable_id, batch_id)
+    REFERENCES public.batch_timetables (organisation_id, id, batch_id) ON DELETE RESTRICT,
   CONSTRAINT batch_sessions_batch_same_org_fk
     FOREIGN KEY (organisation_id, batch_id)
     REFERENCES public.training_batches (organisation_id, id) ON DELETE RESTRICT,
@@ -162,9 +164,6 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
-  PERFORM v_timezone::text::pg_catalog.regconfig
-    WHERE false; -- no-op: timezone validity is checked below
-
   IF NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_timezone_names AS z
     WHERE z.name = v_timezone
@@ -183,13 +182,13 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
-  IF TG_OP = 'INSERT' THEN
+  IF TG_OP = 'INSERT' OR NEW.created_by IS DISTINCT FROM OLD.created_by THEN
     SELECT p.role, p.organisation_id
       INTO v_actor_role, v_actor_org
     FROM public.profiles AS p
     WHERE p.id = NEW.created_by AND p.is_active = true;
 
-    IF v_actor_role NOT IN ('admin', 'super_admin')
+    IF v_actor_role IS NULL OR v_actor_role NOT IN ('admin', 'super_admin')
        OR (v_actor_role = 'admin' AND v_actor_org IS DISTINCT FROM NEW.organisation_id) THEN
       RAISE EXCEPTION 'Only an authorised Admin or Super Admin can create a timetable.'
         USING ERRCODE = '42501';
@@ -425,11 +424,16 @@ BEGIN
       v_timetable.one_time_date, v_timetable.one_time_date, v_timetable.batch_id
     );
   ELSE
-    v_inserted := private.generate_batch_sessions(
-      GREATEST(v_today, v_timetable.starts_on),
-      LEAST(v_today + 60, COALESCE(v_timetable.ends_on, v_today + 60)),
-      v_timetable.batch_id
-    );
+    DECLARE
+      v_from date := GREATEST(v_today, v_timetable.starts_on);
+      v_through date := LEAST(v_today + 60, COALESCE(v_timetable.ends_on, v_today + 60));
+    BEGIN
+      IF v_from <= v_through THEN
+        v_inserted := private.generate_batch_sessions(
+          v_from, v_through, v_timetable.batch_id
+        );
+      END IF;
+    END;
   END IF;
 
   RETURN v_inserted;
@@ -530,6 +534,16 @@ CREATE POLICY batch_timetables_read_scoped
                 AND bi.batch_id = batch_timetables.batch_id
                 AND bi.instructor_profile_id = p.id
                 AND bi.status = 'active'
+                AND bi.starts_on <= pg_catalog.timezone(
+                  (SELECT o.timezone FROM public.organisations AS o
+                   WHERE o.id = batch_timetables.organisation_id),
+                  pg_catalog.now()
+                )::date
+                AND (bi.ends_on IS NULL OR bi.ends_on >= pg_catalog.timezone(
+                  (SELECT o.timezone FROM public.organisations AS o
+                   WHERE o.id = batch_timetables.organisation_id),
+                  pg_catalog.now()
+                )::date)
             )
           )
           OR (
@@ -540,6 +554,16 @@ CREATE POLICY batch_timetables_read_scoped
                 AND e.batch_id = batch_timetables.batch_id
                 AND e.student_profile_id = p.id
                 AND e.status = 'active'
+                AND e.starts_on <= pg_catalog.timezone(
+                  (SELECT o.timezone FROM public.organisations AS o
+                   WHERE o.id = batch_timetables.organisation_id),
+                  pg_catalog.now()
+                )::date
+                AND (e.ends_on IS NULL OR e.ends_on >= pg_catalog.timezone(
+                  (SELECT o.timezone FROM public.organisations AS o
+                   WHERE o.id = batch_timetables.organisation_id),
+                  pg_catalog.now()
+                )::date)
             )
           )
         )
@@ -567,6 +591,16 @@ CREATE POLICY batch_sessions_read_scoped
                 AND bi.batch_id = batch_sessions.batch_id
                 AND bi.instructor_profile_id = p.id
                 AND bi.status = 'active'
+                AND bi.starts_on <= pg_catalog.timezone(
+                  (SELECT o.timezone FROM public.organisations AS o
+                   WHERE o.id = batch_sessions.organisation_id),
+                  pg_catalog.now()
+                )::date
+                AND (bi.ends_on IS NULL OR bi.ends_on >= pg_catalog.timezone(
+                  (SELECT o.timezone FROM public.organisations AS o
+                   WHERE o.id = batch_sessions.organisation_id),
+                  pg_catalog.now()
+                )::date)
             )
           )
           OR (
@@ -577,6 +611,16 @@ CREATE POLICY batch_sessions_read_scoped
                 AND e.batch_id = batch_sessions.batch_id
                 AND e.student_profile_id = p.id
                 AND e.status = 'active'
+                AND e.starts_on <= pg_catalog.timezone(
+                  (SELECT o.timezone FROM public.organisations AS o
+                   WHERE o.id = batch_sessions.organisation_id),
+                  pg_catalog.now()
+                )::date
+                AND (e.ends_on IS NULL OR e.ends_on >= pg_catalog.timezone(
+                  (SELECT o.timezone FROM public.organisations AS o
+                   WHERE o.id = batch_sessions.organisation_id),
+                  pg_catalog.now()
+                )::date)
             )
           )
         )
