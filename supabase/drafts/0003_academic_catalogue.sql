@@ -228,13 +228,15 @@ ALTER TABLE public.student_registrations
   REFERENCES public.programmes (organisation_id, id) ON DELETE RESTRICT;
 
 CREATE TABLE public.student_registration_courses (
-  registration_id uuid NOT NULL
-    REFERENCES public.student_registrations(id) ON DELETE RESTRICT,
+  registration_id uuid NOT NULL,
   organisation_id uuid NOT NULL
     REFERENCES public.organisations(id) ON DELETE RESTRICT,
   course_id uuid NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (registration_id, course_id),
+  CONSTRAINT student_registration_courses_registration_same_org_fk
+    FOREIGN KEY (organisation_id, registration_id)
+    REFERENCES public.student_registrations (organisation_id, id) ON DELETE RESTRICT,
   CONSTRAINT student_registration_courses_course_same_org_fk
     FOREIGN KEY (organisation_id, course_id)
     REFERENCES public.courses (organisation_id, id) ON DELETE RESTRICT
@@ -243,37 +245,47 @@ CREATE TABLE public.student_registration_courses (
 CREATE INDEX student_registration_courses_course_idx
   ON public.student_registration_courses (organisation_id, course_id);
 
+ALTER TABLE public.student_registrations
+  ADD CONSTRAINT student_registrations_org_id_id_unique
+  UNIQUE (organisation_id, id);
+
 INSERT INTO public.student_registration_courses (
   registration_id, organisation_id, course_id
 )
 SELECT r.id, r.organisation_id, matched.course_id
 FROM public.student_registrations AS r
+CROSS JOIN LATERAL pg_catalog.unnest(r.selected_course_names) AS course_name(value)
 CROSS JOIN LATERAL (
-  SELECT pg_catalog.min(c.id) AS course_id
+  SELECT (pg_catalog.array_agg(c.id))[1] AS course_id
   FROM public.courses AS c
   WHERE c.organisation_id = r.organisation_id
     AND c.is_active = true
     AND pg_catalog.lower(pg_catalog.btrim(c.title))
-        = pg_catalog.lower(pg_catalog.btrim(course_name.course_name))
+        = pg_catalog.lower(pg_catalog.btrim(course_name.value))
   HAVING pg_catalog.count(*) = 1
 ) AS matched
-CROSS JOIN LATERAL pg_catalog.unnest(r.selected_course_names) AS course_name(course_name)
 WHERE matched.course_id IS NOT NULL
 ON CONFLICT (registration_id, course_id) DO NOTHING;
 
 UPDATE public.student_registrations AS r
-SET programme_id = matched.programme_id
-FROM LATERAL (
-  SELECT pg_catalog.min(p.id) AS programme_id
+SET programme_id = (
+  SELECT p.id
   FROM public.programmes AS p
   WHERE p.organisation_id = r.organisation_id
     AND p.is_active = true
     AND pg_catalog.lower(pg_catalog.btrim(p.name))
         = pg_catalog.lower(pg_catalog.btrim(r.programme_name))
-  HAVING pg_catalog.count(*) = 1
-) AS matched
+  LIMIT 1
+)
 WHERE r.programme_name IS NOT NULL
-  AND matched.programme_id IS NOT NULL;
+  AND (
+    SELECT pg_catalog.count(*)
+    FROM public.programmes AS p
+    WHERE p.organisation_id = r.organisation_id
+      AND p.is_active = true
+      AND pg_catalog.lower(pg_catalog.btrim(p.name))
+          = pg_catalog.lower(pg_catalog.btrim(r.programme_name))
+  ) = 1;
 
 -- ---------------------------------------------------------------------------
 -- 7. Row-level security and browser read-only grants
