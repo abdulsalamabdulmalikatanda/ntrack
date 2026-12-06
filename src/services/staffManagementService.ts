@@ -63,8 +63,8 @@ export async function createStaffInvitation(options: {
 
 export async function updateAdminAccount(options: {
   accessToken: string; profileId: string; fullName: string; email: string; phone: string;
-}): Promise<void> {
-  await post(options.accessToken, { action: "update_admin", profile_id: options.profileId, full_name: options.fullName, email: options.email, phone: options.phone });
+}): Promise<{ email_change_pending: boolean }> {
+  return post(options.accessToken, { action: "update_admin", profile_id: options.profileId, full_name: options.fullName, email: options.email, phone: options.phone });
 }
 
 export async function setAdminAccountStatus(options: {
