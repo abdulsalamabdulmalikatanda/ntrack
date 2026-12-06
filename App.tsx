@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useRef, type ChangeEvent, type KeyboardEvent, type Dispatch, type SetStateAction } from "react";
 import type { Role, IconName } from "./types";
+import type { Session } from "@supabase/supabase-js";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl, StateBlock, Field, toneFor } from "./components/ui";
 import AuthScreen from "./pages/AuthScreen";
 import Dashboard from "./pages/Dashboard";
@@ -1071,6 +1072,7 @@ export default function App() {
   const [workspaceError,setWorkspaceError]=useState("");
   const [accountStatus,setAccountStatus]=useState<"approved"|"pending"|"error">("approved");
   const [accountMessage,setAccountMessage]=useState("");
+  const [authCallbackError,setAuthCallbackError]=useState("");
   const [passwordRecovery,setPasswordRecovery]=useState(false);
   const [demoMode,setDemoMode]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
   const [signedIn,setSignedIn]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
@@ -1183,27 +1185,89 @@ export default function App() {
   useEffect(() => {
     let active = true;
     let subscription: { unsubscribe: () => void } | undefined;
-    try {
-      const supabase = getSupabaseClient();
-      const authListener = supabase.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true); });
-      subscription = authListener.data.subscription;
-      void supabase.auth.getSession().then(async ({ data, error }) => {
-        if (error) throw error;
-        if (!data.session?.user) return;
-        const account = await loadSupabaseAccount(data.session.user.id);
+    let restoringUserId: string | null = null;
+    let restoredUserId: string | null = null;
+
+    // Supabase returns provider failures to the app as URL parameters. Surface a
+    // safe, actionable message instead of silently leaving the user on login.
+    const callbackParams = new URLSearchParams(
+      window.location.search.replace(/^\\?/, "") + "&" + window.location.hash.replace(/^#/, ""),
+    );
+    const callbackError = callbackParams.get("error_description") || callbackParams.get("error");
+    if (callbackError) {
+      const lowerError = callbackError.toLowerCase();
+      setAuthCallbackError(
+        /invalid_client|client secret|unauthorized_client/.test(lowerError)
+          ? "Google sign-in could not be completed because Supabase rejected the configured Google OAuth credential. Your existing OnTells account has not been changed. You can still use password sign-in."
+          : /access_denied/.test(lowerError)
+            ? "Google sign-in was cancelled. You can try again or use password sign-in."
+            : "Google sign-in could not be completed. Please try again later or use password sign-in.",
+      );
+    }
+
+    const restoreSession = async (session: Session) => {
+      const userId = session.user.id;
+      if (restoringUserId === userId || restoredUserId === userId) return;
+      restoringUserId = userId;
+      try {
+        const account = await loadSupabaseAccount(userId);
         if (!active) return;
-        setRole(account.role); setAccountStatus(account.status); setAccountMessage("");
+        setRole(account.role);
+        setAccountStatus(account.status);
+        setAccountMessage("");
         setAccountName(account.full_name || account.email || "OnTells user");
         if (account.status === "approved" && (account.role === "Admin" || account.role === "Super Admin")) {
-          await loadWorkspace(data.session.access_token);
+          await loadWorkspace(session.access_token);
         }
-        setRealAccount(true); setSignedIn(true);
+        if (!active) return;
+        setAuthCallbackError("");
+        setDemoMode(false);
+        setRealAccount(true);
+        setSignedIn(true);
+        restoredUserId = userId;
+      } catch (cause) {
+        if (!active) return;
+        setAccountStatus("error");
+        setAccountMessage(cause instanceof Error ? cause.message : "Unable to restore your OnTells account.");
+        setRealAccount(true);
+        setSignedIn(false);
+      } finally {
+        if (restoringUserId === userId) restoringUserId = null;
+      }
+    };
+
+    try {
+      const supabase = getSupabaseClient();
+      const authListener = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
+        if (event === "SIGNED_OUT") {
+          setRealAccount(false);
+          setSignedIn(false);
+          setAccountStatus("approved");
+          setAccountMessage("");
+        }
+        if (session?.user && ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED"].includes(event)) {
+          const currentSession = session;
+          queueMicrotask(() => { if (active) void restoreSession(currentSession); });
+        }
+      });
+      subscription = authListener.data.subscription;
+
+      // getSession covers existing sessions; the auth listener covers OAuth
+      // callbacks and sign-ins that complete while this component is mounted.
+      void supabase.auth.getSession().then(({ data, error }) => {
+        if (error) throw error;
+        if (data.session?.user) return restoreSession(data.session);
       }).catch(cause => {
         if (!active) return;
-        setAccountStatus("error"); setAccountMessage(cause instanceof Error ? cause.message : "Unable to restore your OnTells account.");
+        setAccountStatus("error");
+        setAccountMessage(cause instanceof Error ? cause.message : "Unable to restore your OnTells account.");
         setRealAccount(true);
+        setSignedIn(false);
       });
-    } catch { /* Supabase is optional for the local sample workspace. */ }
+    } catch (cause) {
+      setAuthCallbackError(cause instanceof Error ? cause.message : "Supabase Auth is not configured for this preview.");
+    }
     return () => { active = false; subscription?.unsubscribe(); };
   }, []);
   const navigate=(page:string)=>{setActive(page);setMobileOpen(false);window.scrollTo(0,0);};
@@ -1257,6 +1321,7 @@ export default function App() {
     onSignIn={handleSignIn}
     onStudentRegistration={handleStudentRegistration}
     onGoogleSignIn={handleGoogleSignIn}
+    authError={authCallbackError}
     onPasswordReset={handlePasswordReset}
     onUpdatePassword={handleUpdatePassword}
     passwordRecovery={passwordRecovery}
