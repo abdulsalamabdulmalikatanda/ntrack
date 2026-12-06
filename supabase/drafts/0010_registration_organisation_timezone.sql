@@ -2,6 +2,15 @@
 -- Replaces the function created by Draft 0004 without changing its API.
 BEGIN;
 
+-- Date defaults cannot safely derive an organisation timezone from a row.
+-- Require trusted workflows to supply organisation-local dates explicitly.
+ALTER TABLE public.student_profiles
+  ALTER COLUMN admission_date DROP DEFAULT;
+ALTER TABLE public.batch_instructors
+  ALTER COLUMN starts_on DROP DEFAULT;
+ALTER TABLE public.batch_enrolments
+  ALTER COLUMN starts_on DROP DEFAULT;
+
 CREATE OR REPLACE FUNCTION private.review_student_registration(
   p_registration_id uuid,
   p_decision text,
@@ -19,6 +28,7 @@ DECLARE
   v_registration public.student_registrations%ROWTYPE;
   v_student public.profiles%ROWTYPE;
   v_year smallint;
+  v_admission_date date;
   v_organisation_timezone text;
   v_sequence bigint;
   v_student_number text;
@@ -149,12 +159,13 @@ BEGIN
       || pg_catalog.lpad(v_sequence::text, 3, '0');
 
     INSERT INTO public.student_profiles (
-      profile_id, organisation_id, student_number
+      profile_id, organisation_id, student_number, admission_date
     )
     VALUES (
       v_registration.profile_id,
       v_registration.organisation_id,
-      v_student_number
+      v_student_number,
+      v_admission_date
     );
 
     UPDATE public.student_registrations
