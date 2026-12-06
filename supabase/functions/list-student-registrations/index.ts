@@ -1,5 +1,56 @@
-import { requireAdmin } from "../_shared/auth.ts";
-import { errorResponse, handlePreflight, jsonResponse, rejectDisallowedOrigin } from "../_shared/http.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+type Reviewer = { id: string; role: "admin" | "super_admin" | "instructor"; organisation_id: string | null };
+type AuthResult = { value: { supabaseAdmin: ReturnType<typeof createClient>; reviewer: Reviewer }; response?: never } | { value?: never; response: Response };
+
+const configuredOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean);
+const allowedOrigins = configuredOrigins.length ? configuredOrigins : [
+  "https://ntrack-pkwhhxn4z-matech2.vercel.app",
+  "https://ntrack-git-ontells-implementation-phase-1-matech2.vercel.app",
+];
+function isOriginAllowed(origin: string | null): boolean { return !origin || allowedOrigins.includes(origin); }
+function corsHeaders(origin: string | null): Record<string,string> {
+  const h: Record<string,string> = { "Vary":"Origin", "Access-Control-Allow-Methods":"GET, POST, OPTIONS", "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info", "Access-Control-Max-Age":"86400" };
+  if (origin && isOriginAllowed(origin)) h["Access-Control-Allow-Origin"] = origin;
+  return h;
+}
+function jsonResponse(body: unknown, status: number, origin: string | null): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(origin), "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" } });
+}
+function errorResponse(code:string,message:string,status:number,origin:string|null):Response { return jsonResponse({success:false,error:{code,message}},status,origin); }
+function handlePreflight(req:Request):Response|null {
+  if(req.method!=="OPTIONS") return null;
+  const origin=req.headers.get("Origin");
+  if(!isOriginAllowed(origin)) return jsonResponse({success:false,error:{code:"ORIGIN_NOT_ALLOWED",message:"Origin is not allowed."}},403,null);
+  return new Response(null,{status:204,headers:corsHeaders(origin)});
+}
+function rejectDisallowedOrigin(req:Request):Response|null {
+  const origin=req.headers.get("Origin");
+  return isOriginAllowed(origin)?null:jsonResponse({success:false,error:{code:"ORIGIN_NOT_ALLOWED",message:"Origin is not allowed."}},403,null);
+}
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+async function requireAdmin(req: Request, origin: string | null): Promise<AuthResult> {
+  const match=(req.headers.get("Authorization")??"").match(/^Bearer\\s+(.+)$/i);
+  if(!match?.[1]) return {response:errorResponse("UNAUTHENTICATED","A valid signed-in session is required.",401,origin)};
+  const url=Deno.env.get("SUPABASE_URL"), anon=Deno.env.get("SUPABASE_ANON_KEY"), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!url||!anon||!service) { console.error("Registration auth configuration is incomplete"); return {response:errorResponse("AUTH_CONFIGURATION_ERROR","Registration review is temporarily unavailable.",500,origin)}; }
+  const authClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  const {data:userData,error:userError}=await authClient.auth.getUser(match[1]);
+  if(userError||!userData.user) { console.error("Registration access-token verification failed",userError?.name??"missing_user"); return {response:errorResponse("UNAUTHENTICATED","Your sign-in session could not be verified. Please sign in again.",401,origin)}; }
+  const supabaseAdmin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  const {data:profile,error:profileError}=await supabaseAdmin.from("profiles").select("id,role,organisation_id,is_active").eq("id",userData.user.id).maybeSingle();
+  if(profileError) { console.error("Registration endpoint profile lookup failed",profileError.code); return {response:errorResponse("AUTHORIZATION_CHECK_FAILED","Unable to verify account permissions.",500,origin)}; }
+  if(!profile||profile.is_active!==true) return {response:errorResponse("ACCOUNT_INACTIVE","This account is not active.",403,origin)};
+  if(profile.role!=="admin"&&profile.role!=="super_admin"&&profile.role!=="instructor") return {response:errorResponse("FORBIDDEN","You do not have permission to review student registrations.",403,origin)};
+  if(profile.role==="admin"||profile.role==="instructor") {
+    const {data:organisation,error:organisationError}=await supabaseAdmin.from("organisations").select("id").eq("slug","ontels-academy").maybeSingle();
+    if(organisationError||!organisation||profile.organisation_id!==organisation.id) return {response:errorResponse("FORBIDDEN","This account is not assigned to OnTels Academy.",403,origin)};
+  }
+  return {value:{supabaseAdmin,reviewer:{id:profile.id,role:profile.role,organisation_id:profile.organisation_id}}};
+}
+
 
 function lagosDate(): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
