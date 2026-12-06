@@ -79,16 +79,32 @@ async function loadSupabaseAccount(userId: string): Promise<{ role: Role; status
     .select("role,is_active,approval_status,full_name,email,avatar_url,organisation_id")
     .eq("id", userId)
     .maybeSingle();
+
+  if (error?.code === "42703") {
+    // Compatibility while the reviewed lifecycle migration is still unapplied.
+    const legacy = await supabase.from("profiles")
+      .select("role,is_active,full_name,email,avatar_url,organisation_id")
+      .eq("id", userId).maybeSingle();
+    if (legacy.error) throw legacy.error;
+    if (!legacy.data) throw new Error("Your OnTells profile was not found. Please contact the administrator.");
+    if (legacy.data.is_active === false) throw new Error("This account is inactive. Please contact OnTells Academy.");
+    const legacyRole = mapSupabaseRole(legacy.data.role ?? "");
+    if (!legacyRole) throw new Error("Your account role is not recognised. Please contact the administrator.");
+    if (legacyRole !== "Student" && !legacy.data.organisation_id) throw new Error("Your staff account is not yet linked to OnTells. Please contact the Super Admin.");
+    let legacyStatus: "approved" | "pending" = "approved";
+    if (legacyRole === "Student") {
+      const student = await supabase.from("students").select("id").eq("profile_id", userId).maybeSingle();
+      if (student.error) throw student.error;
+      legacyStatus = student.data ? "approved" : "pending";
+    }
+    return { role: legacyRole, status: legacyStatus, full_name: legacy.data.full_name, email: legacy.data.email, avatar_url: legacy.data.avatar_url };
+  }
   if (error) throw error;
   if (!data) throw new Error("Your sign-in succeeded, but your OnTells profile was not found. Please contact the administrator.");
-  if (data.is_active === false || data.approval_status === "rejected") {
-    throw new Error("This account is inactive or has been rejected. Please contact OnTells Academy.");
-  }
+  if (data.is_active === false || data.approval_status === "rejected") throw new Error("This account is inactive or has been rejected. Please contact OnTells Academy.");
   const role = mapSupabaseRole(data.role ?? "");
   if (!role) throw new Error("Your account role is not recognised. Please contact the administrator.");
-  if (role !== "Student" && !data.organisation_id) {
-    throw new Error("Your staff account is not yet linked to the OnTells organisation. Please contact the Super Admin.");
-  }
+  if (role !== "Student" && !data.organisation_id) throw new Error("Your staff account is not yet linked to the OnTells organisation. Please contact the Super Admin.");
   const status = role === "Student" && data.approval_status !== "approved" ? "pending" : "approved";
   return { role, status, full_name: data.full_name, email: data.email, avatar_url: data.avatar_url };
 }
