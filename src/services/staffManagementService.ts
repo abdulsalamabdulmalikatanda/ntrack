@@ -2,6 +2,7 @@ export type StaffAccount = {
   id: string;
   full_name: string;
   email: string;
+  phone: string | null;
   department: string;
   is_active: boolean;
   status: "Active" | "Invited" | "Suspended" | "Invitation expired";
@@ -31,6 +32,11 @@ async function parse<T>(response: Response): Promise<T> {
   return payload.data as T;
 }
 
+async function post<T>(accessToken: string, body: Record<string, unknown>): Promise<T> {
+  const response = await fetch(endpoint(), { method: "POST", headers: headers(accessToken), body: JSON.stringify(body) });
+  return parse<T>(response);
+}
+
 export async function listStaffAccounts(accessToken: string, role: "admin" | "instructor" = "admin"): Promise<StaffAccount[]> {
   const url = new URL(endpoint());
   url.searchParams.set("role", role);
@@ -42,18 +48,35 @@ export async function createStaffInvitation(options: {
   accessToken: string;
   email: string;
   fullName: string;
-  department: string;
+  phone?: string;
+  department?: string;
   role: "admin" | "instructor";
 }): Promise<{ invitation_id: string; email: string; invited_role: string; status: string; expires_at: string }> {
-  const response = await fetch(endpoint(), {
-    method: "POST",
-    headers: headers(options.accessToken),
-    body: JSON.stringify({
-      email: options.email,
-      full_name: options.fullName,
-      department: options.department,
-      invited_role: options.role,
-    }),
+  return post(options.accessToken, {
+    email: options.email,
+    full_name: options.fullName,
+    phone: options.phone ?? "",
+    department: options.department ?? "",
+    invited_role: options.role,
   });
-  return parse(response);
+}
+
+export async function updateAdminAccount(options: {
+  accessToken: string; profileId: string; fullName: string; email: string; phone: string;
+}): Promise<void> {
+  await post(options.accessToken, { action: "update_admin", profile_id: options.profileId, full_name: options.fullName, email: options.email, phone: options.phone });
+}
+
+export async function setAdminAccountStatus(options: {
+  accessToken: string; profileId: string; status: "active" | "suspended";
+}): Promise<void> {
+  await post(options.accessToken, { action: "set_admin_status", profile_id: options.profileId, status: options.status });
+}
+
+export async function resendStaffInvitation(options: { accessToken: string; invitationId: string }): Promise<void> {
+  await post(options.accessToken, { action: "resend_invitation", invitation_id: options.invitationId, invited_role: "admin" });
+}
+
+export async function cancelStaffInvitation(options: { accessToken: string; invitationId: string }): Promise<void> {
+  await post(options.accessToken, { action: "cancel_invitation", invitation_id: options.invitationId, invited_role: "admin" });
 }
