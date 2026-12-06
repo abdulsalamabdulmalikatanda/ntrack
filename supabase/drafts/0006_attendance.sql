@@ -597,7 +597,7 @@ BEGIN
   )
   VALUES (
     v_session.organisation_id, v_record_id, v_session.id, v_session.batch_id,
-    p_student_profile_id, v_actor_id, v_actor_role, 'check_in', p_method, 'present'
+    p_student_profile_id, v_actor_id, v_actor_role, CASE WHEN p_method = 'manual' THEN 'manual_mark' ELSE 'check_in' END, p_method, 'present'
   );
 
   RETURN v_record_id;
