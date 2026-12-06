@@ -76,12 +76,11 @@ function mapSupabaseRole(value: string): Role | null {
 async function loadSupabaseAccount(userId: string): Promise<{ role: Role; status: "approved" | "pending"; full_name: string | null; email: string | null; avatar_url: string | null }> {
   const supabase = getSupabaseClient();
 
-  // Read only columns that exist in the current OnTells profiles schema.
-  // approval_status belongs to the unapplied lifecycle migration and must not
-  // be queried until that migration is deliberately applied.
+  // The clean-project foundation stores approval state directly on the
+  // trusted profile row. Do not query the legacy students table here.
   const { data, error } = await supabase
     .from("profiles")
-    .select("role,is_active,full_name,email,avatar_url,organisation_id")
+    .select("role,is_active,full_name,email,avatar_url,organisation_id,approval_status")
     .eq("id", userId)
     .maybeSingle();
 
@@ -96,14 +95,10 @@ async function loadSupabaseAccount(userId: string): Promise<{ role: Role; status
     throw new Error("Your staff account is not yet linked to the OnTells organisation. Please contact the Super Admin.");
   }
 
-  // Until the student lifecycle migration is applied, an existing student
-  // record is the approval signal. Staff roles are not subject to student approval.
-  let status: "approved" | "pending" = "approved";
-  if (role === "Student") {
-    const student = await supabase.from("students").select("id").eq("profile_id", userId).maybeSingle();
-    if (student.error) throw student.error;
-    status = student.data ? "approved" : "pending";
-  }
+  // Student approval is controlled by the server-maintained profile field.
+  // Any non-approved student state stays outside protected workspaces.
+  const status: "approved" | "pending" =
+    role === "Student" && data.approval_status !== "approved" ? "pending" : "approved";
 
   return { role, status, full_name: data.full_name, email: data.email, avatar_url: data.avatar_url };
 }
