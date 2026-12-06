@@ -1149,7 +1149,7 @@ export default function App() {
   const [batchInstructorAssignments,setBatchInstructorAssignments]=useState<TrainingBatchInstructorAssignment[]>(initialBatchInstructorAssignments);
   const [academicInstructors,setAcademicInstructors]=useState<AcademicInstructor[]>(initialAcademicInstructors);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
-  const nav=realAccount ? navByRole[role].filter(item => ["Dashboard", "Students", "Instructors"].includes(item.label)) : [];
+  const nav=realAccount ? navByRole[role].filter(item => ["Dashboard", "Students", "Student Approvals", "Instructors"].includes(item.label)) : [];
   const user=realAccount
     ? { ...users[role], name: accountName || users[role].name, initials: (accountName || users[role].name).split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase() }
     : users[role];
