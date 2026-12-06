@@ -174,3 +174,7 @@ Draft 0009 remains unapplied.
 ## Registration review timezone
 
 Draft Migration 0010 updates registration review to read the organisation timezone for instructor assignment-date checks and student admission-year generation. This keeps admission-year boundaries consistent with the organisation configuration.
+
+## Private function access boundary
+
+Draft Migration 0011 restricts the privileged private business functions to `service_role`. Authenticated app requests use the narrow public RPC wrappers from Draft 0009; private RLS helper functions retain only the grants required by row-level policies.
