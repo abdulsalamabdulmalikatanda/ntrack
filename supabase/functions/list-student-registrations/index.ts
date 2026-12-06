@@ -32,7 +32,7 @@ function isUuid(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 async function requireAdmin(req: Request, origin: string | null): Promise<AuthResult> {
-  const match=(req.headers.get("Authorization")??"").match(/^Bearer\\s+(.+)$/i);
+  const match=(req.headers.get("Authorization")??"").match(/^Bearer\s+(.+)$/i);
   if(!match?.[1]) return {response:errorResponse("UNAUTHENTICATED","A valid signed-in session is required.",401,origin)};
   const url=Deno.env.get("SUPABASE_URL"), anon=Deno.env.get("SUPABASE_ANON_KEY"), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!anon||!service) { console.error("Registration auth configuration is incomplete"); return {response:errorResponse("AUTH_CONFIGURATION_ERROR","Registration review is temporarily unavailable.",500,origin)}; }
