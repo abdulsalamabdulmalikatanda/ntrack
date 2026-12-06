@@ -97,7 +97,7 @@ All permissions must be enforced in trusted Edge Functions/RPCs and RLS—not me
 1. **0001_foundation** — extensions, organisation seed/configuration, profile and role model, safe Auth signup trigger, sequences, timestamp helpers and baseline grants.
 2. **0002_student_registration** — student identity, atomic student-number generation, append-only review history, and Admin/Super Admin approval/rejection. Instructor review is deferred until assignments exist.
 3. **0003_academic_catalogue** — organisation-scoped programmes, academic periods, courses, configurable Morning/Afternoon/Evening shifts, training batches, and normalized registration-to-course links.
-4. **0004_assignments_enrolments** — instructor assignments, student enrolment history, transfer constraints and access helpers.
+4. **0004_assignments_enrolments** — organisation-scoped lead/assistant instructor assignments, student enrolment history, atomic batch transfers, and instructor-scoped registration review.
 5. **0005_timetable_sessions** — timetable recurrence, session generation/closure and idempotent scheduler strategy.
 6. **0006_attendance** — attendance records, QR token hashes, check-in/out RPCs, finalisation and append-only audit.
 7. **0007_security_policies** — complete per-table RLS/grant matrix, tenant isolation and role-scoped reads; trusted writes only.
