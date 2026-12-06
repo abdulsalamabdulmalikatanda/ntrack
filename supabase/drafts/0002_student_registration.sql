@@ -139,7 +139,7 @@ BEGIN
       USING ERRCODE = '28000';
   END IF;
 
-  IF p_decision NOT IN ('approve', 'reject') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('approve', 'reject') THEN
     RAISE EXCEPTION 'Decision must be approve or reject.'
       USING ERRCODE = '22023';
   END IF;
@@ -212,7 +212,7 @@ BEGIN
     END IF;
 
     v_year := (
-      pg_catalog.extract(
+      EXTRACT(
         year FROM pg_catalog.timezone('Africa/Lagos', pg_catalog.now())
       )::integer % 100
     )::smallint;
