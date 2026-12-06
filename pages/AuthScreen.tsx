@@ -17,7 +17,7 @@ const demoAccounts: { role: Role; email: string }[] = [
   { role: "Student", email: "student@ntrack.demo" },
 ];
 
-export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onGoogleSignIn, onPasswordReset, onUpdatePassword, passwordRecovery }: { onPreview: () => void; onDemoLogin: (role: Role) => void; onSignIn: (email: string, password: string) => Promise<void>; onGoogleSignIn: () => Promise<void>; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
+export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onStudentRegistration, onGoogleSignIn, onPasswordReset, onUpdatePassword, passwordRecovery }: { onPreview: () => void; onDemoLogin: (role: Role) => void; onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; programme: string; courses: string[]; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
   const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
@@ -78,7 +78,27 @@ export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onGoogleS
         setMessage("Select at least one course to continue.");
         return;
       }
-      setMessage("This is a preview. Your application has not been submitted. Student account creation, email verification and Admin approval will be enabled with authentication.");
+      setBusy(true);
+      setMessage("");
+      try {
+        const result = await onStudentRegistration({
+          fullName: name,
+          email,
+          phone,
+          programme,
+          courses,
+          password,
+        });
+        setPassword("");
+        setConfirmation("");
+        setMessage(result.emailConfirmationRequired
+          ? "Your student application has been submitted. Check your email to confirm your address. Your account will remain pending until OnTells reviews it."
+          : "Your student application has been created and is awaiting OnTells approval.");
+      } catch (cause) {
+        setMessage(cause instanceof Error ? cause.message : "Unable to submit your student application. Please try again.");
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     const account = demoAccounts.find(item => item.email === email.trim().toLowerCase());
