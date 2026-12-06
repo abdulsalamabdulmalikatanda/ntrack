@@ -95,7 +95,7 @@ All permissions must be enforced in trusted Edge Functions/RPCs and RLS—not me
 ## 6. Fresh migration sequence (to be authored, reviewed and tested)
 
 1. **0001_foundation** — extensions, organisation seed/configuration, profile and role model, safe Auth signup trigger, sequences, timestamp helpers and baseline grants.
-2. **0002_student_registration** — registration tables, selected-course join table, pending self-registration, approval/rejection RPCs and atomic student-number generation.
+2. **0002_student_registration** — student identity, atomic student-number generation, append-only review history, and Admin/Super Admin approval/rejection. Instructor review is deferred until assignments exist.
 3. **0003_academic_catalogue** — programmes, academic periods, courses, configurable shifts and batches.
 4. **0004_assignments_enrolments** — instructor assignments, student enrolment history, transfer constraints and access helpers.
 5. **0005_timetable_sessions** — timetable recurrence, session generation/closure and idempotent scheduler strategy.
