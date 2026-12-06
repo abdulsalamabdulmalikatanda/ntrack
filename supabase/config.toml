@@ -1,4 +1,4 @@
-project_id = "gimfkmqogsypepjeqldq"
+project_id = "knnyitasoeenacazwiqx"
 
 # These endpoints accept authenticated user JWTs. Keep the Supabase gateway
 # JWT verification enabled (the default); createSupabaseContext performs the
