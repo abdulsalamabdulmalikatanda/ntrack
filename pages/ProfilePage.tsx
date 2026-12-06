@@ -323,7 +323,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
       <section className="card profile-card profile-card--identity">
         <div className="profile-photo-wrap">
           {photoUrl ? <img className="profile-photo" src={photoUrl} alt="Your profile" /> : <div className="profile-photo profile-photo--empty"><Icon name="person" size={34}/></div>}
-          <label className={\`action action--secondary profile-photo-button \${photoBusy ? "is-disabled" : ""}\`}>
+          <label className={`action action--secondary profile-photo-button ${photoBusy ? "is-disabled" : ""}`}>
             <Icon name="person" size={16}/><span>{photoBusy ? "Uploading…" : "Change photo"}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadPhoto} disabled={photoBusy || photoRemoving}/>
           </label>
