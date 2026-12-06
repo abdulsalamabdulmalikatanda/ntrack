@@ -2,7 +2,7 @@
 
 **Target project:** `knnyitasoeenacazwiqx` (new, empty project)  
 **Application branch:** `ontells-implementation-phase-1`  
-**Status:** Architecture proposal only. No SQL has been applied and no Supabase project settings have been changed.
+**Status:** Migrations 0001–0012 are applied to the new OnTels Academy Supabase project. Operational services and frontend integration remain incomplete.
 
 ## 1. Non-negotiable project boundary
 
@@ -13,7 +13,7 @@
 - Use the new Supabase project only for the Preview environment until end-to-end tests pass.
 - Never expose the Supabase service-role key in browser code or Vercel client-side variables.
 
-The existing SQL drafts in `supabase/drafts/0001`–`0008` were written for an already populated legacy schema. They are reference material for product rules only; they are **not executable migrations for this clean project**.
+The executable clean-project migration track is stored in `supabase/drafts/0001` onward. Migrations 0001–0012 were applied in order to project `knnyitasoeenacazwiqx`. The older files named `0001_security_foundation.sql` through `0008_legacy_function_hardening.sql` belong to the legacy schema track and must not be applied to this new project.
 
 ## 2. Product model
 
@@ -147,7 +147,7 @@ The draft replaces an over-broad batch-enrolment read policy that otherwise lets
 
 Draft 0007 also adds Super Admin visibility to organisation/catalogue policies where the earlier organisation helper alone could return NULL for a platform-scoped account. Timetable, session, attendance and audit policies retain their existing batch/organisation scopes.
 
-No SQL has been applied. These policies still require PostgreSQL execution and role-matrix tests in a disposable staging database before any migration is approved.
+Migrations 0001–0007 have been applied to OnTels Academy. The role-specific policies and permissions have been checked against the live database; full authenticated role-matrix testing remains part of application integration.
 
 
 ## 10. Operations and supporting records (Draft 0008)
@@ -164,12 +164,12 @@ Profile photos use a private `profile-photos` bucket and path `profiles/<user-uu
 
 Supabase changed the default Data API exposure behavior in 2026: newly created public tables may require explicit grants/opt-in before they are visible through the Data API. Draft 0008 grants authenticated SELECT only to the three RLS-protected operational read tables; invitation and audit tables remain server-only. Project-level Data API exposure settings must still be checked before frontend integration.
 
-Draft 0008 is not a complete operational deployment. The trusted Edge Functions, email provider configuration, scheduler, Storage bucket provisioning, PDF generation and automated role tests remain separate implementation tasks. No SQL has been applied.
+Migration 0008 is applied, but this is not a complete operational deployment. The trusted Edge Functions, email provider configuration, scheduler, Storage bucket provisioning, PDF generation and automated role tests remain separate implementation tasks.
 ## Draft 0009 — RPC exposure and certificate consistency
 
 The browser-facing mutation API is a deliberately narrow set of public PostgREST wrappers. Underlying privileged implementations remain in the private schema. Wrappers do not accept actor identity or role as input; the private implementation derives identity from the authenticated request and enforces authorisation. The certificate record also has a composite relationship to the training batch's actual course, preventing mismatched batch/course certificate records.
 
-Draft 0009 remains unapplied.
+Migration 0009 is applied to OnTels Academy.
 
 ## Registration review timezone
 
@@ -178,3 +178,10 @@ Draft Migration 0010 updates registration review to read the organisation timezo
 ## Private function access boundary
 
 Draft Migration 0011 restricts the privileged private business functions to `service_role`. Authenticated app requests use the narrow public RPC wrappers from Draft 0009; private RLS helper functions retain only the grants required by row-level policies.
+
+
+## RPC permission hardening (Migration 0012)
+
+Migration 0012 closes SQL NULL/three-valued-logic gaps in four actor checks: student enrolment, student QR credential issuance, student QR credential revocation and attendance self-checkout. Each now requires an active profile before role-based authorisation. The four functions were verified in the live project, and negative tests confirmed that an authenticated subject without an active profile is rejected. Private implementations remain unavailable for direct authenticated execution; signed-in app calls use the narrow public RPC wrappers.
+
+The Supabase linter reports 13 SECURITY DEFINER warnings for those public wrappers. They are intentional API entry points, use an empty search_path, reject anon execution and delegate to private functions that perform actor-level checks. They must continue to be reviewed during role-matrix and integration testing.
