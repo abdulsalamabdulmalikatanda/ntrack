@@ -141,6 +141,8 @@ BEGIN
         USING ERRCODE = '23505';
     END IF;
 
+    v_admission_date := pg_catalog.timezone(v_organisation_timezone, pg_catalog.now())::date;
+
     v_year := (
       EXTRACT(
         year FROM pg_catalog.timezone(v_organisation_timezone, pg_catalog.now())
