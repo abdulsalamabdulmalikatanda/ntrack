@@ -14,3 +14,8 @@ verify_jwt = true
 
 [functions.staff-management]
 verify_jwt = true
+
+# Server-to-server worker. JWT verification is disabled because this endpoint
+# authenticates with the dedicated NOTIFICATION_WORKER_SECRET header instead.
+[functions.notification-worker]
+verify_jwt = false
