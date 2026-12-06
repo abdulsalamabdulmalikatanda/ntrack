@@ -10,9 +10,6 @@ BEGIN;
 -- 1. Attendance records and QR credential registry
 -- ---------------------------------------------------------------------------
 
-ALTER TABLE public.student_profiles
-  ADD CONSTRAINT student_profiles_org_profile_unique UNIQUE (organisation_id, profile_id);
-
 ALTER TABLE public.batch_sessions
   ADD CONSTRAINT batch_sessions_org_id_batch_unique UNIQUE (organisation_id, id, batch_id),
   ADD CONSTRAINT batch_sessions_org_id_unique UNIQUE (organisation_id, id);
