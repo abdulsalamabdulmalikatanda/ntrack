@@ -46,9 +46,9 @@ CREATE TABLE public.batch_instructors (
   CONSTRAINT batch_instructors_profile_same_org_fk
     FOREIGN KEY (organisation_id, instructor_profile_id)
     REFERENCES public.profiles (organisation_id, id) ON DELETE RESTRICT,
-  CONSTRAINT batch_instructors_assigner_same_org_fk
-    FOREIGN KEY (organisation_id, assigned_by)
-    REFERENCES public.profiles (organisation_id, id) ON DELETE RESTRICT
+  CONSTRAINT batch_instructors_assigner_fk
+    FOREIGN KEY (assigned_by)
+    REFERENCES public.profiles (id) ON DELETE RESTRICT
 );
 
 CREATE UNIQUE INDEX batch_instructors_one_active_lead_per_batch
@@ -84,7 +84,13 @@ BEGIN
     AND p.organisation_id = NEW.organisation_id
     AND p.is_active = true;
 
-  IF v_role IS DISTINCT FROM 'instructor' THEN
+  IF v_role IS DISTINCT FROM 'instructor'
+     OR (NEW.status = 'active' AND NOT EXISTS (
+       SELECT 1 FROM public.profiles AS p
+       WHERE p.id = NEW.instructor_profile_id
+         AND p.organisation_id = NEW.organisation_id
+         AND p.is_active = true
+     )) THEN
     RAISE EXCEPTION 'Only an active Instructor account can be assigned to a batch.'
       USING ERRCODE = '23514';
   END IF;
@@ -143,9 +149,9 @@ CREATE TABLE public.batch_enrolments (
   CONSTRAINT batch_enrolments_course_same_org_fk
     FOREIGN KEY (organisation_id, course_id)
     REFERENCES public.courses (organisation_id, id) ON DELETE RESTRICT,
-  CONSTRAINT batch_enrolments_enroller_same_org_fk
-    FOREIGN KEY (organisation_id, enrolled_by)
-    REFERENCES public.profiles (organisation_id, id) ON DELETE RESTRICT,
+  CONSTRAINT batch_enrolments_enroller_fk
+    FOREIGN KEY (enrolled_by)
+    REFERENCES public.profiles (id) ON DELETE RESTRICT,
   CONSTRAINT batch_enrolments_end_reason_required CHECK (
     status = 'active' OR nullif(pg_catalog.btrim(end_reason), '') IS NOT NULL
   )
@@ -258,7 +264,7 @@ BEGIN
   FROM public.profiles AS p
   WHERE p.id = v_actor_id AND p.is_active = true;
 
-  IF v_actor_role NOT IN ('admin', 'super_admin') THEN
+  IF v_actor_role IS NULL OR v_actor_role NOT IN ('admin', 'super_admin') THEN
     RAISE EXCEPTION 'Only Admin or Super Admin can assign instructors.'
       USING ERRCODE = '42501';
   END IF;
