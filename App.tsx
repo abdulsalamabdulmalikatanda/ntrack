@@ -1241,6 +1241,9 @@ export default function App() {
       const authListener = supabase.auth.onAuthStateChange((event, session) => {
         if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
         if (event === "SIGNED_OUT") {
+          restoredUserId = null;
+          restoringUserId = null;
+          setAuthCallbackError("");
           setRealAccount(false);
           setSignedIn(false);
           setAccountStatus("approved");
