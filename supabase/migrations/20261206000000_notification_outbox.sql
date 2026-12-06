@@ -131,8 +131,11 @@ BEGIN
   WITH candidates AS (
     SELECT n.id
     FROM public.notification_outbox AS n
-    WHERE n.status IN ('queued','failed')
-      AND n.next_attempt_at <= pg_catalog.now()
+    WHERE (
+        (n.status IN ('queued','failed') AND n.next_attempt_at <= pg_catalog.now())
+        OR (n.status = 'processing'
+            AND n.processing_started_at < pg_catalog.now() - interval '15 minutes')
+      )
       AND n.attempt_count < 6
     ORDER BY n.next_attempt_at, n.created_at
     FOR UPDATE SKIP LOCKED
