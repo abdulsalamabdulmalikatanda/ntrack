@@ -5,8 +5,9 @@ const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const APP_URL = "https://ntrack-git-ontells-implementation-phase-1-matech2.vercel.app";
 const allowedOrigins = new Set([APP_URL]);
+const isAllowedOrigin = (origin: string | null) => !origin || allowedOrigins.has(origin) || /^https:\/\/ntrack-[a-z0-9-]+-matech2\.vercel\.app$/.test(origin);
 const headers = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : APP_URL,
+  "Access-Control-Allow-Origin": origin && isAllowedOrigin(origin) ? origin : APP_URL,
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin",
@@ -22,7 +23,7 @@ function fail(code: string, message: string, status: number, origin: string | nu
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
-  if (origin && !allowedOrigins.has(origin)) return fail("ORIGIN_NOT_ALLOWED", "This application origin is not allowed.", 403, origin);
+  if (origin && !isAllowedOrigin(origin)) return fail("ORIGIN_NOT_ALLOWED", "This application origin is not allowed.", 403, origin);
   if (req.method !== "GET" && req.method !== "POST") return fail("METHOD_NOT_ALLOWED", "Use GET or POST.", 405, origin);
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
