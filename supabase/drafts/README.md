@@ -8,7 +8,9 @@ The new empty Supabase project `knnyitasoeenacazwiqx` has its own migration trac
 
 - `NEW_PROJECT_ARCHITECTURE.md` — approved direction for the clean schema.
 - `0001_fresh_project_foundation.sql` — first foundation draft for the clean project.
-- `0001_fresh_project_foundation_verification.sql` — read-only checks for that draft.\n- `0002_student_registration.sql` — student identity creation, atomic student numbering, review history, and Admin/Super Admin approval/rejection (draft only).\n- `0002_student_registration_verification.sql` — read-only checks for Draft 0002.
+- `0001_fresh_project_foundation_verification.sql` — read-only checks for that draft.
+- `0002_student_registration.sql` — student identity creation, atomic student numbering, review history, and Admin/Super Admin approval/rejection (draft only).
+- `0002_student_registration_verification.sql` — read-only checks for Draft 0002.
 - `0003_academic_catalogue.sql` — programmes, academic periods, courses, configurable shifts, batches and normalized registration-course selections (draft only).
 - `0003_academic_catalogue_verification.sql` — read-only checks for Draft 0003.
 
