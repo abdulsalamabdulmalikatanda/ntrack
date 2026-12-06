@@ -8,7 +8,7 @@ const configuredOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
 const allowedOrigins = configuredOrigins.length > 0
   ? configuredOrigins
   : [
-    "https://ntrack-coyevwvr2-matech2.vercel.app",
+    "https://ntrack-pkwhhxn4z-matech2.vercel.app",
     "https://ntrack-git-ontells-implementation-phase-1-matech2.vercel.app",
   ];
 
