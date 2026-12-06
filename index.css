@@ -1161,3 +1161,25 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
  .profile-account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
  .profile-card { padding: 17px; }
 }
+
+
+/* Academic period management */
+.academic-periods-page { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.academic-periods-card { padding: 20px; }
+.academic-period-list { display: flex; flex-direction: column; margin-top: 12px; }
+.academic-period-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 2px; border-top: 1px solid var(--border); }
+.academic-period-main { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.academic-period-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.academic-period-title strong { font-size: 15px; }
+.academic-period-code { color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .04em; }
+.academic-period-dates { color: var(--text); font-size: 13px; }
+.academic-period-dates span { color: var(--muted); padding: 0 5px; }
+.academic-period-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+.academic-period-modal { width: min(100%, 620px); }
+.academic-period-modal .field small { color: var(--muted); font-size: 11px; }
+@media (max-width: 640px) {
+  .academic-periods-card { padding: 14px; }
+  .academic-period-row { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .academic-period-actions { justify-content: flex-start; width: 100%; }
+  .academic-period-modal .form-grid { grid-template-columns: 1fr; }
+}
