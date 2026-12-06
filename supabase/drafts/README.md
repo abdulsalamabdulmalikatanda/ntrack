@@ -2,6 +2,18 @@
 
 This branch is an implementation workspace, not a production deployment.
 
+## Fresh-project migration track
+
+The new empty Supabase project `knnyitasoeenacazwiqx` has its own migration track:
+
+- `NEW_PROJECT_ARCHITECTURE.md` — approved direction for the clean schema.
+- `0001_fresh_project_foundation.sql` — first foundation draft for the clean project.
+- `0001_fresh_project_foundation_verification.sql` — read-only checks for that draft.
+
+These are review drafts only. The older numbered files `0001_security_foundation.sql` through `0008_legacy_function_hardening.sql` were designed around the old populated schema and must not be applied to the new empty project. They are retained only as historical reference material. Do not apply either migration track to the protected old production project.
+
+The fresh foundation draft creates the organisation, profile and registration-intake tables; installs the student-only Auth signup trigger; and enables self-read RLS with no browser-side writes. It deliberately does not create an Admin, Instructor or Super Admin account. Trusted staff invitation and initial Super Admin bootstrap will be designed separately.
+
 ## Database migration drafts
 
 The following ordered drafts are now in the repository:
