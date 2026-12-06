@@ -48,7 +48,8 @@ async function requireAdmin(req: Request, origin: string | null): Promise<AuthRe
     const {data:organisation,error:organisationError}=await supabaseAdmin.from("organisations").select("id").eq("slug","ontels-academy").maybeSingle();
     if(organisationError||!organisation||profile.organisation_id!==organisation.id) return {response:errorResponse("FORBIDDEN","This account is not assigned to OnTels Academy.",403,origin)};
   }
-  const reviewerClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${match[1]}`}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});\n  return {value:{supabaseAdmin,reviewerClient,reviewer:{id:profile.id,role:profile.role,organisation_id:profile.organisation_id}}};
+  const reviewerClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${match[1]}`}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  return {value:{supabaseAdmin,reviewerClient,reviewer:{id:profile.id,role:profile.role,organisation_id:profile.organisation_id}}};
 }
 
 
