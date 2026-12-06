@@ -84,16 +84,48 @@ Deno.serve(async (req: Request) => {
         return errorResponse("STUDENT_DIRECTORY_FAILED", "Unable to load student records.", 500, origin);
       }
       const profileIds = (students ?? []).map((student: { profile_id: string }) => student.profile_id);
-      const { data: profiles, error: profileError } = profileIds.length
-        ? await supabaseAdmin.from("profiles").select("id, full_name, email, avatar_url, is_active").in("id", profileIds)
-        : { data: [], error: null };
-      if (profileError) {
-        console.error("Institution student profile query failed", profileError.code);
-        return errorResponse("STUDENT_DIRECTORY_FAILED", "Unable to load student profile details.", 500, origin);
+      const [profilesResult, registrationsResult, enrolmentsResult] = await Promise.all([
+        profileIds.length
+          ? supabaseAdmin.from("profiles").select("id, full_name, email, phone, avatar_url, is_active, approval_status").in("id", profileIds)
+          : Promise.resolve({ data: [], error: null }),
+        profileIds.length
+          ? supabaseAdmin.from("student_registrations").select("profile_id, programme_name, programme_id, selected_course_names, status, submitted_at").eq("organisation_id", organisation.id).in("profile_id", profileIds).order("submitted_at", { ascending: false })
+          : Promise.resolve({ data: [], error: null }),
+        profileIds.length
+          ? supabaseAdmin.from("batch_enrolments").select("student_profile_id, course_id, batch_id, status").eq("organisation_id", organisation.id).in("student_profile_id", profileIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      const profileError = profilesResult.error;
+      const registrationError = registrationsResult.error;
+      const enrolmentError = enrolmentsResult.error;
+      if (profileError || registrationError || enrolmentError) {
+        console.error("Institution student detail query failed", profileError?.code ?? registrationError?.code ?? enrolmentError?.code);
+        return errorResponse("STUDENT_DIRECTORY_FAILED", "Unable to load complete student records.", 500, origin);
       }
-      const profileById = new Map((profiles ?? []).map((profile: {
-        id: string; full_name: string; email: string; avatar_url: string | null; is_active: boolean;
+      const registrations = registrationsResult.data ?? [];
+      const enrolments = enrolmentsResult.data ?? [];
+      const programmeIds = [...new Set(registrations.map((item: { programme_id: string | null }) => item.programme_id).filter(Boolean))] as string[];
+      const courseIds = [...new Set(enrolments.map((item: { course_id: string }) => item.course_id))];
+      const batchIds = [...new Set(enrolments.map((item: { batch_id: string }) => item.batch_id))];
+      const [programmesResult, coursesResult, batchesResult] = await Promise.all([
+        programmeIds.length ? supabaseAdmin.from("programmes").select("id, name").eq("organisation_id", organisation.id).in("id", programmeIds) : Promise.resolve({ data: [], error: null }),
+        courseIds.length ? supabaseAdmin.from("courses").select("id, code, title").eq("organisation_id", organisation.id).in("id", courseIds) : Promise.resolve({ data: [], error: null }),
+        batchIds.length ? supabaseAdmin.from("training_batches").select("id, batch_code, display_name").eq("organisation_id", organisation.id).in("id", batchIds) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (programmesResult.error || coursesResult.error || batchesResult.error) {
+        console.error("Institution student academic detail query failed", programmesResult.error?.code ?? coursesResult.error?.code ?? batchesResult.error?.code);
+        return errorResponse("STUDENT_DIRECTORY_FAILED", "Unable to load student academic details.", 500, origin);
+      }
+      const profileById = new Map((profilesResult.data ?? []).map((profile: {
+        id: string; full_name: string; email: string; phone: string | null; avatar_url: string | null; is_active: boolean; approval_status: string;
       }) => [profile.id, profile]));
+      const registrationById = new Map<string, { programme_name: string | null; programme_id: string | null; selected_course_names: string[]; status: string }>();
+      for (const registration of registrations as Array<{ profile_id: string; programme_name: string | null; programme_id: string | null; selected_course_names: string[]; status: string }>) {
+        if (!registrationById.has(registration.profile_id)) registrationById.set(registration.profile_id, registration);
+      }
+      const programmeById = new Map((programmesResult.data ?? []).map((item: { id: string; name: string }) => [item.id, item.name]));
+      const courseById = new Map((coursesResult.data ?? []).map((item: { id: string; code: string; title: string }) => [item.id, item]));
+      const batchById = new Map((batchesResult.data ?? []).map((item: { id: string; batch_code: string; display_name: string }) => [item.id, item]));
       return jsonResponse({
         success: true,
         data: (students ?? []).flatMap((student: {
@@ -101,14 +133,25 @@ Deno.serve(async (req: Request) => {
         }) => {
           const profile = profileById.get(student.profile_id);
           if (!profile) return [];
+          const registration = registrationById.get(student.profile_id);
+          const studentEnrolments = enrolments.filter((item: { student_profile_id: string; status: string }) => item.student_profile_id === student.profile_id && item.status === "active");
+          const enrolledCourses = studentEnrolments.map((item: { course_id: string }) => courseById.get(item.course_id)).filter(Boolean);
+          const enrolledBatches = studentEnrolments.map((item: { batch_id: string }) => batchById.get(item.batch_id)).filter(Boolean);
+          const courses = [...new Set([...(registration?.selected_course_names ?? []), ...enrolledCourses.map((item: { code: string; title: string }) => item.title ? `${item.code} · ${item.title}` : item.code)])];
           return [{
             id: student.profile_id,
             student_number: student.student_number,
             full_name: profile.full_name,
             email: profile.email,
+            phone: profile.phone,
             avatar_url: profile.avatar_url,
             is_active: student.status === "active" && profile.is_active === true,
+            status: student.status,
+            approval_status: profile.approval_status,
             admission_date: student.admission_date,
+            programme: registration?.programme_name ?? (registration?.programme_id ? programmeById.get(registration.programme_id) : null) ?? "Not recorded",
+            courses,
+            batches: [...new Set(enrolledBatches.map((item: { batch_code: string; display_name: string }) => item.display_name || item.batch_code))],
           }];
         }),
       }, 200, origin);
