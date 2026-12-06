@@ -176,7 +176,6 @@ CREATE TRIGGER attendance_audit_no_update
 -- ---------------------------------------------------------------------------
 
 CREATE FUNCTION private.can_manage_batch_attendance(
-  p_actor_id uuid,
   p_organisation_id uuid,
   p_batch_id uuid
 )
@@ -189,7 +188,7 @@ AS $function$
   SELECT EXISTS (
     SELECT 1
     FROM public.profiles AS p
-    WHERE p.id = p_actor_id
+    WHERE p.id = (SELECT auth.uid())
       AND p.is_active = true
       AND (
         p.role = 'super_admin'
@@ -218,9 +217,9 @@ AS $function$
   );
 $function$;
 
-REVOKE ALL ON FUNCTION private.can_manage_batch_attendance(uuid, uuid, uuid)
+REVOKE ALL ON FUNCTION private.can_manage_batch_attendance(uuid, uuid)
   FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION private.can_manage_batch_attendance(uuid, uuid, uuid)
+GRANT EXECUTE ON FUNCTION private.can_manage_batch_attendance(uuid, uuid)
   TO authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
@@ -649,7 +648,7 @@ BEGIN
   FROM public.profiles WHERE id = v_actor_id AND is_active = true;
 
   IF v_actor_id <> v_student_id AND NOT private.can_manage_batch_attendance(
-    v_actor_id, v_record.organisation_id, v_record.batch_id
+    v_record.organisation_id, v_record.batch_id
   ) THEN
     RAISE EXCEPTION 'You are not authorised to check out this student.'
       USING ERRCODE = '42501';
@@ -710,11 +709,8 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Attendance record not found.' USING ERRCODE = 'P0002';
   END IF;
-  IF v_record.finalized_at IS NOT NULL THEN
-    RAISE EXCEPTION 'Finalized attendance cannot be corrected.' USING ERRCODE = '55000';
-  END IF;
   IF NOT private.can_manage_batch_attendance(
-    v_actor_id, v_record.organisation_id, v_record.batch_id
+    v_record.organisation_id, v_record.batch_id
   ) THEN
     RAISE EXCEPTION 'Only the assigned Instructor, organisation Admin or Super Admin can correct attendance.'
       USING ERRCODE = '42501';
@@ -722,6 +718,9 @@ BEGIN
 
   SELECT role INTO v_actor_role
   FROM public.profiles WHERE id = v_actor_id AND is_active = true;
+  IF v_record.finalized_at IS NOT NULL AND v_actor_role <> 'super_admin' THEN
+    RAISE EXCEPTION 'Only Super Admin can override finalized attendance.' USING ERRCODE = '55000';
+  END IF;
 
   UPDATE public.attendance_records
   SET attendance_status = p_new_status,
@@ -860,16 +859,21 @@ BEGIN
       AND s.closeout_due_at <= p_at
     FOR UPDATE
   LOOP
+    INSERT INTO public.attendance_audit_logs (
+      organisation_id, attendance_record_id, session_id, batch_id,
+      student_profile_id, actor_profile_id, actor_role, action, method
+    )
+    SELECT ar.organisation_id, ar.id, ar.session_id, ar.batch_id,
+           ar.student_profile_id, NULL, 'system', 'auto_checkout', 'automatic'
+    FROM public.attendance_records AS ar
+    WHERE ar.session_id = v_session.id
+      AND ar.check_in_at IS NOT NULL
+      AND ar.check_out_at IS NULL;
+
     UPDATE public.attendance_records
     SET check_out_at = COALESCE(check_out_at, v_session.ends_at),
-        check_out_method = CASE
-          WHEN check_in_at IS NOT NULL AND check_out_at IS NULL THEN 'automatic'
-          ELSE check_out_method
-        END,
-        checked_out_by = CASE
-          WHEN check_in_at IS NOT NULL AND check_out_at IS NULL THEN NULL
-          ELSE checked_out_by
-        END
+        check_out_method = 'automatic',
+        checked_out_by = NULL
     WHERE session_id = v_session.id
       AND check_in_at IS NOT NULL
       AND check_out_at IS NULL;
@@ -936,7 +940,7 @@ CREATE POLICY attendance_records_read_scoped
           OR (
             p.role = 'instructor'
             AND private.can_manage_batch_attendance(
-              p.id, attendance_records.organisation_id, attendance_records.batch_id
+              attendance_records.organisation_id, attendance_records.batch_id
             )
           )
           OR (p.role = 'student' AND p.id = attendance_records.student_profile_id)
@@ -956,7 +960,7 @@ CREATE POLICY attendance_audit_read_scoped
           OR (
             p.role = 'instructor'
             AND private.can_manage_batch_attendance(
-              p.id, attendance_audit_logs.organisation_id, attendance_audit_logs.batch_id
+              attendance_audit_logs.organisation_id, attendance_audit_logs.batch_id
             )
           )
           OR (p.role = 'student' AND p.id = attendance_audit_logs.student_profile_id)
