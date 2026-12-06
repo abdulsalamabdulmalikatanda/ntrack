@@ -37,7 +37,7 @@ ORDER BY e.signature;
 
 -- 3. Private implementations remain present and private schema is not API exposed.
 SELECT n.nspname,
-       pg_catalog.position('private' IN coalesce(current_setting('pgrst.db_schemas', true), '')) > 0
+       pg_catalog.strpos(coalesce(current_setting('pgrst.db_schemas', true), ''), 'private') > 0
          AS private_schema_appears_in_api_schema_config
 FROM pg_catalog.pg_namespace AS n
 WHERE n.nspname = 'private';
