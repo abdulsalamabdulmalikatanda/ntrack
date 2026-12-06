@@ -137,7 +137,7 @@ export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onStudent
           </>}
           {(mode === "login" || mode === "register" || mode === "reset") && <Field label="Password" value={password} placeholder={mode === "register" || mode === "reset" ? "At least 8 characters" : "Enter your password"} onChange={setPassword} secret autoComplete={mode === "login" ? "current-password" : "new-password"} required />}
           {(mode === "register" || mode === "reset") && <Field label="Confirm password" value={confirmation} placeholder="Re-enter your password" onChange={setConfirmation} secret autoComplete="new-password" required />}
-          {message && <div className={message.includes("updated") || message.includes("sent") ? "form-message info" : "form-message error"} role="status"><Icon name="alert" size={16}/>{message}</div>}
+          {message && <div className={message.includes("updated") || message.includes("sent") || message.includes("submitted") || message.includes("awaiting") ? "form-message info" : "form-message error"} role="status"><Icon name="alert" size={16}/>{message}</div>}
           {mode === "login" && <button className="auth-forgot" type="button" onClick={() => changeMode("forgot")}>Forgot password?</button>}
           <button className="action action--primary auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "register" ? "Submit student application" : mode === "reset" ? "Update password" : "Send recovery email"}</button>
         </form>}
