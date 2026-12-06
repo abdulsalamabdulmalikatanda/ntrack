@@ -26,28 +26,63 @@ const roleMetrics: Record<Role, [string, string, string, IconName, string][]> = 
 
 export default function Dashboard({ role, navigate, openModal, liveOverview, displayName }: { role: Role; navigate: (page: string) => void; openModal: (type: string) => void; liveOverview?: InstitutionOverview | null; displayName?: string }) {
   const firstName = (displayName || users[role].name).split(" ")[0].replace("Dr.", "").trim();
-  if (liveOverview && (role === "Admin" || role === "Super Admin")) return <>
-    <div className="hero-row"><div><span className="page-title">Good day, {firstName}</span><span className="page-subtitle">Live institutional overview for {liveOverview.organisation.name}.</span></div><div className="hero-actions"><Action variant="secondary" icon="users" onClick={() => navigate("Students")}>View students</Action><Action icon="users" onClick={() => navigate("Instructors")}>View instructors</Action></div></div>
+  if (liveOverview && role === "Super Admin") return <>
+    <div className="hero-row"><div><span className="page-title">Institutional oversight</span><span className="page-subtitle">Live executive overview for {liveOverview.organisation.name}.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={() => downloadFile("ontells-institution-summary.csv", "Metric,Value\\nActive students," + liveOverview.active_students + "\\nActive instructors," + liveOverview.active_instructors + "\\nActive classes," + liveOverview.active_classes + "\\nSessions today," + liveOverview.sessions_today)}>Export overview</Action><Action icon="shield" onClick={() => navigate("Admin Management")}>Manage admins</Action></div></div>
     <div className="kpi-grid">
       <Kpi label="Active students" value={String(liveOverview.active_students)} change="Current institutional records" icon="users" tone="coral"/>
-      <Kpi label="Active instructors" value={String(liveOverview.active_instructors)} change="Current staff records" icon="person" tone="blue"/>
-      <Kpi label="Active classes" value={String(liveOverview.active_classes)} change="Configured class groups" icon="book" tone="amber"/>
+      <Kpi label="Administrators" value="—" change="Open administrator management for live records" icon="shield" tone="blue"/>
+      <Kpi label="Active instructors" value={String(liveOverview.active_instructors)} change="Current staff records" icon="person" tone="amber"/>
       <Kpi label="Sessions today" value={String(liveOverview.sessions_today)} change="Scheduled in institution time" icon="calendar" tone="green"/>
     </div>
     <div className="analytics-grid">
-      <div className="card quick-card"><SectionTitle title="Institution records" subtitle="Open the live directories backed by OnTells records."/>
+      <div className="card quick-card"><SectionTitle title="Governance priorities" subtitle="Executive oversight and institutional control"/>
+        <Quick icon="shield" title="Administrator accounts" detail="Create, invite and review administrator access" action="Manage" onClick={() => navigate("Admin Management")}/>
+        <Quick icon="users" title="Student approvals" detail="Review student registration and approval activity" action="Review" onClick={() => navigate("Student Approvals")}/>
+        <Quick icon="users" title="Instructor records" detail={liveOverview.active_instructors + " active instructor records"} action="Open" onClick={() => navigate("Instructors")}/>
+        <Quick icon="file" title="Audit logs" detail="Review sensitive changes and administrator actions" action="Open" onClick={() => navigate("Audit Logs")}/>
+      </div>
+      <div className="card quick-card"><SectionTitle title="Institution records" subtitle="Live information retrieved from OnTells Academy"/>
         <Quick icon="users" title="Student directory" detail={liveOverview.active_students + " active student records"} action="Open" onClick={() => navigate("Students")}/>
         <Quick icon="person" title="Instructor directory" detail={liveOverview.active_instructors + " active instructor records"} action="Open" onClick={() => navigate("Instructors")}/>
+        <Quick icon="book" title="Academic structure" detail="Academic periods, programmes, courses and sections" action="Review" onClick={() => navigate("Academic Periods")}/>
         <Quick icon="calendar" title="Training batches" detail="Manage training groups and delivery schedules" action="Open" onClick={() => navigate("Training Batches")}/>
       </div>
-      <div className="card quick-card"><SectionTitle title="Next implementation areas" subtitle="These screens remain disabled for live accounts until their secure data services are connected."/>
-        <Quick icon="book" title="Courses and enrolments" detail="Course catalogue and student batch enrolments" action="Pending" onClick={() => navigate("Courses")}/>
-        <Quick icon="scan" title="Attendance" detail="Session-linked attendance and secure check-in" action="Pending" onClick={() => navigate("Attendance Management")}/>
-        <Quick icon="chart" title="Reports" detail="Verified attendance and academic reporting" action="Pending" onClick={() => navigate("Reports")}/>
+    </div>
+    <div className="card activity-card"><SectionTitle title="Executive operations" subtitle="Shortcuts to the wider institutional management areas"/>
+      <div className="quick-grid">
+        <Quick icon="calendar" title="Timetable and sessions" detail="Review schedules and class sessions" action="Open" onClick={() => navigate("Timetable")}/>
+        <Quick icon="scan" title="Attendance management" detail="Institution-wide attendance oversight" action="Open" onClick={() => navigate("Attendance Management")}/>
+        <Quick icon="chart" title="Reports & analytics" detail="Institution-wide reporting and performance" action="View" onClick={() => navigate("Reports & Analytics")}/>
+        <Quick icon="award" title="Awards & certificates" detail="Review certificate and award administration" action="Manage" onClick={() => navigate("Awards & Certificates")}/>
+        <Quick icon="scan" title="Institution QR poster" detail="Open the institution attendance QR poster" action="Open" onClick={() => navigate("Institution QR Poster")}/>
+        <Quick icon="settings" title="Institution settings" detail="Configure high-level institutional settings" action="Configure" onClick={() => navigate("Institution Settings")}/>
       </div>
     </div>
-    <div className="data-note">Live data is retrieved through an authenticated server endpoint and scoped to the OnTells Academy organisation. Unconnected demo metrics are intentionally hidden.</div>
+    <div className="data-note">Live counts are retrieved through the authenticated OnTells workspace service. Detailed management actions remain subject to their own implementation and permissions.</div>
   </>;
+  if (liveOverview && role === "Admin") return <>
+    <div className="hero-row"><div><span className="page-title">Good day, {firstName}</span><span className="page-subtitle">Live operational overview for {liveOverview.organisation.name}.</span></div><div className="hero-actions"><Action variant="secondary" icon="users" onClick={() => navigate("Students")}>View students</Action><Action icon="scan" onClick={() => navigate("Attendance Management")}>Attendance</Action></div></div>
+    <div className="kpi-grid">
+      <Kpi label="Active students" value={String(liveOverview.active_students)} change="Current institutional records" icon="users" tone="coral"/>
+      <Kpi label="Pending approvals" value="—" change="Open Student Approvals to review" icon="person" tone="blue"/>
+      <Kpi label="Active instructors" value={String(liveOverview.active_instructors)} change="Current staff records" icon="users" tone="amber"/>
+      <Kpi label="Sessions today" value={String(liveOverview.sessions_today)} change="Scheduled in institution time" icon="calendar" tone="green"/>
+    </div>
+    <div className="analytics-grid">
+      <div className="card quick-card"><SectionTitle title="Daily administration" subtitle="Tasks within your assigned institutional responsibilities"/>
+        <Quick icon="users" title="Student approvals" detail="Review applications for your assigned students" action="Review" onClick={() => navigate("Student Approvals")}/>
+        <Quick icon="users" title="Student directory" detail={liveOverview.active_students + " active student records"} action="Open" onClick={() => navigate("Students")}/>
+        <Quick icon="person" title="Instructor directory" detail={liveOverview.active_instructors + " active instructor records"} action="Open" onClick={() => navigate("Instructors")}/>
+      </div>
+      <div className="card quick-card"><SectionTitle title="Academic operations" subtitle="Manage daily teaching and attendance activity"/>
+        <Quick icon="calendar" title="Timetable" detail="Review class schedules and sessions" action="Open" onClick={() => navigate("Timetable")}/>
+        <Quick icon="scan" title="Attendance management" detail="Monitor and finalise attendance records" action="Open" onClick={() => navigate("Attendance Management")}/>
+        <Quick icon="chart" title="Reports" detail="Review institutional operational reports" action="View" onClick={() => navigate("Reports")}/>
+      </div>
+    </div>
+    <div className="data-note">Live counts are retrieved through the authenticated OnTells workspace service. Super Admin-only governance controls are not shown in the Admin workspace.</div>
+  </>;
+
   const action = role === "Student" ? ["Check in now","Check In","scan"] : role === "Instructor" ? ["Open scanner","QR Attendance Scanner","scan"] : ["Open attendance", role === "Admin" ? "Attendance Management" : "Attendance","plus"];
   if (role === "Super Admin") return <>
     <div className="hero-row"><div><span className="page-title">Institutional oversight</span><span className="page-subtitle">A high-level view of institutional performance, governance and matters requiring executive attention.</span></div><div className="hero-actions"><Action variant="secondary" icon="download" onClick={() => downloadFile("ntrack-institution-summary.csv","Metric,Value\\nStudents,1248\\nAdministrators,6\\nInstructors,48\\nAttendance,92.4%")}>Export overview</Action><Action icon="shield" onClick={() => navigate("Admin Management")}>Manage admins</Action></div></div>
