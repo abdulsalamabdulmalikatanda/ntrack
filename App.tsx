@@ -1191,7 +1191,7 @@ export default function App() {
     // Supabase returns provider failures to the app as URL parameters. Surface a
     // safe, actionable message instead of silently leaving the user on login.
     const callbackParams = new URLSearchParams(
-      window.location.search.replace(/^\\?/, "") + "&" + window.location.hash.replace(/^#/, ""),
+      window.location.search.slice(1) + "&" + window.location.hash.slice(1),
     );
     const callbackError = callbackParams.get("error_description") || callbackParams.get("error");
     if (callbackError) {
