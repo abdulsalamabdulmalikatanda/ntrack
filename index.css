@@ -1212,3 +1212,17 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .staff-management-row--admin>span:first-child small{font-size:10px;color:var(--muted,#737b88);overflow-wrap:anywhere}
 .staff-management-row--admin strong[role="button"]:focus-visible{outline:2px solid var(--primary,#2563eb);outline-offset:3px;border-radius:3px}
 @media(max-width:720px){.staff-management-row--admin{min-width:700px}}
+
+
+/* Student directory profile details */
+.student-profile-modal{width:min(680px,100%);max-height:calc(100dvh - 36px);overflow-y:auto}
+.student-profile-modal .profile-summary{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft,#f7f8fa)}
+.student-profile-modal .profile-summary>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.student-profile-modal .profile-summary>div strong{font-size:13px;overflow-wrap:anywhere}
+.student-profile-modal .profile-summary>div span{font-size:11px;color:var(--muted)}
+.student-profile-modal .profile-summary .avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-size:12px;font-weight:700}
+.student-profile-modal .profile-summary img.avatar{object-fit:cover}
+.student-profile-modal .audit-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.student-profile-modal .audit-detail-grid>div{min-width:0}
+.student-profile-modal .audit-detail-grid strong{overflow-wrap:anywhere}
+@media(max-width:520px){.student-profile-modal{padding:16px;max-height:calc(100dvh - 20px)}.student-profile-modal .audit-detail-grid{grid-template-columns:1fr}.student-profile-modal .profile-summary{align-items:flex-start;flex-wrap:wrap}}
