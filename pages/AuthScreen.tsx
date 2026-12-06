@@ -20,6 +20,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
   const [confirmation, setConfirmation] = useState("");
   const [message, setMessage] = useState("");
   const [resetPreviewSubmitted, setResetPreviewSubmitted] = useState(false);
+  const [applicationSubmitted, setApplicationSubmitted] = useState(false);
   const availableCourses = coursesByProgramme[programme] ?? [];
 
   useEffect(() => { if (passwordRecovery) { setMode("reset"); setMessage(""); setResetPreviewSubmitted(false); } }, [passwordRecovery]);
@@ -86,9 +87,9 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
         });
         setPassword("");
         setConfirmation("");
-        setMessage(result.emailConfirmationRequired
-          ? "Your student application has been submitted. Check your email to confirm your address. Your account will remain pending until OnTells reviews it."
-          : "Your student application has been created and is awaiting OnTells approval.");
+        setMessage("");
+        setMode("login");
+        setApplicationSubmitted(true);
       } catch (cause) {
         setMessage(cause instanceof Error ? cause.message : "Unable to submit your student application. Please try again.");
       } finally {
