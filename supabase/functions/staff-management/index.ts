@@ -116,13 +116,40 @@ Deno.serve(async (req: Request) => {
     if (action === "resend_invitation" || action === "cancel_invitation") {
       const invitationId = (body.invitation_id ?? "").trim();
       if (!invitationId) return fail("INVALID_INVITATION", "The invitation could not be identified.", 400, origin);
-      const { data: invitation } = await admin.from("account_invitations").select("id, email, status, invited_role, expires_at").eq("id", invitationId).eq("organisation_id", org.id).eq("invited_role", "admin").maybeSingle();
+      const { data: invitation } = await admin.from("account_invitations").select("id, email, status, invited_role, expires_at, invited_full_name, invited_phone, department").eq("id", invitationId).eq("organisation_id", org.id).eq("invited_role", "admin").maybeSingle();
       if (!invitation || invitation.status !== "pending") return fail("INVITATION_NOT_PENDING", "This invitation is no longer pending.", 409, origin);
       if (action === "resend_invitation") {
-        const { error: resendError } = await authClient.auth.resend({ type: "signup", email: invitation.email, options: { emailRedirectTo: APP_URL } });
-        if (resendError) return fail("RESEND_FAILED", "The invitation email could not be resent. Try again later.", 502, origin);
-        await audit(admin, org.id, actor, "account_invitation.resent", "account_invitation", invitation.id, { invited_role: "admin" });
-        return reply({ success: true, data: { invitation_id: invitation.id, status: "resent" } }, 200, origin);
+        const { data: profile } = await admin.from("profiles").select("id").eq("email", invitation.email).eq("organisation_id", org.id).eq("role", "admin").maybeSingle();
+        if (!profile?.id) return fail("INVITATION_ACCOUNT_MISSING", "The pending Admin account could not be found. Cancel this invitation and create a new one.", 409, origin);
+        const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(profile.id);
+        if (authUserError || !authUser.user || authUser.user.email_confirmed_at) return fail("INVITATION_NOT_RESENDABLE", "This invitation can no longer be resent. Refresh the directory and check the account status.", 409, origin);
+        const rawToken = crypto.randomUUID() + crypto.randomUUID();
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawToken));
+        const tokenHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+        const { data: replacement, error: replacementError } = await admin.from("account_invitations").insert({
+          organisation_id: org.id, email: invitation.email, invited_role: "admin", token_hash: tokenHash,
+          invited_by: actor.id, expires_at: expiresAt, invited_full_name: invitation.invited_full_name,
+          invited_phone: invitation.invited_phone, department: invitation.department,
+        }).select("id").single();
+        if (replacementError || !replacement) return fail("RESEND_FAILED", "A replacement invitation could not be prepared.", 500, origin);
+        const { error: deleteError } = await admin.auth.admin.deleteUser(profile.id);
+        if (deleteError) {
+          await admin.from("account_invitations").delete().eq("id", replacement.id);
+          return fail("RESEND_FAILED", "The previous pending invitation could not be replaced.", 502, origin);
+        }
+        const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(invitation.email, {
+          data: { full_name: invitation.invited_full_name, phone: invitation.invited_phone },
+          redirectTo: APP_URL,
+        });
+        if (inviteError || !invited.user) {
+          await admin.from("account_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", replacement.id);
+          await admin.from("account_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitation.id);
+          return fail("RESEND_FAILED", "The replacement invitation email could not be sent. Create a new Admin invitation.", 502, origin);
+        }
+        await admin.from("account_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitation.id);
+        await audit(admin, org.id, actor, "account_invitation.resent", "account_invitation", replacement.id, { invited_role: "admin" });
+        return reply({ success: true, data: { invitation_id: replacement.id, status: "resent", expires_at: expiresAt } }, 200, origin);
       }
       const { data: profile } = await admin.from("profiles").select("id").eq("email", invitation.email).eq("organisation_id", org.id).eq("role", "admin").maybeSingle();
       if (profile?.id) {
