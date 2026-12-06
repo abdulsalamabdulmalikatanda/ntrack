@@ -97,3 +97,13 @@ Adds a narrow set of `public` PostgREST RPC wrappers for authenticated workflows
 Also adds a composite foreign key so a certificate's batch and course must match the same training batch in the same organisation.
 
 Draft only. No SQL has been applied or executed against the Supabase project. The verification file checks the composite FK, wrapper existence and role privileges after application.
+
+## Draft Migration 0010 — Organisation timezone for registration review
+
+Files:
+- `0010_registration_organisation_timezone.sql`
+- `0010_registration_organisation_timezone_verification.sql`
+
+Replaces the registration-review function from Draft 0004 using `CREATE OR REPLACE FUNCTION`. Instructor assignment-date eligibility and the generated student admission-year segment now use the timezone configured on the student's organisation, rather than hard-coding `Africa/Lagos`.
+
+Draft only. Apply after Draft 0009 and run the verification query. No SQL has been applied or executed against Supabase.
