@@ -376,7 +376,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
         <form className="profile-security-form" onSubmit={changePassword}>
-          <Field label="Current password" value={currentPassword} onChange={setCurrentPassword} inputType="password" placeholder="Enter your current password" required/>
+          <Field label="Current password" value={currentPassword} onChange={setCurrentPassword} secret placeholder="Enter your current password" required/>
           <Field label="New password" value={newPassword} onChange={setNewPassword} inputType="password" placeholder="At least 8 characters" required/>
           <Field label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} inputType="password" placeholder="Re-enter your new password" required/>
           <div className="profile-security-actions"><button className="action action--primary" type="submit" disabled={securityBusy}>{securityBusy ? "Updating…" : "Change password"}</button><button className="action action--secondary" type="button" onClick={() => void sendPasswordRecovery()} disabled={securityBusy}>Email password reset link</button></div>
