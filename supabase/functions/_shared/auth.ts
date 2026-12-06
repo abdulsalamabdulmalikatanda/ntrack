@@ -3,7 +3,7 @@ import { errorResponse } from "./http.ts";
 
 export type Reviewer = {
   id: string;
-  role: "admin" | "super_admin";
+  role: "admin" | "super_admin" | "instructor";
   organisation_id: string | null;
 };
 
@@ -37,18 +37,18 @@ export async function requireAdmin(
   if (!profile || profile.is_active !== true) {
     return { response: errorResponse("ACCOUNT_INACTIVE", "This account is not active.", 403, origin) };
   }
-  if (profile.role !== "admin" && profile.role !== "super_admin") {
+  if (profile.role !== "admin" && profile.role !== "super_admin" && profile.role !== "instructor") {
     return { response: errorResponse("FORBIDDEN", "You do not have permission to review student registrations.", 403, origin) };
   }
 
-  if (profile.role === "admin") {
+  if (profile.role === "admin" || profile.role === "instructor") {
     const { data: organisation, error: organisationError } = await context.supabaseAdmin
       .from("organisations")
       .select("id")
-      .eq("slug", "ontells")
+      .eq("slug", "ontels-academy")
       .maybeSingle();
     if (organisationError || !organisation || profile.organisation_id !== organisation.id) {
-      return { response: errorResponse("FORBIDDEN", "This administrator is not assigned to OnTells Academy.", 403, origin) };
+      return { response: errorResponse("FORBIDDEN", "This account is not assigned to OnTels Academy.", 403, origin) };
     }
   }
 
