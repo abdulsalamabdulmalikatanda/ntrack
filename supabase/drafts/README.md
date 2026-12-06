@@ -15,6 +15,8 @@ The new empty Supabase project `knnyitasoeenacazwiqx` has its own migration trac
 - `0003_academic_catalogue_verification.sql` — read-only checks for Draft 0003.
 - `0004_assignments_enrolments.sql` — instructor assignments, student enrolment history, batch transfers, and instructor-scoped approval (draft only).
 - `0004_assignments_enrolments_verification.sql` — read-only checks for Draft 0004.
+- `0005_timetable_sessions.sql` — weekly and one-time timetables, timezone-aware sessions, publishing/pausing and automatic session state transitions (draft only).
+- `0005_timetable_sessions_verification.sql` — read-only checks for Draft 0005.
 
 These are review drafts only. The older numbered files `0001_security_foundation.sql` through `0008_legacy_function_hardening.sql` were designed around the old populated schema and must not be applied to the new empty project. They are retained only as historical reference material. Do not apply either migration track to the protected old production project.
 
@@ -45,7 +47,7 @@ Each migration has a corresponding read-only verification SQL draft. Emergency r
 - No existing student or instructor is automatically assigned to a new batch.
 - A student can have one active batch per course and can take different courses at the same time.
 - A batch has one active lead instructor and may have assistants.
-- Timetable entries generate sessions automatically.
+- Published weekly and one-time timetable entries generate dated sessions idempotently. A trusted scheduler must extend the rolling session window and refresh session states at least once per minute; Draft 0005 does not enable a scheduler.
 - Sessions open at start, close at end and finalise after the configured 15-minute close-out.
 - Attendance supports student self-service, staff QR scanning and manual lookup.
 - Attendance and audit history are protected from cascading deletion.
@@ -72,7 +74,7 @@ Each migration has a corresponding read-only verification SQL draft. Emergency r
 
 ## Next implementation work
 
-- Static review and staging validation of the fresh-project drafts 0001–0003, followed by static review and staging validation of Draft 0004 assignments and enrolments.
+- Static review and staging validation of the fresh-project drafts 0001–0003, followed by static review and staging validation of Drafts 0004 assignments/enrolments and 0005 timetable/sessions.
 - Add backend endpoints for courses, batches, instructor assignments, enrolments, timetables, attendance and profile/ID workflows.
 - Connect the React/Capacitor application to Supabase Auth and those endpoints.
 - Replace demo-only role switching and local state with authenticated server data.
