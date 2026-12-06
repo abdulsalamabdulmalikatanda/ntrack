@@ -9,7 +9,7 @@ The new empty Supabase project `knnyitasoeenacazwiqx` has its own migration trac
 - `NEW_PROJECT_ARCHITECTURE.md` — approved direction for the clean schema.
 - `0001_fresh_project_foundation.sql` — first foundation draft for the clean project.
 - `0001_fresh_project_foundation_verification.sql` — read-only checks for that draft.
-- `0002_student_registration.sql` — student identity creation, atomic student numbering, review history, and Admin/Super Admin approval/rejection (draft only).
+- `0002_student_registration.sql` — student identity creation, atomic student numbering, review history, and Admin/Super Admin approval/rejection (applied to the OnTels Academy project).
 - `0002_student_registration_verification.sql` — read-only checks for Draft 0002.
 - `0003_academic_catalogue.sql` — programmes, academic periods, courses, configurable shifts, batches and normalized registration-course selections (draft only).
 - `0003_academic_catalogue_verification.sql` — read-only checks for Draft 0003.
@@ -22,7 +22,7 @@ The new empty Supabase project `knnyitasoeenacazwiqx` has its own migration trac
 - `0008_operations.sql` — staff invitation records, absence notification queue, device registrations, certificates, append-only admin audit logs and private profile-photo Storage policies (draft only).
 - `0008_operations_verification.sql` — read-only checks for Draft 0008.
 
-These are review drafts only. Draft 0008 keeps invitation/audit records server-only, queues absence emails for trusted delivery, stores no biometrics or push secrets, and uses private Storage for profile photos and generated documents. The profile-photo bucket and the private ID-card/certificate buckets must be provisioned separately through Supabase Storage. Draft 0007 does not add browser-side table writes; authenticated users receive SELECT only, while trusted mutations remain in explicitly granted private RPCs/Edge Functions. QR token rows remain inaccessible to browser roles. The older numbered files `0001_security_foundation.sql` through `0008_legacy_function_hardening.sql` were designed around the old populated schema and must not be applied to the new empty project. They are retained only as historical reference material. Do not apply either migration track to the protected old production project.
+Migrations 0001–0012 have now been applied to the new OnTels Academy Supabase project. The migration history was checked after each application. Migration 0008 required a Storage policy syntax correction before it applied; Migration 0006's duplicate constraint was removed before application. Draft 0008 keeps invitation/audit records server-only, queues absence emails for trusted delivery, stores no biometrics or push secrets, and uses private Storage for profile photos and generated documents. The profile-photo bucket and the private ID-card/certificate buckets must be provisioned separately through Supabase Storage. Draft 0007 does not add browser-side table writes; authenticated users receive SELECT only, while trusted mutations remain in explicitly granted private RPCs/Edge Functions. QR token rows remain inaccessible to browser roles. The older numbered files `0001_security_foundation.sql` through `0008_legacy_function_hardening.sql` were designed around the old populated schema and must not be applied to the new empty project. They are retained only as historical reference material. Do not apply either migration track to the protected old production project.
 
 The fresh foundation draft creates the organisation, profile and registration-intake tables; installs the student-only Auth signup trigger; and enables self-read RLS with no browser-side writes. Draft 0002 adds a student identity only when a registration is approved, assigns an atomic `ONT-YY-NNN` number, and records every review decision. In this migration Admins can review only their own organisation; Super Admins can review across organisations. Draft 0004 adds instructor review only when the instructor has an active assignment to a batch for one of the student's selected courses. No staff account is created by either migration.
 
@@ -96,7 +96,7 @@ Adds a narrow set of `public` PostgREST RPC wrappers for authenticated workflows
 
 Also adds a composite foreign key so a certificate's batch and course must match the same training batch in the same organisation.
 
-Draft only. No SQL has been applied or executed against the Supabase project. The verification file checks the composite FK, wrapper existence and role privileges after application.
+Applied to OnTels Academy. The verification file confirmed the composite FK and private-schema API boundary.
 
 ## Draft Migration 0010 — Organisation timezone for registration review
 
@@ -106,7 +106,7 @@ Files:
 
 Replaces the registration-review function from Draft 0004 using `CREATE OR REPLACE FUNCTION`. Instructor assignment-date eligibility, instructor assignment dates, student enrolment dates, admission dates and the generated student admission-year segment now use the timezone configured on the relevant organisation. Date-column defaults that could not safely infer an organisation timezone are removed; trusted workflows must supply the local date explicitly.
 
-Draft only. Apply after Draft 0009 and run the verification query. No SQL has been applied or executed against Supabase.
+Applied to OnTels Academy after Draft 0009. The verification query confirmed organisation-local date defaults were removed.
 
 ## Draft Migration 0011 — Private function privilege hardening
 
@@ -116,4 +116,17 @@ Files:
 
 Removes direct `authenticated` execution from the 13 privileged private business functions introduced in Drafts 0002–0006. The public wrappers from Draft 0009 remain the signed-in app entry points; the underlying private implementations are granted to `service_role` only. RLS helper functions remain separately granted where policies need them.
 
-Draft only. No SQL has been applied or executed.
+Applied to OnTels Academy. Verification confirmed the 13 private business functions are not directly executable by authenticated users and remain available to service_role.
+
+
+## Applied Migration 0012 — RPC permission hardening
+
+Files:
+- `0012_rpc_permission_hardening.sql`
+- `0012_rpc_permission_hardening_verification.sql`
+
+Applied to OnTels Academy. Fixes four actor-role checks that could evaluate to SQL NULL for an authenticated account without an active profile: student enrolment, student QR issue, student QR revocation and attendance self-checkout. The migration now rejects missing/inactive profiles explicitly and reasserts private-function grants. Verification passed for all four function guards and confirmed authenticated/anon cannot execute the private implementations.
+
+A live database negative test also passed: all four functions rejected a signed-in test subject with no active profile using the expected permission-denied response. No real student, staff or attendance records were created by this test.
+
+The Supabase linter still reports 13 SECURITY DEFINER warnings on the public RPC wrappers. These wrappers are the intended authenticated API boundary; each has an empty search_path, rejects anon execution, and delegates to a private implementation that checks the authenticated actor. Keep these warnings under review rather than disabling the linter.
