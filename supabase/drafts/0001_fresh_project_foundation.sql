@@ -209,7 +209,9 @@ BEGIN
   ) AS course_name
   WHERE pg_catalog.btrim(course_name) <> '';
 
-  IF v_programme IS NOT NULL AND pg_catalog.cardinality(v_courses) > 0 THEN
+  IF v_phone IS NOT NULL
+     AND v_programme IS NOT NULL
+     AND pg_catalog.cardinality(v_courses) > 0 THEN
     v_registration_status := 'pending';
   ELSE
     v_registration_status := 'review_required';
