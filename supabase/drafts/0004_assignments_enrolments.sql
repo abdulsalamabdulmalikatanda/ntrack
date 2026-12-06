@@ -422,7 +422,7 @@ ALTER TABLE public.student_registration_reviews
   ADD CONSTRAINT student_registration_reviews_actor_role_check
   CHECK (actor_role IN ('admin', 'super_admin', 'instructor'));
 
-CREATE FUNCTION private.review_student_registration(
+CREATE OR REPLACE FUNCTION private.review_student_registration(
   p_registration_id uuid,
   p_decision text,
   p_reason text DEFAULT NULL
