@@ -180,7 +180,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
       if (sessionError) throw sessionError;
       if (!session?.user) throw new Error("Your session has expired. Please sign in again.");
       const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-      const path = \`profiles/\${session.user.id}/avatar-\${Date.now()}.\${extension}\`;
+      const path = `profiles/${session.user.id}/avatar-${Date.now()}.${extension}`;
       const { error: uploadError } = await supabase.storage
         .from("profile-photos")
         .upload(path, file, { cacheControl: "3600", contentType: file.type, upsert: false });
