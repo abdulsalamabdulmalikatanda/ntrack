@@ -1197,7 +1197,7 @@ export default function App() {
     if (callbackError) {
       const lowerError = callbackError.toLowerCase();
       setAuthCallbackError(
-        /invalid_client|client secret|unauthorized_client/.test(lowerError)
+        /invalid_client|client secret|unauthorized_client|unable to exchange external code/.test(lowerError)
           ? "Google sign-in could not be completed because Supabase rejected the configured Google OAuth credential. Your existing OnTells account has not been changed. You can still use password sign-in."
           : /access_denied/.test(lowerError)
             ? "Google sign-in was cancelled. You can try again or use password sign-in."
