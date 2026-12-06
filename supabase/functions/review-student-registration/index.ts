@@ -47,31 +47,26 @@ Deno.serve(async (req: Request) => {
     }
 
     const { supabaseAdmin, reviewer } = auth.value;
-    const { data: target, error: targetError } = await supabaseAdmin.from("profiles")
-      .select("id, role, organisation_id, approval_status, is_active")
-      .eq("id", input.student_profile_id)
+    const { data: registration, error: registrationError } = await supabaseAdmin.from("student_registrations")
+      .select("id, profile_id, organisation_id, status")
+      .eq("profile_id", input.student_profile_id)
       .maybeSingle();
-
-    if (targetError) {
-      console.error("Student registration target lookup failed", targetError.code);
-      return errorResponse("TARGET_LOOKUP_FAILED", "Unable to verify the registration.", 500, origin);
+    if (registrationError) {
+      console.error("Student registration lookup failed", registrationError.code);
+      return errorResponse("REGISTRATION_LOOKUP_FAILED", "Unable to verify the registration.", 500, origin);
     }
-    if (!target || target.role !== "student" ||
-        (reviewer.role === "admin" && target.organisation_id !== reviewer.organisation_id)) {
+    if (!registration || (reviewer.role !== "super_admin" && registration.organisation_id !== reviewer.organisation_id)) {
       return errorResponse("NOT_FOUND", "Student registration was not found.", 404, origin);
     }
-    if (target.approval_status !== "pending") {
+    if (registration.status !== "pending" && registration.status !== "review_required") {
       return errorResponse("ALREADY_REVIEWED", "This registration is no longer pending review.", 409, origin);
     }
-    if (input.decision === "approved" && target.is_active !== true) {
-      return errorResponse("INACTIVE_REGISTRATION", "An inactive registration cannot be approved.", 409, origin);
-    }
 
+    const decision = input.decision === "approved" ? "approve" : "reject";
     const { data: result, error: reviewError } = await supabaseAdmin.rpc("review_student_registration", {
-      p_student_profile_id: input.student_profile_id,
-      p_reviewer_profile_id: reviewer.id,
-      p_decision: input.decision,
-      p_rejection_reason: rejectionReason,
+      p_registration_id: registration.id,
+      p_decision: decision,
+      p_reason: rejectionReason,
     });
 
     if (reviewError) {
@@ -80,24 +75,25 @@ Deno.serve(async (req: Request) => {
       if (reviewError.code === "42501") return errorResponse("FORBIDDEN", "You are not authorised to review this registration.", 403, origin);
       if (reviewError.code === "P0002") return errorResponse("NOT_FOUND", "Student registration was not found.", 404, origin);
       if (reviewError.code === "23505") return errorResponse("STUDENT_RECORD_EXISTS", "A student record already exists for this account.", 409, origin);
-      if (reviewError.code === "22023") return errorResponse("INVALID_REVIEW_INPUT", "The review decision or rejection reason is invalid.", 400, origin);
+      if (reviewError.code === "23514" || reviewError.code === "22023") return errorResponse("INVALID_REVIEW_INPUT", "The registration is incomplete or the review input is invalid.", 400, origin);
       return errorResponse("REVIEW_FAILED", "Unable to complete the registration review.", 500, origin);
     }
 
-    const studentId = typeof result === "string" ? result :
-      (result && typeof result === "object" && "student_id" in result
-        ? (result as { student_id?: string | null }).student_id ?? null : null);
-    if (input.decision === "approved" && !isUuid(studentId)) {
-      console.error("Registration RPC returned no student ID for an approval");
+    const row = Array.isArray(result) ? result[0] : result;
+    const studentNumber = row && typeof row === "object" && "student_number" in row
+      ? (row as { student_number?: string | null }).student_number ?? null
+      : null;
+    if (decision === "approve" && (!studentNumber || !/^ONT-\\d{2}-\\d{3,}$/.test(studentNumber))) {
+      console.error("Registration RPC returned no valid student number for an approval");
       return errorResponse("INVALID_REVIEW_RESULT", "The approval result could not be confirmed.", 500, origin);
     }
 
     return jsonResponse({
       success: true,
-      message: input.decision === "approved" ? "Student registration approved." : "Student registration rejected.",
+      message: decision === "approve" ? "Student registration approved." : "Student registration rejected.",
       data: {
         student_profile_id: input.student_profile_id,
-        student_id: input.decision === "approved" ? studentId : null,
+        student_id: studentNumber,
         approval_status: input.decision,
       },
     }, 200, origin);
