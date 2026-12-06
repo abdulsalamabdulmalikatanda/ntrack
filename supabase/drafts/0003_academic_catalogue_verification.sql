@@ -45,6 +45,7 @@ WHERE conname IN (
   'training_batches_course_same_org_fk',
   'training_batches_period_same_org_fk',
   'training_batches_shift_same_org_fk',
+  'student_registration_courses_registration_same_org_fk',
   'student_registration_courses_course_same_org_fk',
   'student_registrations_programme_same_org_fk'
 )
