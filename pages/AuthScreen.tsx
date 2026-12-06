@@ -140,5 +140,15 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
         {(mode === "forgot" || mode === "reset") && <div className="auth-recovery-actions">{mode === "forgot" && resetPreviewSubmitted && <button className="auth-back" type="button" onClick={() => { setResetPreviewSubmitted(false); setMessage(""); }}>Use a different email</button>}<button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button></div>}
       </div>
     </div>
+    {applicationSubmitted && <div className="auth-success-overlay" role="dialog" aria-modal="true" aria-labelledby="application-success-title">
+      <div className="auth-success-modal">
+        <div className="auth-success-icon"><Icon name="check" size={26}/></div>
+        <h2 id="application-success-title">Application submitted!</h2>
+        <p>Your student application has been received by OnTells Academy.</p>
+        <p><strong>Next step:</strong> Check your email and confirm your email address. Email confirmation verifies that the address belongs to you; it does not approve your student application.</p>
+        <p>Your account will remain pending until an administrator reviews and approves it. You can sign in after approval.</p>
+        <button className="action action--primary auth-submit" type="button" onClick={() => setApplicationSubmitted(false)}>Go to sign in</button>
+      </div>
+    </div>}
   </div>;
 }
