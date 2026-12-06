@@ -156,4 +156,21 @@ REVOKE EXECUTE ON FUNCTION private.claim_notification_outbox(integer)
 GRANT EXECUTE ON FUNCTION private.claim_notification_outbox(integer)
   TO service_role;
 
+
+-- Public API wrapper is callable only by service_role. The implementation
+-- remains in the non-exposed private schema.
+CREATE FUNCTION public.claim_notification_outbox(p_limit integer DEFAULT 10)
+RETURNS SETOF public.notification_outbox
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT * FROM private.claim_notification_outbox(p_limit);
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.claim_notification_outbox(integer)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_notification_outbox(integer)
+  TO service_role;
+
 COMMIT;
