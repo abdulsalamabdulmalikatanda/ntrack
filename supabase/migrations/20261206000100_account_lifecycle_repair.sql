@@ -44,6 +44,16 @@ where t.profile_id = p.id
   and p.role = 'teacher'
   and p.organisation_id is null;
 
+-- The project currently has exactly one OnTells organisation. Attach existing
+-- administrator profiles to it only when that uniqueness condition holds.
+update public.profiles p
+set organisation_id = o.id
+from public.organisations o
+where o.slug = 'ontells'
+  and p.role in ('admin', 'super_admin')
+  and p.organisation_id is null
+  and (select count(*) from public.organisations where slug = 'ontells') = 1;
+
 -- Existing student profiles without a student record remain pending for staff review.
 update public.profiles p
 set approval_status = 'pending'
