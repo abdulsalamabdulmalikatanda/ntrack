@@ -11,6 +11,7 @@ import TrainingBatchesPage from "./pages/TrainingBatchesPage";
 import InstructorAssignmentsPage from "./pages/InstructorAssignmentsPage";
 import { initialAcademicCourses, initialAcademicStudents, initialAcademicInstructors, type AcademicInstructor } from "./data/academicData";
 import { getInstitutionOverview, listInstitutionStudents, listInstitutionInstructors, type InstitutionOverview, type InstitutionStudent, type InstitutionInstructor } from "./src/services/institutionWorkspaceService";
+import { updateStudentDetails, setStudentAccountStatus } from "./src/services/studentManagementService";
 import { listStudentRegistrations, reviewStudentRegistration, type StudentRegistration } from "./src/services/studentRegistrationService";
 import { listStaffAccounts, createStaffInvitation, updateAdminAccount, setAdminAccountStatus, resendStaffInvitation, cancelStaffInvitation, type StaffAccount } from "./src/services/staffManagementService";
 import { getInstructorWorkspace, type InstructorWorkspaceData, type InstructorBatch } from "./src/services/instructorWorkspaceService";
@@ -142,12 +143,64 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All students");
   const [selected, setSelected] = useState<InstitutionStudent | null>(null);
+  const [editing, setEditing] = useState<InstitutionStudent | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editError, setEditError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [statusTarget, setStatusTarget] = useState<InstitutionStudent | null>(null);
+  const [statusReason, setStatusReason] = useState("");
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
+
   const getStatus = (student: InstitutionStudent) => student.status === "suspended" ? "Suspended" : student.is_active ? "Active" : student.approval_status !== "approved" ? "Pending approval" : "Inactive";
+  const refreshStudents = async () => {
+    const { data: { session } } = await getSupabaseClient().auth.getSession();
+    if (!session?.access_token) throw new Error("Your sign-in session has expired. Please sign in again.");
+    return listInstitutionStudents(session.access_token);
+  };
+  const startEdit = (student: InstitutionStudent) => {
+    setEditing(student); setEditName(student.full_name); setEditPhone(student.phone ?? ""); setEditError(""); setSelected(null);
+  };
+  const saveStudent = async () => {
+    if (!editing) return;
+    if (editName.trim().length < 2 || editName.trim().length > 160) { setEditError("Enter a full name between 2 and 160 characters."); return; }
+    if (editPhone.trim().length > 30) { setEditError("Phone number must be 30 characters or fewer."); return; }
+    setSaving(true); setEditError("");
+    try {
+      const { data: { session } } = await getSupabaseClient().auth.getSession();
+      if (!session?.access_token) throw new Error("Your sign-in session has expired. Please sign in again.");
+      await updateStudentDetails({ accessToken: session.access_token, studentId: editing.id, fullName: editName.trim(), phone: editPhone.trim() });
+      const updated = await refreshStudents();
+      const fresh = updated.find(item => item.id === editing.id) ?? null;
+      setEditing(null);
+      if (fresh) setSelected(fresh);
+      notify("Student details saved to OnTels Academy and recorded in Audit Logs.");
+      // The parent reloads the live directory when this component is remounted.
+      window.dispatchEvent(new CustomEvent("ontells:student-directory-refresh"));
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : "Unable to save student details.");
+    } finally { setSaving(false); }
+  };
+  const confirmStatusChange = async () => {
+    if (!statusTarget) return;
+    setStatusBusy(true); setActionError("");
+    try {
+      const { data: { session } } = await getSupabaseClient().auth.getSession();
+      if (!session?.access_token) throw new Error("Your sign-in session has expired. Please sign in again.");
+      const nextStatus = getStatus(statusTarget) === "Suspended" ? "active" : "suspended";
+      await setStudentAccountStatus({ accessToken: session.access_token, studentId: statusTarget.id, status: nextStatus, reason: statusReason.trim() });
+      setStatusTarget(null); setSelected(null); setStatusReason("");
+      notify(statusTarget.full_name + (nextStatus === "suspended" ? " has been suspended. Sign-in access is blocked." : " has been reactivated."));
+      window.dispatchEvent(new CustomEvent("ontells:student-directory-refresh"));
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Unable to change student account status.");
+    } finally { setStatusBusy(false); }
+  };
   const filtered = students.filter((student) => {
     const haystack = [student.student_number, student.full_name, student.email, student.phone ?? "", student.programme, ...student.courses, ...student.batches].join(" ").toLowerCase();
-    const matchesQuery = haystack.includes(query.trim().toLowerCase());
     const status = getStatus(student);
-    return matchesQuery && (filter === "All students" || status === filter);
+    return haystack.includes(query.trim().toLowerCase()) && (filter === "All students" || status === filter);
   });
   const headers = ["Student ID", "Student", "Email", "Programme", "Courses", "Status"];
   const exportRows = filtered.map((student) => [student.student_number, student.full_name, student.email, student.programme || "Not recorded", student.courses.join("; "), getStatus(student)]);
@@ -155,12 +208,13 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
   const activeCount = students.filter((student) => getStatus(student) === "Active").length;
   const inactiveCount = students.filter((student) => getStatus(student) === "Inactive").length;
   const suspendedCount = students.filter((student) => getStatus(student) === "Suspended").length;
+  const statusTone = (student: InstitutionStudent) => getStatus(student) === "Active" ? "success" : getStatus(student) === "Suspended" ? "danger" : "warning";
   return <>
     <div className="hero-row"><div><span className="page-title">{title}</span><span className="page-subtitle">Find and manage approved student records. Open a profile to see the full academic and contact details.</span></div><Action variant="secondary" icon="download" onClick={() => downloadFile("students.csv", csv)}>Export CSV</Action></div>
     <div className="kpi-grid">
       <Kpi label="Total students" value={students.length.toString()} change="Registered records" icon="users" tone="blue"/>
       <Kpi label="Active students" value={activeCount.toString()} change="Currently active" icon="check" tone="green"/>
-      <Kpi label="Inactive students" value={inactiveCount.toString()} change="Not currently active" icon="clock" tone="amber"/>
+      <Kpi label="Inactive students" value={(inactiveCount + suspendedCount).toString()} change="Inactive or suspended" icon="clock" tone="amber"/>
     </div>
     <div className="toolbar card student-directory-toolbar">
       <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, ID, email, programme or course…"/></div>
@@ -173,37 +227,44 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
           <div><strong>{student.full_name}</strong><span>{student.student_number}</span></div>
         </div>
         <div className="student-directory-programme"><span>Programme</span><strong>{student.programme || "Not recorded"}</strong></div>
-        <div className="student-directory-status"><Badge tone={getStatus(student) === "Active" ? "success" : getStatus(student) === "Suspended" ? "danger" : "warning"}>{getStatus(student)}</Badge></div>
-        <div className="student-directory-actions"><Action compact variant="secondary" icon="eye" onClick={() => setSelected(student)}>View details</Action></div>
+        <div className="student-directory-status"><Badge tone={statusTone(student)}>{getStatus(student)}</Badge></div>
+        <div className="student-directory-actions">
+          <Action compact variant="secondary" icon="eye" onClick={() => setSelected(student)}>View</Action>
+          <Action compact variant="secondary" icon="edit" onClick={() => startEdit(student)}>Edit</Action>
+          {student.status !== "graduated" && student.status !== "withdrawn" && student.approval_status === "approved" && <Action compact variant={getStatus(student) === "Suspended" ? "primary" : "secondary"} icon={getStatus(student) === "Suspended" ? "check" : "shield"} onClick={() => { setStatusTarget(student); setStatusReason(""); setActionError(""); }}>{getStatus(student) === "Suspended" ? "Reactivate" : "Suspend"}</Action>}
+        </div>
       </article>)}
       {filtered.length === 0 && <div className="card student-directory-empty"><StateBlock icon="search" title="No matching students" detail="Try another search term or status filter."/></div>}
     </div>
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
       <div className="modal compact-modal student-profile-modal" role="dialog" aria-modal="true" aria-labelledby="student-profile-title">
-        <div className="modal__head">
-          <div><span className="section-title__main" id="student-profile-title">Student profile</span><span>Full student and academic information</span></div>
-          <button className="icon-action" type="button" onClick={() => setSelected(null)} aria-label="Close student profile"><Icon name="close"/></button>
-        </div>
-        <div className="profile-summary">
-          {selected.avatar_url ? <img className="avatar" src={selected.avatar_url} alt=""/> : <span className="avatar">{selected.full_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
-          <div><strong>{selected.full_name}</strong><span>{selected.student_number}</span></div>
-          <Badge tone={getStatus(selected) === "Active" ? "success" : getStatus(selected) === "Suspended" ? "danger" : "warning"}>{getStatus(selected)}</Badge>
-        </div>
+        <div className="modal__head"><div><span className="section-title__main" id="student-profile-title">Student profile</span><span>Full student and academic information</span></div><button className="icon-action" type="button" onClick={() => setSelected(null)} aria-label="Close student profile"><Icon name="close"/></button></div>
+        <div className="profile-summary">{selected.avatar_url ? <img className="avatar" src={selected.avatar_url} alt=""/> : <span className="avatar">{selected.full_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}<div><strong>{selected.full_name}</strong><span>{selected.student_number}</span></div><Badge tone={statusTone(selected)}>{getStatus(selected)}</Badge></div>
         <div className="audit-detail-grid">
-          <div><span>Full name</span><strong>{selected.full_name}</strong></div>
-          <div><span>Student ID</span><strong>{selected.student_number}</strong></div>
-          <div><span>Email</span><strong>{selected.email}</strong></div>
-          <div><span>Phone</span><strong>{selected.phone || "Not provided"}</strong></div>
-          <div><span>Programme</span><strong>{selected.programme || "Not recorded"}</strong></div>
-          <div><span>Admission date</span><strong>{selected.admission_date || "Not recorded"}</strong></div>
-          <div><span>Approval</span><strong>{selected.approval_status || "Not recorded"}</strong></div>
-          <div><span>Account status</span><strong>{getStatus(selected)}</strong></div>
+          <div><span>Full name</span><strong>{selected.full_name}</strong></div><div><span>Student ID</span><strong>{selected.student_number}</strong></div>
+          <div><span>Email</span><strong>{selected.email}</strong></div><div><span>Phone</span><strong>{selected.phone || "Not provided"}</strong></div>
+          <div><span>Programme</span><strong>{selected.programme || "Not recorded"}</strong></div><div><span>Admission date</span><strong>{selected.admission_date || "Not recorded"}</strong></div>
+          <div><span>Approval</span><strong>{selected.approval_status || "Not recorded"}</strong></div><div><span>Account status</span><strong>{getStatus(selected)}</strong></div>
           <div className="audit-detail-reason"><span>Courses</span><strong>{selected.courses.length ? selected.courses.join(", ") : "No course records yet"}</strong></div>
           <div className="audit-detail-reason"><span>Training batches</span><strong>{selected.batches.length ? selected.batches.join(", ") : "No batch enrolments yet"}</strong></div>
         </div>
-        <div className="modal__actions"><Action variant="secondary" onClick={() => setSelected(null)}>Close</Action></div>
+        <div className="modal__actions"><Action variant="secondary" onClick={() => setSelected(null)}>Close</Action><Action onClick={() => startEdit(selected)}>Edit student</Action>{selected.approval_status === "approved" && selected.status !== "graduated" && selected.status !== "withdrawn" && <Action variant={getStatus(selected) === "Suspended" ? "primary" : "secondary"} onClick={() => { setStatusTarget(selected); setStatusReason(""); setActionError(""); }}> {getStatus(selected) === "Suspended" ? "Reactivate" : "Suspend"} </Action>}</div>
       </div>
     </div>}
+    {editing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setEditing(null); }}><div className="modal compact-modal staff-edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-student-title">
+      <div className="modal__head"><div><span className="section-title__main" id="edit-student-title">Edit student information</span><span>{editing.student_number} · Email changes require a separate verification process.</span></div><button className="icon-action" type="button" onClick={() => setEditing(null)} disabled={saving} aria-label="Close edit form"><Icon name="close"/></button></div>
+      <Field label="Full name" value={editName} onChange={setEditName}/><Field label="Phone number" value={editPhone} inputType="tel" onChange={setEditPhone}/>
+      <div className="security-note"><Icon name="shield"/><div><strong>Protected account information</strong><span>Student ID, email, programme, courses and admission date are not editable in this form.</span></div></div>
+      {editError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{editError}</div>}
+      <div className="modal__actions"><Action variant="secondary" onClick={() => setEditing(null)} disabled={saving}>Cancel</Action><Action onClick={() => void saveStudent()} disabled={saving}>{saving ? "Saving…" : "Save changes"}</Action></div>
+    </div></div>}
+    {statusTarget && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !statusBusy) setStatusTarget(null); }}><div className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="student-status-title">
+      <div className="modal__head"><div><span className="section-title__main" id="student-status-title">{getStatus(statusTarget) === "Suspended" ? "Reactivate student account?" : "Suspend student account?"}</span><span>{statusTarget.full_name} · {statusTarget.student_number}</span></div><button className="icon-action" type="button" onClick={() => setStatusTarget(null)} disabled={statusBusy} aria-label="Close confirmation"><Icon name="close"/></button></div>
+      <div className="security-note"><Icon name="shield"/><div><strong>{getStatus(statusTarget) === "Suspended" ? "Restore student access" : "Student sign-in will be blocked"}</strong><span>{getStatus(statusTarget) === "Suspended" ? "The student will be able to sign in again and access their approved workspace." : "The account will be suspended in the database and Supabase sign-in access will be blocked. Existing academic records are retained."}</span></div></div>
+      <Field label="Reason (optional)" value={statusReason} onChange={setStatusReason} placeholder="Add a short administrative reason"/>
+      {actionError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{actionError}</div>}
+      <div className="modal__actions"><Action variant="secondary" onClick={() => setStatusTarget(null)} disabled={statusBusy}>Cancel</Action><Action variant={getStatus(statusTarget) === "Suspended" ? "primary" : "danger"} onClick={() => void confirmStatusChange()} disabled={statusBusy}>{statusBusy ? "Updating…" : getStatus(statusTarget) === "Suspended" ? "Confirm reactivation" : "Confirm suspension"}</Action></div>
+    </div></div>}
   </>;
 }
 function RecordModal({ title, page, onClose, onSave }: { title: string; page: string; onClose:()=>void; onSave:()=>void }) {
