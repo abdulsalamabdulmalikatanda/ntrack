@@ -107,3 +107,13 @@ Files:
 Replaces the registration-review function from Draft 0004 using `CREATE OR REPLACE FUNCTION`. Instructor assignment-date eligibility and the generated student admission-year segment now use the timezone configured on the student's organisation, rather than hard-coding `Africa/Lagos`.
 
 Draft only. Apply after Draft 0009 and run the verification query. No SQL has been applied or executed against Supabase.
+
+## Draft Migration 0011 — Private function privilege hardening
+
+Files:
+- `0011_private_function_privileges.sql`
+- `0011_private_function_privileges_verification.sql`
+
+Removes direct `authenticated` execution from the 13 privileged private business functions introduced in Drafts 0002–0006. The public wrappers from Draft 0009 remain the signed-in app entry points; the underlying private implementations are granted to `service_role` only. RLS helper functions remain separately granted where policies need them.
+
+Draft only. No SQL has been applied or executed.
