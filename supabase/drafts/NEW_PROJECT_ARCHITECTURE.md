@@ -1,0 +1,139 @@
+# OnTels Academy — Fresh Supabase Project Architecture
+
+**Target project:** `knnyitasoeenacazwiqx` (new, empty project)  
+**Application branch:** `ontells-implementation-phase-1`  
+**Status:** Architecture proposal only. No SQL has been applied and no Supabase project settings have been changed.
+
+## 1. Non-negotiable project boundary
+
+- Build the new application database from an empty schema.
+- Do not use the old `N-Tels` production database as a schema baseline.
+- Do not copy, update, delete, or migrate old production records.
+- Do not change production Vercel environment variables.
+- Use the new Supabase project only for the Preview environment until end-to-end tests pass.
+- Never expose the Supabase service-role key in browser code or Vercel client-side variables.
+
+The existing SQL drafts in `supabase/drafts/0001`–`0008` were written for an already populated legacy schema. They are reference material for product rules only; they are **not executable migrations for this clean project**.
+
+## 2. Product model
+
+The operating flow is:
+
+**Student self-registration → review/approval → programme/course enrolment → training batch → timetable → class session → attendance → reports/certificate eligibility.**
+
+Programmes are optional catalogue groupings. Courses are the units learners select. Training batches are delivery groups (Morning, Afternoon, Evening or other Admin-configured names). A timetable entry belongs to a batch and generates dated class sessions.
+
+## 3. Core tables proposed
+
+### Identity, organisation and access
+
+- `organisations`: academy identity, slug, timezone (default `Africa/Lagos`), active state and contact settings.
+- `profiles`: one row per Supabase Auth user; canonical role (`super_admin`, `admin`, `instructor`, `student`), organisation scope, full name, email, phone, avatar and active state.
+- `student_profiles`: student-specific identity, generated student number, admission date and status. Created only after approval.
+- `instructor_profiles`: staff number, department and employment/status metadata.
+- `account_invitations`: trusted invitation lifecycle for Admin-created Instructor accounts and Super Admin-created Admin accounts. Invitation acceptance must be verified server-side; user-editable metadata must never grant a role.
+- `platform_settings`: tightly scoped platform-level settings managed by Super Admin.
+
+Super Admin is platform-scoped and may override organisation workflows. Admin and Instructor accounts are organisation-scoped. Students can only access their own approved student data.
+
+### Student registration and academic catalogue
+
+- `student_registrations`: pending/reviewed registration state, selected programme, contact fields and reviewer decision metadata. Keep registration history even after a student profile is created.
+- `student_registration_courses`: selected course rows for each registration; do not store course selections as a comma-separated string.
+- `programmes`: optional programme catalogue.
+- `academic_periods`: named academic/training periods with start/end dates and active state.
+- `courses`: course code, title, description, optional programme association, period association and active state.
+- `training_shifts`: configurable display name, sort order and optional suggested time window. Actual timetable times remain authoritative.
+- `training_batches`: course + period + shift + batch label, capacity and active state.
+- `batch_instructors`: instructor assignments with role (lead/assistant), effective dates and active state. A batch has at most one active lead instructor; instructors may have overlapping timetable assignments if the academy permits them.
+- `batch_enrolments`: student-to-batch history with effective dates and status. Enforce no more than one active batch for the same student/course at a time, while allowing different courses concurrently.
+
+A student may be enrolled in multiple courses. A transfer closes the previous enrolment and creates a new one; never overwrite historical enrolment rows.
+
+### Timetable and attendance
+
+- `batch_timetable`: recurring weekly or one-time schedule, start/end time, effective date range, room, publication state and timezone-aware scheduling rules.
+- `batch_sessions`: one dated occurrence per timetable entry; status, actual open/close timestamps and finalisation deadline.
+- `attendance_records`: one student/session record with check-in/out times, attendance state, method, marking actor and finalisation metadata.
+- `attendance_audit_logs`: append-only record of attendance creation, changes, overrides and finalisation, including actor and reason.
+- `qr_tokens`: short-lived/revocable session or identity tokens. Store hashes, not reusable raw bearer tokens.
+- `absence_notifications`: queued notification status and delivery attempts. Email delivery is performed server-side.
+
+Attendance methods: student self-check-in, staff QR scan and staff manual lookup. Checkout is optional; automatic close/finalisation follows the timetable session boundary and configured grace period. The database must verify the actor, active enrolment, session window and permission before accepting a mark.
+
+### Supporting records
+
+- `device_registrations`: optional trusted device metadata and revocation status; do not collect biometrics.
+- `certificates`: award/eligibility records tied to defined criteria and verified attendance/course completion.
+- `audit_logs`: security-sensitive administrative actions (role invitations, approvals, course/batch changes, overrides).
+- Supabase Storage buckets for profile photos and generated ID/certificate files, with private-by-default policies and signed access where appropriate.
+
+## 4. Role and permission rules
+
+| Action | Super Admin | Admin | Instructor | Student |
+|---|---|---|---|---|
+| Create Admin invitation | Yes | No | No | No |
+| Create Instructor invitation | Yes | Yes | No | No |
+| Review student registration | All | Own organisation | Only assigned batch/course scope | No |
+| Override review/attendance | Yes | Within organisation policy | No institution-wide override | No |
+| Manage academic catalogue | Platform-wide | Own organisation | No | No |
+| Manage batches and assignments | Platform-wide | Own organisation | Assigned batches only, where allowed | No |
+| Publish timetable | Override | Own organisation | Assigned batches only | No |
+| Mark attendance | Override | Own organisation | Assigned sessions | Self check-in/out only |
+| View own timetable/history/ID | As needed | As needed | Own | Own |
+
+All permissions must be enforced in trusted Edge Functions/RPCs and RLS—not merely hidden in the React interface. The backend derives actor identity from the verified Supabase JWT. It must never trust a client-supplied actor ID, role, organisation ID or approval state.
+
+## 5. Identifier rules
+
+- Student number: `ONT-YY-NNN`, generated atomically at approval (e.g. `ONT-26-001`).
+- Instructor/staff number: `STF-YY-NNN`, generated through a separate sequence.
+- Admin and Super Admin do not receive student/staff digital ID cards.
+- Student and Instructor ID cards show the N-Tels issuer identity, not “Issued by NTrack”.
+- ID cards include the verified profile photo and a QR credential that can be revoked/rotated. QR content must not expose private profile fields.
+
+## 6. Fresh migration sequence (to be authored, reviewed and tested)
+
+1. **0001_foundation** — extensions, organisation seed/configuration, profile and role model, safe Auth signup trigger, sequences, timestamp helpers and baseline grants.
+2. **0002_student_registration** — registration tables, selected-course join table, pending self-registration, approval/rejection RPCs and atomic student-number generation.
+3. **0003_academic_catalogue** — programmes, academic periods, courses, configurable shifts and batches.
+4. **0004_assignments_enrolments** — instructor assignments, student enrolment history, transfer constraints and access helpers.
+5. **0005_timetable_sessions** — timetable recurrence, session generation/closure and idempotent scheduler strategy.
+6. **0006_attendance** — attendance records, QR token hashes, check-in/out RPCs, finalisation and append-only audit.
+7. **0007_security_policies** — complete per-table RLS/grant matrix, tenant isolation and role-scoped reads; trusted writes only.
+8. **0008_operations** — invitations, notifications, devices, certificates, storage policies and operational indexes as needed.
+
+Each migration will include a preflight, transaction-safe DDL where supported, verification SQL, and documented rollback/forward-fix considerations. No migration is applied merely because its file exists.
+
+## 7. Authentication and OAuth
+
+- Student signup uses Supabase Auth email/password and optionally Google OAuth.
+- The server-side Auth trigger creates a pending student profile/registration; public user metadata may supply only validated display/contact/selection input, never role, organisation, approval or activation.
+- Admin/Instructor accounts are created through trusted invitation Edge Functions using the Supabase Admin API; the invite table determines the permitted role and organisation.
+- Password reset uses Supabase Auth recovery.
+- Google Client ID and matching Client Secret are configured in the Google provider settings of the **new** Supabase project. The Google OAuth redirect URI must be the new project's `/auth/v1/callback`; the Vercel Preview origin is allowlisted in the relevant Google and Supabase URL settings. Credentials must not be shared in chat.
+
+## 8. Frontend integration requirements
+
+The current frontend has a Supabase client and authentication handlers, but many operational screens still use demo arrays/local React state. The new backend must be connected screen by screen, replacing sample data only when the matching read/write API is ready.
+
+The current Supabase client expects:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (or legacy `VITE_SUPABASE_ANON_KEY`)
+
+Set these only in the Vercel Preview environment for the implementation branch after migration 0001 and Auth smoke tests pass. Do not change Production variables during this phase.
+
+## 9. Acceptance gates before Preview cutover
+
+- Fresh project has only intended migrations and seed organisation.
+- Signup creates a pending student; cannot self-approve or assign a privileged role.
+- Approval is atomic, scoped and generates exactly one student number.
+- Super Admin/Admin/Instructor/Student permission matrix passes automated tests.
+- Instructors can review only students in assigned batches/courses.
+- Tenant isolation is verified for every table and Edge Function.
+- Batch transfers preserve history and enforce active-enrolment uniqueness.
+- Timetable recurrence/session generation is idempotent across timezone/DST boundaries.
+- Attendance tests cover self, QR and manual paths, invalid windows, duplicate marks, finalisation and audit.
+- Mobile frontend build and Preview integration tests pass.
+- Google OAuth is configured and tested on the new project only.
+- Production database and Production Vercel configuration remain untouched.
