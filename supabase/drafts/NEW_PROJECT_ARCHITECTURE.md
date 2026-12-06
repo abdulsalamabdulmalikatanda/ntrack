@@ -100,7 +100,7 @@ All permissions must be enforced in trusted Edge Functions/RPCs and RLS—not me
 4. **0004_assignments_enrolments** — organisation-scoped lead/assistant instructor assignments, student enrolment history, atomic batch transfers, and instructor-scoped registration review.
 5. **0005_timetable_sessions** — weekly/one-time batch timetables, timezone-aware dated sessions, idempotent rolling generation, and automatic open/close/finalise transitions.
 6. **0006_attendance** — attendance records, hashed/revocable QR credentials, self/staff/manual check-in, optional checkout, staff-only corrections, finalisation and append-only audit.
-7. **0007_security_policies** — complete per-table RLS/grant matrix, tenant isolation and role-scoped reads; trusted writes only.
+7. **0007_security_policies** — consolidates per-table RLS/grants, tenant isolation, staff roster visibility and role-scoped reads; trusted writes only.
 8. **0008_operations** — invitations, notifications, devices, certificates, storage policies and operational indexes as needed.
 
 Each migration will include a preflight, transaction-safe DDL where supported, verification SQL, and documented rollback/forward-fix considerations. No migration is applied merely because its file exists.
@@ -137,3 +137,14 @@ Set these only in the Vercel Preview environment for the implementation branch a
 - Mobile frontend build and Preview integration tests pass.
 - Google OAuth is configured and tested on the new project only.
 - Production database and Production Vercel configuration remain untouched.
+
+
+## 10. Security policy consolidation (Draft 0007)
+
+Draft 0007 is a review-only hardening layer after Drafts 0001–0006. It keeps browser writes disabled and grants authenticated users SELECT only. It explicitly leaves QR token rows unreadable, preserves service-role-only scheduler functions, and adds non-recursive helper checks for Super Admin and scoped profile visibility.
+
+The draft replaces an over-broad batch-enrolment read policy that otherwise lets any authenticated user in an organisation read every learner's enrolment rows. Students can read only their own enrolments; Admins and Super Admins can read within their authority; Instructors can read assigned-batch data. Profile and student identity visibility follows the same rule: an Instructor sees only currently enrolled students in batches actively assigned to them.
+
+Draft 0007 also adds Super Admin visibility to organisation/catalogue policies where the earlier organisation helper alone could return NULL for a platform-scoped account. Timetable, session, attendance and audit policies retain their existing batch/organisation scopes.
+
+No SQL has been applied. These policies still require PostgreSQL execution and role-matrix tests in a disposable staging database before any migration is approved.
