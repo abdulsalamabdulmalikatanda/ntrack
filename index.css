@@ -1226,3 +1226,17 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .student-profile-modal .audit-detail-grid>div{min-width:0}
 .student-profile-modal .audit-detail-grid strong{overflow-wrap:anywhere}
 @media(max-width:520px){.student-profile-modal{padding:16px;max-height:calc(100dvh - 20px)}.student-profile-modal .audit-detail-grid{grid-template-columns:1fr}.student-profile-modal .profile-summary{align-items:flex-start;flex-wrap:wrap}}
+
+
+/* Compact student directory: keep the list scannable and move full records into the profile dialog. */
+.student-directory-list{display:grid;gap:10px;min-width:0}
+.student-directory-item{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(150px,1fr) minmax(110px,.65fr) auto;align-items:center;gap:18px;padding:14px 18px;min-width:0}
+.student-directory-identity{display:flex;align-items:center;gap:11px;min-width:0}
+.student-directory-identity .avatar{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-size:12px;font-weight:700;object-fit:cover}
+.student-directory-identity>div,.student-directory-programme{display:flex;flex-direction:column;gap:4px;min-width:0}
+.student-directory-identity strong,.student-directory-programme strong{font-size:12px;color:var(--text);overflow-wrap:anywhere}
+.student-directory-identity span,.student-directory-programme span{font-size:10px;color:var(--muted)}
+.student-directory-actions{justify-self:end}
+.student-directory-empty{padding:20px}
+@media(max-width:720px){.student-directory-item{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:13px}.student-directory-programme{grid-column:1;grid-row:2;padding-left:51px}.student-directory-status{grid-column:2;grid-row:1;justify-self:end}.student-directory-actions{grid-column:2;grid-row:2;align-self:end}.student-directory-actions .action{white-space:nowrap}}
+@media(max-width:420px){.student-directory-item{grid-template-columns:minmax(0,1fr);gap:10px}.student-directory-status,.student-directory-actions,.student-directory-programme{grid-column:1;grid-row:auto;justify-self:start;padding-left:0}.student-directory-actions .action{width:100%}.student-directory-toolbar{align-items:stretch;flex-direction:column}}
