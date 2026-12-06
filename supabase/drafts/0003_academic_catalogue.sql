@@ -227,6 +227,10 @@ ALTER TABLE public.student_registrations
   FOREIGN KEY (organisation_id, programme_id)
   REFERENCES public.programmes (organisation_id, id) ON DELETE RESTRICT;
 
+ALTER TABLE public.student_registrations
+  ADD CONSTRAINT student_registrations_org_id_id_unique
+  UNIQUE (organisation_id, id);
+
 CREATE TABLE public.student_registration_courses (
   registration_id uuid NOT NULL,
   organisation_id uuid NOT NULL
@@ -244,10 +248,6 @@ CREATE TABLE public.student_registration_courses (
 
 CREATE INDEX student_registration_courses_course_idx
   ON public.student_registration_courses (organisation_id, course_id);
-
-ALTER TABLE public.student_registrations
-  ADD CONSTRAINT student_registrations_org_id_id_unique
-  UNIQUE (organisation_id, id);
 
 INSERT INTO public.student_registration_courses (
   registration_id, organisation_id, course_id
