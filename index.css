@@ -1183,3 +1183,23 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .academic-period-actions { justify-content: flex-start; width: 100%; }
   .academic-period-modal .form-grid { grid-template-columns: 1fr; }
 }
+
+
+.profile-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.profile-remove-photo { border: 0; background: transparent; color: #a83232; font: inherit; font-size: 11px; cursor: pointer; padding: 4px 8px; }
+.profile-remove-photo:disabled { opacity: .55; cursor: not-allowed; }
+.profile-security-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 20px; align-items: end; }
+.profile-security-actions { display: flex; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; justify-content: flex-end; }
+.profile-session-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
+.profile-session-row > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.profile-session-row strong { color: var(--text); font-size: 12px; }
+.profile-session-row span { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.profile-success { margin-top: 14px; padding: 10px 12px; color: #17633a; border: 1px solid #b9e2c9; border-radius: 9px; background: #f0fbf4; font-size: 11px; }
+.profile-page-error { margin-top: 0; }
+@media (max-width: 760px) {
+ .profile-security-form { grid-template-columns: minmax(0, 1fr); }
+ .profile-security-actions { justify-content: stretch; }
+ .profile-security-actions .action { flex: 1 1 180px; }
+ .profile-session-row { align-items: flex-start; flex-direction: column; }
+ .profile-session-row .action { width: 100%; justify-content: center; }
+}
