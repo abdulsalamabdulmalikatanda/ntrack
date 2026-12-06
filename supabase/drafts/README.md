@@ -8,11 +8,11 @@ The new empty Supabase project `knnyitasoeenacazwiqx` has its own migration trac
 
 - `NEW_PROJECT_ARCHITECTURE.md` — approved direction for the clean schema.
 - `0001_fresh_project_foundation.sql` — first foundation draft for the clean project.
-- `0001_fresh_project_foundation_verification.sql` — read-only checks for that draft.
+- `0001_fresh_project_foundation_verification.sql` — read-only checks for that draft.\n- `0002_student_registration.sql` — student identity creation, atomic student numbering, review history, and Admin/Super Admin approval/rejection (draft only).\n- `0002_student_registration_verification.sql` — read-only checks for Draft 0002.
 
 These are review drafts only. The older numbered files `0001_security_foundation.sql` through `0008_legacy_function_hardening.sql` were designed around the old populated schema and must not be applied to the new empty project. They are retained only as historical reference material. Do not apply either migration track to the protected old production project.
 
-The fresh foundation draft creates the organisation, profile and registration-intake tables; installs the student-only Auth signup trigger; and enables self-read RLS with no browser-side writes. It deliberately does not create an Admin, Instructor or Super Admin account. Trusted staff invitation and initial Super Admin bootstrap will be designed separately.
+The fresh foundation draft creates the organisation, profile and registration-intake tables; installs the student-only Auth signup trigger; and enables self-read RLS with no browser-side writes. Draft 0002 adds a student identity only when a registration is approved, assigns an atomic `ONT-YY-NNN` number, and records every review decision. In this migration Admins can review only their own organisation; Super Admins can review across organisations. Instructor review is intentionally deferred until Draft 0004 creates assignment relationships. No staff account is created by either migration.
 
 ## Database migration drafts
 
