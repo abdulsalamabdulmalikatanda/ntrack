@@ -147,6 +147,10 @@ Deno.serve(async (req: Request) => {
           await admin.from("account_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitation.id);
           return fail("RESEND_FAILED", "The replacement invitation email could not be sent. Create a new Admin invitation.", 502, origin);
         }
+        const { data: replacementProfile, error: replacementProfileError } = await admin.from("profiles").select("id, role").eq("id", invited.user.id).maybeSingle();
+        if (replacementProfileError || !replacementProfile || replacementProfile.role !== "admin") {
+          return fail("PROFILE_PROVISIONING_FAILED", "The replacement invitation was sent, but the Admin profile needs administrator attention. Do not resend it.", 500, origin);
+        }
         await admin.from("account_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitation.id);
         await audit(admin, org.id, actor, "account_invitation.resent", "account_invitation", replacement.id, { invited_role: "admin" });
         return reply({ success: true, data: { invitation_id: replacement.id, status: "resent", expires_at: expiresAt } }, 200, origin);
