@@ -1072,12 +1072,10 @@ export default function App() {
   const [accountMessage,setAccountMessage]=useState("");
   const [authCallbackError,setAuthCallbackError]=useState("");
   const [passwordRecovery,setPasswordRecovery]=useState(false);
-  const [demoMode,setDemoMode]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
-  const [signedIn,setSignedIn]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
-  const [role,setRole]=useState<Role>(()=>new URLSearchParams(window.location.search).get("attendance")==="1"?"Student":"Admin");
-  const [active,setActive]=useState(()=>new URLSearchParams(window.location.search).get("attendance")==="1"?"Check In":"Dashboard");
+  const [signedIn,setSignedIn]=useState(false);
+  const [role,setRole]=useState<Role>("Admin");
+  const [active,setActive]=useState("Dashboard");
   const [mobileOpen,setMobileOpen]=useState(false);
-  const [roleOpen,setRoleOpen]=useState(false);
   const [scannerOpen,setScannerOpen]=useState(false);
   const [scannerSessionId,setScannerSessionId]=useState("");
   const [offlineOpen,setOfflineOpen]=useState(false);
@@ -1094,7 +1092,7 @@ export default function App() {
   const [batchInstructorAssignments,setBatchInstructorAssignments]=useState<TrainingBatchInstructorAssignment[]>(initialBatchInstructorAssignments);
   const [academicInstructors,setAcademicInstructors]=useState<AcademicInstructor[]>(initialAcademicInstructors);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
-  const nav=realAccount ? navByRole[role].filter(item => ["Dashboard", "Students", "Instructors"].includes(item.label)) : navByRole[role];
+  const nav=realAccount ? navByRole[role].filter(item => ["Dashboard", "Students", "Instructors"].includes(item.label)) : [];
   const user=realAccount
     ? { ...users[role], name: accountName || users[role].name, initials: (accountName || users[role].name).split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase() }
     : users[role];
@@ -1142,7 +1140,6 @@ export default function App() {
       setAccountStatus("pending");
       setAccountName(registration.fullName.trim());
       setAccountMessage("");
-      setDemoMode(false);
       setRealAccount(true);
       setSignedIn(true);
     }
@@ -1212,8 +1209,7 @@ export default function App() {
         }
         if (!active) return;
         setAuthCallbackError("");
-        setDemoMode(false);
-        setRealAccount(true);
+            setRealAccount(true);
         setSignedIn(true);
         restoredUserId = userId;
       } catch (cause) {
@@ -1265,11 +1261,10 @@ export default function App() {
     return () => { active = false; subscription?.unsubscribe(); };
   }, []);
   const navigate=(page:string)=>{setActive(page);setMobileOpen(false);window.scrollTo(0,0);};
-  const changeRole=(next:Role)=>{setRole(next);setActive("Dashboard");setRoleOpen(false);notify(`Demo role changed to ${next}.`);};
   const signOut=async()=>{
-    if (!demoMode) { try { await getSupabaseClient().auth.signOut(); } catch { /* Return to sign-in even if the network is unavailable. */ } }
+    try { await getSupabaseClient().auth.signOut(); } catch { /* Return to sign-in even if the network is unavailable. */ }
     setRealAccount(false); setAccountStatus("approved"); setAccountMessage("");
-    setSignedIn(false); setDemoMode(false); setRoleOpen(false);
+    setSignedIn(false);
     window.history.replaceState(null,"",window.location.pathname);
   };
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
@@ -1282,7 +1277,7 @@ export default function App() {
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
-    if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos} setAuditEntries={setAttendanceAudit} batches={trainingBatches} batchAssignments={batchInstructorAssignments} setBatchAssignments={setBatchInstructorAssignments} instructors={academicInstructors} setInstructors={setAcademicInstructors}/>;
+    if(!realAccount && (active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight")) return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos} setAuditEntries={setAttendanceAudit} batches={trainingBatches} batchAssignments={batchInstructorAssignments} setBatchAssignments={setBatchInstructorAssignments} instructors={academicInstructors} setInstructors={setAcademicInstructors}/>;
     if(active==="Students" && realAccount) return <LiveDirectoryPage title="Students" headers={["Student ID","Student","Email","Admission date","Status"]} rows={liveStudents.map(student=>[student.student_number,student.full_name,student.email,student.admission_date||"—",student.is_active?"Active":"Inactive"])} notify={notify}/>;
     if(active==="Instructors" && realAccount) return <LiveDirectoryPage title="Instructors" headers={["Staff ID","Instructor","Email","Department","Status"]} rows={liveInstructors.map(instructor=>[instructor.employee_number||"—",instructor.full_name,instructor.email,instructor.department,instructor.is_active?"Active":"Inactive"])} notify={notify}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify} role={role} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
@@ -1319,23 +1314,21 @@ export default function App() {
     onPasswordReset={handlePasswordReset}
     onUpdatePassword={handleUpdatePassword}
     passwordRecovery={passwordRecovery}
-    onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
-    onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
   />;
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
       <div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div>
-      <div className="role-card" role={demoMode ? "button" : undefined} tabIndex={demoMode ? 0 : undefined} onClick={demoMode ? ()=>setRoleOpen(true) : undefined} onKeyDown={demoMode ? (e)=>activate(e,()=>setRoleOpen(true)) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{user.title}</span></div><Icon name="arrow" size={15}/></div>
-      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span>{item.label==="Student Approvals"&&demoMode&&<small>12</small>}</div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className="nav-item" onClick={()=>navigate(role==="Student"?"My Profile":"Settings")}><Icon name="person"/><span>Profile</span></div>}<div className="nav-item" onClick={signOut}><Icon name="logout"/><span>Sign out</span></div></nav>
-      <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>{realAccount ? "Live data connected" : "Demo data online"}</strong><span>{realAccount ? "OnTells secure workspace" : "No backend connected"}</span></div></div><span className="version">NTrack frontend preview · v1.1</span></div>
+      <div className="role-card"><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{user.title}</span></div><Icon name="arrow" size={15}/></div>
+      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span></div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className="nav-item" onClick={()=>navigate(role==="Student"?"My Profile":"Settings")}><Icon name="person"/><span>Profile</span></div>}<div className="nav-item" onClick={signOut}><Icon name="logout"/><span>Sign out</span></div></nav>
+      <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>"Live data connected"</strong><span>"OnTells secure workspace"</span></div></div><span className="version">NTrack frontend preview · v1.1</span></div>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>{realAccount ? "Live workspace" : "Local demo"}</span></div><div className="icon-action" onClick={()=>navigate("Notifications")}><Icon name="bell"/><i/></div><div className="profile" onClick={demoMode ? ()=>setRoleOpen(true) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
+      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>"Live workspace"</span></div><div className="icon-action" onClick={()=>navigate("Notifications")}><Icon name="bell"/><i/></div><div className="profile"><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
       <main className="main-content">{page}</main>
       <div className="mobile-nav">{nav.slice(0,4).map(item=><div className={active===item.label?"active":""} key={item.label} onClick={()=>navigate(item.label)}><Icon name={item.icon}/><span>{item.label.replace(" Management","").replace("Student ","")}</span></div>)}</div>
     </div>
     {mobileOpen&&<div className="sidebar-scrim" onClick={()=>setMobileOpen(false)}/>}
-    {demoMode && roleOpen&&<RoleSwitcher role={role} onChange={changeRole} onClose={()=>setRoleOpen(false)}/>}
+    
     {scannerOpen&&<ScannerPanelModal onClose={()=>setScannerOpen(false)} notify={notify} sessionLabel={sessions.find(s=>s.id===scannerSessionId)?.course||"No selected session"} onIdentify={(raw)=>{const match=raw.toUpperCase().match(/ONT-26-\d{3}/);const id=match?.[0];const student=studentRows.find(row=>row[0]===id&&row[3]==="Active");if(!student){notify("QR not recognised. Scan an active N-Tells student ID.");return;}const enrolments=demoStudentEnrolments[student[0]]||[];const assignments=demoInstructorAssignments;const session=sessions.find(item=>item.id===scannerSessionId&&(item.status==="Open"||item.status==="In progress")&&(role!=="Instructor"||(item.instructor===demoInstructorName&&assignments.some(a=>a.course===item.course&&a.section===item.section)))&&enrolments.some(enrolment=>enrolment.courseCode===item.course.split(" · ")[0].trim()&&enrolment.section===item.section));if(!session){notify("Selected session is no longer open or this student is not enrolled in it. Attendance was not changed.");return;}const existing=attendanceRecords.find(record=>record.id===student[0]&&(record.sessionId===session.id||(!record.sessionId&&session.course.startsWith("CSC-201"))));if(existing&&existing.status!=="Pending"){notify(existing.name+" is already marked "+existing.status+" in this session. Duplicate attendance blocked.");return;}const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});setSessions(prev=>prev.map(item=>item.id===session.id?{...item,checkedIn:item.checkedIn+1,status:"In progress"}:item));setAttendanceRecords(prev=>existing?prev.map(record=>record.id===student[0]&&record.sessionId===session.id?{...record,status:"Present",time,method:"Instructor QR scan"}:record):[...prev,{id:student[0],name:student[1],status:"Present",time,method:"Instructor QR scan",sessionId:session.id}]);setAttendanceAudit(prev=>[{timestamp:new Date().toLocaleString(),actor:users[role].name,action:"Instructor QR scan",student:student[1]+" · "+student[0],before:existing?.status||"No record",after:"Present",reason:"Active student ID scanned for "+session.course+" · "+session.section+"."},...prev]);notify("Attendance recorded for "+student[1]+" in "+session.course+".");}}/>}
     {offlineOpen&&<OfflineModal onClose={()=>setOfflineOpen(false)} notify={notify}/>}
     {toast&&<div className="toast"><Icon name="check" size={18}/><span>{toast}</span><div onClick={()=>setToast("")}><Icon name="close" size={15}/></div></div>}
