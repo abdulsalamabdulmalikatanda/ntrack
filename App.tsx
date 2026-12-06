@@ -13,6 +13,7 @@ import { initialAcademicCourses, initialAcademicStudents, initialAcademicInstruc
 import { getInstitutionOverview, listInstitutionStudents, listInstitutionInstructors, type InstitutionOverview, type InstitutionStudent, type InstitutionInstructor } from "./src/services/institutionWorkspaceService";
 import { listStudentRegistrations, reviewStudentRegistration, type StudentRegistration } from "./src/services/studentRegistrationService";
 import { listStaffAccounts, createStaffInvitation, type StaffAccount } from "./src/services/staffManagementService";
+import { getInstructorWorkspace, type InstructorWorkspaceData, type InstructorBatch } from "./src/services/instructorWorkspaceService";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -1123,6 +1124,80 @@ function ShiftConfigurationPage({ shifts, setShifts, notify }:{shifts:TrainingSh
   </div>;
 }
 
+
+function InstructorWorkspacePage({ page, notify }: { page: string; notify: (message: string) => void }) {
+  const [workspace, setWorkspace] = useState<InstructorWorkspaceData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const { data, error: sessionError } = await getSupabaseClient().auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!data.session?.access_token) throw new Error("Your session has expired. Please sign in again.");
+      setWorkspace(await getInstructorWorkspace(data.session.access_token));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load your instructor workspace.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { void load(); }, []);
+  if (loading) return <div className="card"><StateBlock icon="clock" title="Loading your teaching workspace" detail="Checking your active batch assignments and assigned academic records."/></div>;
+  if (error || !workspace) return <div className="card"><StateBlock icon="alert" title="Workspace connection needs attention" detail={error || "Your instructor workspace could not be loaded."}/><Action variant="secondary" icon="arrow" onClick={() => void load()}>Retry connection</Action></div>;
+
+  const batches = workspace.batches;
+  const allStudents = batches.flatMap(batch => batch.students.map(item => item.student).filter((student): student is NonNullable<typeof student> => Boolean(student)));
+  const uniqueStudents = [...new Map(allStudents.map(student => [student.profile_id, student])).values()];
+  const sessions = batches.flatMap(batch => batch.sessions.map(session => ({ ...session, batch })));
+  const attendanceBySession = new Map<string, number>();
+  workspace.attendance.forEach(record => attendanceBySession.set(record.session_id, (attendanceBySession.get(record.session_id) ?? 0) + 1));
+  const noAssignments = batches.length === 0;
+  const empty = (title: string, detail: string) => <div className="card"><StateBlock icon="calendar" title={title} detail={detail}/></div>;
+  const table = (headers: string[], rows: string[][], title: string, detail: string) => rows.length
+    ? <div className="card directory-card"><DataTable headers={headers} rows={rows}/></div>
+    : empty(title, detail);
+
+  let content: React.ReactNode;
+  if (page === "Dashboard") {
+    content = <><div className="card"><div className="hero-row"><div><span className="page-title">Welcome, {workspace.instructor.full_name}</span><span className="page-subtitle">{workspace.instructor.department || "Instructor"} · {workspace.organisation.name}</span></div><Badge tone="success">Verified instructor</Badge></div><div className="form-grid"><div><strong>{batches.length}</strong><span className="page-subtitle">Active teaching batches</span></div><div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div><div><strong>{sessions.length}</strong><span className="page-subtitle">Upcoming and recent sessions</span></div></div></div>{noAssignments ? empty("No teaching assignments yet", "Your Admin will assign one or more active batches to your instructor account. Your courses, students and timetable will appear here automatically.") : table(["Course","Batch","Shift","Students","Status"], batches.map(batch => [batch.course?.code || "—", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length), batch.status]), "No active batches", "Your active teaching assignments do not currently contain any available batches.")}</>;
+  } else if (page === "My Courses") {
+    content = table(["Course code","Course","Batch","Shift","Students"], batches.map(batch => [batch.course?.code || "—", batch.course?.title || "Course details unavailable", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length)]), "No courses assigned", "Courses will appear here when an Admin assigns you to a training batch.");
+  } else if (page === "My Students") {
+    content = table(["Student ID","Student","Email","Batch","Status"], batches.flatMap(batch => batch.students.filter(item => item.student).map(item => [item.student!.student_number, item.student!.full_name || "Name unavailable", item.student!.email || "—", batch.display_name || batch.batch_code, item.student!.status])), "No assigned students", "Students enrolled in your assigned batches will appear here.");
+  } else if (page === "My Timetable") {
+    content = table(["Batch","Class","Days / date","Time","Room"], batches.flatMap(batch => batch.timetable.map(item => [batch.display_name || batch.batch_code, item.title, item.one_time_date || (item.weekday_numbers || []).join(", ") || "—", item.start_time + "–" + item.end_time, item.room || "—"])), "No published timetable", "Your timetable will appear after an Admin publishes a timetable for one of your assigned batches.");
+  } else if (page === "Class Sessions") {
+    content = table(["Date","Course / batch","Start","End","Status","Attendance"], sessions.map(item => [item.session_date, (item.batch.course?.code || "Course") + " · " + (item.batch.display_name || item.batch.batch_code), new Date(item.starts_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}), new Date(item.ends_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}), item.status, String(attendanceBySession.get(item.id) ?? 0)]), "No class sessions", "Sessions will appear here when they are generated from your published timetable.");
+  } else if (page === "Attendance History") {
+    const sessionMap = new Map(sessions.map(item => [item.id, item]));
+    const studentMap = new Map(uniqueStudents.map(student => [student.profile_id, student]));
+    content = table(["Date","Student","Status","Check-in","Check-out"], workspace.attendance.map(record => {
+      const session = sessionMap.get(record.session_id);
+      const student = studentMap.get(record.student_profile_id);
+      return [session?.session_date || "—", student?.full_name || student?.student_number || "Student", record.attendance_status, record.check_in_at ? new Date(record.check_in_at).toLocaleTimeString() : "—", record.check_out_at ? new Date(record.check_out_at).toLocaleTimeString() : "—"];
+    }), "No attendance history", "Attendance records for your assigned class sessions will appear here.");
+  } else if (page === "Student Approvals") {
+    content = <StudentApprovalsPage role="Instructor" notify={notify}/>;
+  } else if (page === "Institution QR Poster") {
+    content = <InstitutionQrPosterPage role="Instructor" notify={notify}/>;
+  } else {
+    const messages: Record<string, [string,string]> = {
+      "QR Attendance Scanner": ["Scanner not ready yet", "The secure instructor attendance scanner will be enabled when your first class session is assigned and the live attendance workflow is connected."],
+      "Manual Attendance": ["Manual attendance is not available yet", "Attendance can only be recorded against a verified, assigned class session. This action will be enabled with the live attendance workflow."],
+      "My Digital ID": ["Instructor ID card connection pending", "Your verified staff identity is available. The digital ID card will appear here when the live staff ID-card workflow is connected."],
+      "My Devices": ["No registered devices", "Your registered instructor devices will appear here after device management is connected."],
+      "Reports": ["No teaching reports yet", "Reports will appear when attendance and class-session records are available."],
+      "Notifications": ["No new notifications", "There are no instructor notifications to display right now."],
+    };
+    const [title, detail] = messages[page] || ["Workspace section not available", "This section will be connected to your assigned academic records."];
+    content = empty(title, detail);
+  }
+
+  return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">Your assigned OnTells Academy records only. Access is checked by the server.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>{content}</>;
+}
+
 export default function App() {
   const [realAccount,setRealAccount]=useState(false);
   const [accountName,setAccountName]=useState("");
@@ -1155,7 +1230,7 @@ export default function App() {
   const [batchInstructorAssignments,setBatchInstructorAssignments]=useState<TrainingBatchInstructorAssignment[]>(initialBatchInstructorAssignments);
   const [academicInstructors,setAcademicInstructors]=useState<AcademicInstructor[]>(initialAcademicInstructors);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
-  const nav=realAccount ? navByRole[role].filter(item => ["Dashboard", "Students", "Student Approvals", "Instructors"].includes(item.label) || (role === "Super Admin" && item.label === "Admin Management")) : [];
+  const nav=realAccount ? (role === "Instructor" ? navByRole.Instructor : navByRole[role].filter(item => ["Dashboard", "Students", "Student Approvals", "Instructors"].includes(item.label) || (role === "Super Admin" && item.label === "Admin Management"))) : [];
   const user=realAccount
     ? { ...users[role], name: accountName || users[role].name, initials: (accountName || users[role].name).split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase() }
     : users[role];
@@ -1332,6 +1407,7 @@ export default function App() {
   };
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
+    if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
@@ -1361,7 +1437,7 @@ export default function App() {
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches,realAccount,liveOverview,liveStudents,liveInstructors,accountName]);
-  if(realAccount && !passwordRecovery && (role === "Student" || role === "Instructor" || accountStatus !== "approved")) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
+  if(realAccount && !passwordRecovery && (role === "Student" || accountStatus !== "approved")) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
     <span className="page-title">{accountStatus === "pending" ? "Application awaiting approval" : accountStatus === "error" ? "Account access needs attention" : "Signed in to OnTells Academy"}</span>
     <span className="page-subtitle">{accountStatus === "pending" ? "Your student account is awaiting administrator review. Protected academic records and attendance remain restricted until approval." : accountStatus === "error" ? accountMessage : "Your email and password were verified successfully. The original dashboard is being connected to live institutional records in the next implementation stage. Sample records are intentionally not shown to real accounts."}</span>
     {accountStatus === "approved" && <div className="status-banner"><Icon name="shield"/><div><strong>Secure account verified</strong><span>Account role: {role}. Your authenticated session is active.</span></div></div>}
