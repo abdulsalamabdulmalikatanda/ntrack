@@ -11,3 +11,15 @@ UNION ALL
 SELECT 'enrol_student_in_batch',
   pg_catalog.pg_get_functiondef('private.enrol_student_in_batch(uuid,uuid,date,text)'::regprocedure) LIKE '%o.timezone%',
   pg_catalog.pg_get_functiondef('private.enrol_student_in_batch(uuid,uuid,date,text)'::regprocedure) NOT LIKE '%Africa/Lagos%';
+
+
+-- Date defaults that previously assumed Africa/Lagos must be removed.
+SELECT table_name, column_name, column_default IS NULL AS default_removed
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND (table_name, column_name) IN (
+    ('student_profiles', 'admission_date'),
+    ('batch_instructors', 'starts_on'),
+    ('batch_enrolments', 'starts_on')
+  )
+ORDER BY table_name, column_name;
