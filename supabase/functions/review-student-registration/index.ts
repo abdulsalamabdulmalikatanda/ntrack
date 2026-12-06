@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
     const studentNumber = row && typeof row === "object" && "student_number" in row
       ? (row as { student_number?: string | null }).student_number ?? null
       : null;
-    if (decision === "approve" && (!studentNumber || !/^ONT-\\d{2}-\\d{3,}$/.test(studentNumber))) {
+    if (decision === "approve" && (!studentNumber || !/^ONT-\d{2}-\d{3,}$/.test(studentNumber))) {
       console.error("Registration RPC returned no valid student number for an approval");
       return errorResponse("INVALID_REVIEW_RESULT", "The approval result could not be confirmed.", 500, origin);
     }
