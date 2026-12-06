@@ -261,6 +261,40 @@ CREATE TABLE public.certificates (
 CREATE INDEX certificates_student_issued_idx
   ON public.certificates (student_profile_id, issued_at DESC);
 
+-- Certificate records are immutable after issuance except for one-way
+-- revocation. A revoked certificate cannot be re-issued by editing the row.
+CREATE FUNCTION private.guard_certificate_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Certificate records cannot be deleted.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF OLD.status <> 'issued'
+     OR NEW.status <> 'revoked'
+     OR NEW.revoked_at IS NULL
+     OR NEW.revoked_by IS NULL
+     OR nullif(pg_catalog.btrim(NEW.revocation_reason), '') IS NULL
+     OR (pg_catalog.to_jsonb(NEW) - ARRAY['status','revoked_at','revoked_by','revocation_reason'])
+        IS DISTINCT FROM
+        (pg_catalog.to_jsonb(OLD) - ARRAY['status','revoked_at','revoked_by','revocation_reason']) THEN
+    RAISE EXCEPTION 'A certificate may only transition once from issued to revoked; all other fields are immutable.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+CREATE TRIGGER certificates_immutable_after_issue
+  BEFORE UPDATE OR DELETE ON public.certificates
+  FOR EACH ROW
+  EXECUTE FUNCTION private.guard_certificate_mutation();
+
 -- ---------------------------------------------------------------------------
 -- 6. General administrative audit log
 -- ---------------------------------------------------------------------------
@@ -443,8 +477,11 @@ REVOKE EXECUTE ON FUNCTION private.queue_absence_notification()
   FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION private.reject_audit_log_mutation()
   FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION private.guard_certificate_mutation()
+  FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.queue_absence_notification() TO service_role;
 GRANT EXECUTE ON FUNCTION private.reject_audit_log_mutation() TO service_role;
+GRANT EXECUTE ON FUNCTION private.guard_certificate_mutation() TO service_role;
 
 -- Explicit Data API grants are required for authenticated SELECT access to the
 -- three RLS-protected operational tables, even on projects with auto-exposure
