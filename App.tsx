@@ -230,7 +230,7 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
         <div className="student-directory-status"><Badge tone={statusTone(student)}>{getStatus(student)}</Badge></div>
         <div className="student-directory-actions">
           <Action compact variant="secondary" icon="eye" onClick={() => setSelected(student)}>View</Action>
-          <Action compact variant="secondary" icon="edit" onClick={() => startEdit(student)}>Edit</Action>
+          <Action compact variant="secondary" icon="file" onClick={() => startEdit(student)}>Edit</Action>
           {student.status !== "graduated" && student.status !== "withdrawn" && student.approval_status === "approved" && <Action compact variant={getStatus(student) === "Suspended" ? "primary" : "secondary"} icon={getStatus(student) === "Suspended" ? "check" : "shield"} onClick={() => { setStatusTarget(student); setStatusReason(""); setActionError(""); }}>{getStatus(student) === "Suspended" ? "Reactivate" : "Suspend"}</Action>}
         </div>
       </article>)}
