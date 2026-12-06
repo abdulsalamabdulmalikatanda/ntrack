@@ -75,38 +75,36 @@ function mapSupabaseRole(value: string): Role | null {
 }
 async function loadSupabaseAccount(userId: string): Promise<{ role: Role; status: "approved" | "pending"; full_name: string | null; email: string | null; avatar_url: string | null }> {
   const supabase = getSupabaseClient();
+
+  // Read only columns that exist in the current OnTells profiles schema.
+  // approval_status belongs to the unapplied lifecycle migration and must not
+  // be queried until that migration is deliberately applied.
   const { data, error } = await supabase
     .from("profiles")
-    .select("role,is_active,approval_status,full_name,email,avatar_url,organisation_id")
+    .select("role,is_active,full_name,email,avatar_url,organisation_id")
     .eq("id", userId)
     .maybeSingle();
 
-  if (error?.code === "42703") {
-    // Compatibility while the reviewed lifecycle migration is still unapplied.
-    const legacy = await supabase.from("profiles")
-      .select("role,is_active,full_name,email,avatar_url,organisation_id")
-      .eq("id", userId).maybeSingle();
-    if (legacy.error) throw legacy.error;
-    if (!legacy.data) throw new Error("Your OnTells profile was not found. Please contact the administrator.");
-    if (legacy.data.is_active === false) throw new Error("This account is inactive. Please contact OnTells Academy.");
-    const legacyRole = mapSupabaseRole(legacy.data.role ?? "");
-    if (!legacyRole) throw new Error("Your account role is not recognised. Please contact the administrator.");
-    if (legacyRole !== "Student" && !legacy.data.organisation_id) throw new Error("Your staff account is not yet linked to OnTells. Please contact the Super Admin.");
-    let legacyStatus: "approved" | "pending" = "approved";
-    if (legacyRole === "Student") {
-      const student = await supabase.from("students").select("id").eq("profile_id", userId).maybeSingle();
-      if (student.error) throw student.error;
-      legacyStatus = student.data ? "approved" : "pending";
-    }
-    return { role: legacyRole, status: legacyStatus, full_name: legacy.data.full_name, email: legacy.data.email, avatar_url: legacy.data.avatar_url };
-  }
   if (error) throw error;
   if (!data) throw new Error("Your sign-in succeeded, but your OnTells profile was not found. Please contact the administrator.");
-  if (data.is_active === false || data.approval_status === "rejected") throw new Error("This account is inactive or has been rejected. Please contact OnTells Academy.");
+  if (data.is_active === false) throw new Error("This account is inactive. Please contact OnTells Academy.");
+
+  // The database role is the sole source of workspace access.
   const role = mapSupabaseRole(data.role ?? "");
   if (!role) throw new Error("Your account role is not recognised. Please contact the administrator.");
-  if (role !== "Student" && !data.organisation_id) throw new Error("Your staff account is not yet linked to the OnTells organisation. Please contact the Super Admin.");
-  const status = role === "Student" && data.approval_status !== "approved" ? "pending" : "approved";
+  if (role !== "Student" && !data.organisation_id) {
+    throw new Error("Your staff account is not yet linked to the OnTells organisation. Please contact the Super Admin.");
+  }
+
+  // Until the student lifecycle migration is applied, an existing student
+  // record is the approval signal. Staff roles are not subject to student approval.
+  let status: "approved" | "pending" = "approved";
+  if (role === "Student") {
+    const student = await supabase.from("students").select("id").eq("profile_id", userId).maybeSingle();
+    if (student.error) throw student.error;
+    status = student.data ? "approved" : "pending";
+  }
+
   return { role, status, full_name: data.full_name, email: data.email, avatar_url: data.avatar_url };
 }
 function activate(event: KeyboardEvent<HTMLElement>, action?: () => void) {
@@ -1152,18 +1150,11 @@ export default function App() {
   };
   const handleSignIn = async (email: string, password: string) => {
     const supabase = getSupabaseClient();
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw error;
-    if (!data.user) throw new Error("Authentication did not return a user account.");
-    try {
-      const account = await loadSupabaseAccount(data.user.id);
-      setRole(account.role); setAccountStatus(account.status); setAccountMessage("");
-      setAccountName(account.full_name || account.email || "OnTells user");
-      if (account.status === "approved" && (account.role === "Admin" || account.role === "Super Admin") && data.session?.access_token) {
-        await loadWorkspace(data.session.access_token);
-      }
-      setDemoMode(false); setRealAccount(true); setSignedIn(true);
-    } catch (cause) { await supabase.auth.signOut().catch(() => undefined); throw cause; }
+    // The single auth-state listener below resolves the profile role and opens
+    // the matching workspace for password and Google sign-ins alike. Avoid a
+    // second profile lookup here, which could race and sign out a valid user.
   };
   const handleGoogleSignIn = async () => {
     const supabase = getSupabaseClient();
