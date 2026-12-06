@@ -216,6 +216,7 @@ Deno.serve(async (req: Request) => {
 
   for (const item of items) {
     try {
+      if (!/^[^@\\s<>]+@[^@\\s<>]+\\.[^@\\s<>]+$/.test(item.recipient_email) || /[\\r\\n]/.test(item.recipient_email)) throw new Error("INVALID_RECIPIENT_EMAIL");
       const content = emailContent(item);
       const providerMessageId = await sendGmailSmtp(item, content, smtpUser, smtpPassword, fromAddress);
       const { error: updateError } = await supabase.from("notification_outbox")
