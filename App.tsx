@@ -142,53 +142,52 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All students");
   const [selected, setSelected] = useState<InstitutionStudent | null>(null);
+  const getStatus = (student: InstitutionStudent) => student.status === "suspended" ? "Suspended" : student.is_active ? "Active" : student.approval_status !== "approved" ? "Pending approval" : "Inactive";
   const filtered = students.filter((student) => {
     const haystack = [student.student_number, student.full_name, student.email, student.phone ?? "", student.programme, ...student.courses, ...student.batches].join(" ").toLowerCase();
     const matchesQuery = haystack.includes(query.trim().toLowerCase());
-    const matchesFilter = filter === "All students"
-      || (filter === "Active" && student.is_active)
-      || (filter === "Inactive" && !student.is_active)
-      
-      || (filter === "Suspended" && student.status === "suspended");
-    return matchesQuery && matchesFilter;
+    const status = getStatus(student);
+    return matchesQuery && (filter === "All students" || status === filter);
   });
   const headers = ["Student ID", "Student", "Email", "Programme", "Courses", "Status"];
-  const rows = filtered.map((student) => [
-    student.student_number,
-    student.full_name,
-    student.email,
-    student.programme || "Not recorded",
-    student.courses.length ? student.courses.join("; ") : "—",
-    student.is_active ? "Active" : student.status === "suspended" ? "Suspended" : student.approval_status !== "approved" ? "Pending approval" : "Inactive",
-  ]);
-  const csv = [headers, ...rows].map((row) => row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\n");
-  const activeCount = students.filter((student) => student.is_active).length;
-  const inactiveCount = students.filter((student) => !student.is_active && student.status !== "suspended").length;
+  const exportRows = filtered.map((student) => [student.student_number, student.full_name, student.email, student.programme || "Not recorded", student.courses.join("; "), getStatus(student)]);
+  const csv = [headers, ...exportRows].map((row) => row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\n");
+  const activeCount = students.filter((student) => getStatus(student) === "Active").length;
+  const inactiveCount = students.filter((student) => getStatus(student) === "Inactive").length;
+  const suspendedCount = students.filter((student) => getStatus(student) === "Suspended").length;
   return <>
-    <div className="hero-row"><div><span className="page-title">{title}</span><span className="page-subtitle">Live student records from OnTells Academy. Select a student to view their profile and academic details.</span></div><Action variant="secondary" icon="download" onClick={() => downloadFile("students.csv", csv)}>Export CSV</Action></div>
+    <div className="hero-row"><div><span className="page-title">{title}</span><span className="page-subtitle">Find and manage approved student records. Open a profile to see the full academic and contact details.</span></div><Action variant="secondary" icon="download" onClick={() => downloadFile("students.csv", csv)}>Export CSV</Action></div>
     <div className="kpi-grid">
       <Kpi label="Total students" value={students.length.toString()} change="Registered records" icon="users" tone="blue"/>
       <Kpi label="Active students" value={activeCount.toString()} change="Currently active" icon="check" tone="green"/>
       <Kpi label="Inactive students" value={inactiveCount.toString()} change="Not currently active" icon="clock" tone="amber"/>
     </div>
-    <div className="toolbar card">
+    <div className="toolbar card student-directory-toolbar">
       <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, ID, email, programme or course…"/></div>
       <SelectControl options={["All students", "Active", "Inactive", "Suspended"]} value={filter} onChange={setFilter}/>
     </div>
-    <div className="card directory-card">
-      <DataTable headers={headers} rows={rows} onRow={(row) => setSelected(filtered.find((student) => student.student_number === row[0]) ?? null)}/>
-      {filtered.length === 0 && <StateBlock icon="search" title="No matching students" detail="Try another search term or status filter."/>}
+    <div className="student-directory-list" aria-label="Student directory">
+      {filtered.map((student) => <article className="card student-directory-item" key={student.student_number}>
+        <div className="student-directory-identity">
+          {student.avatar_url ? <img className="avatar" src={student.avatar_url} alt=""/> : <span className="avatar">{student.full_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
+          <div><strong>{student.full_name}</strong><span>{student.student_number}</span></div>
+        </div>
+        <div className="student-directory-programme"><span>Programme</span><strong>{student.programme || "Not recorded"}</strong></div>
+        <div className="student-directory-status"><Badge tone={getStatus(student) === "Active" ? "success" : getStatus(student) === "Suspended" ? "danger" : "warning"}>{getStatus(student)}</Badge></div>
+        <div className="student-directory-actions"><Action compact variant="secondary" icon="eye" onClick={() => setSelected(student)}>View details</Action></div>
+      </article>)}
+      {filtered.length === 0 && <div className="card student-directory-empty"><StateBlock icon="search" title="No matching students" detail="Try another search term or status filter."/></div>}
     </div>
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
       <div className="modal compact-modal student-profile-modal" role="dialog" aria-modal="true" aria-labelledby="student-profile-title">
         <div className="modal__head">
-          <div><span className="section-title__main" id="student-profile-title">Student profile</span><span>Live record from the OnTells Academy database</span></div>
+          <div><span className="section-title__main" id="student-profile-title">Student profile</span><span>Full student and academic information</span></div>
           <button className="icon-action" type="button" onClick={() => setSelected(null)} aria-label="Close student profile"><Icon name="close"/></button>
         </div>
         <div className="profile-summary">
           {selected.avatar_url ? <img className="avatar" src={selected.avatar_url} alt=""/> : <span className="avatar">{selected.full_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
           <div><strong>{selected.full_name}</strong><span>{selected.student_number}</span></div>
-          <Badge tone={selected.is_active ? "success" : selected.status === "suspended" ? "danger" : "warning"}>{selected.is_active ? "Active" : selected.status === "suspended" ? "Suspended" : selected.approval_status !== "approved" ? "Pending approval" : "Inactive"}</Badge>
+          <Badge tone={getStatus(selected) === "Active" ? "success" : getStatus(selected) === "Suspended" ? "danger" : "warning"}>{getStatus(selected)}</Badge>
         </div>
         <div className="audit-detail-grid">
           <div><span>Full name</span><strong>{selected.full_name}</strong></div>
@@ -198,7 +197,7 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
           <div><span>Programme</span><strong>{selected.programme || "Not recorded"}</strong></div>
           <div><span>Admission date</span><strong>{selected.admission_date || "Not recorded"}</strong></div>
           <div><span>Approval</span><strong>{selected.approval_status || "Not recorded"}</strong></div>
-          <div><span>Account status</span><strong>{selected.status || "Not recorded"}</strong></div>
+          <div><span>Account status</span><strong>{getStatus(selected)}</strong></div>
           <div className="audit-detail-reason"><span>Courses</span><strong>{selected.courses.length ? selected.courses.join(", ") : "No course records yet"}</strong></div>
           <div className="audit-detail-reason"><span>Training batches</span><strong>{selected.batches.length ? selected.batches.join(", ") : "No batch enrolments yet"}</strong></div>
         </div>
