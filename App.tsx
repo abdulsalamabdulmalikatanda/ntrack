@@ -34,7 +34,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Settings", icon: "settings" },
   ],
   Instructor: [
-    { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
+    { label: "Dashboard", icon: "grid" }, { label: "Student Approvals", icon: "users" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
     { label: "Class Sessions", icon: "calendar" }, { label: "QR Attendance Scanner", icon: "scan" }, { label: "Manual Attendance", icon: "person" }, { label: "My Digital ID", icon: "id" },
     { label: "Attendance History", icon: "clock" }, { label: "Institution QR Poster", icon: "scan" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
