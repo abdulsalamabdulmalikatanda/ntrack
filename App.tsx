@@ -167,9 +167,9 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
   return <>
     <div className="hero-row"><div><span className="page-title">{title}</span><span className="page-subtitle">Live student records from OnTells Academy. Select a student to view their profile and academic details.</span></div><Action variant="secondary" icon="download" onClick={() => downloadFile("students.csv", csv)}>Export CSV</Action></div>
     <div className="kpi-grid">
-      <Kpi label="Total students" value={students.length.toString()} icon="users"/>
-      <Kpi label="Active students" value={activeCount.toString()} icon="check"/>
-      <Kpi label="Pending approval" value={pendingCount.toString()} icon="clock"/>
+      <Kpi label="Total students" value={students.length.toString()} change="Registered records" icon="users" tone="blue"/>
+      <Kpi label="Active students" value={activeCount.toString()} change="Currently active" icon="check" tone="green"/>
+      <Kpi label="Pending approval" value={pendingCount.toString()} change="Awaiting review" icon="clock" tone="amber"/>
     </div>
     <div className="toolbar card">
       <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, ID, email, programme or course…"/></div>
@@ -190,7 +190,7 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
           <div><strong>{selected.full_name}</strong><span>{selected.student_number}</span></div>
           <Badge tone={selected.is_active ? "success" : selected.status === "suspended" ? "danger" : "warning"}>{selected.is_active ? "Active" : selected.status === "suspended" ? "Suspended" : selected.approval_status !== "approved" ? "Pending approval" : "Inactive"}</Badge>
         </div>
-        <div className="detail-grid">
+        <div className="audit-detail-grid">
           <div><span>Full name</span><strong>{selected.full_name}</strong></div>
           <div><span>Student ID</span><strong>{selected.student_number}</strong></div>
           <div><span>Email</span><strong>{selected.email}</strong></div>
@@ -199,7 +199,7 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
           <div><span>Admission date</span><strong>{selected.admission_date || "Not recorded"}</strong></div>
           <div><span>Approval</span><strong>{selected.approval_status || "Not recorded"}</strong></div>
           <div><span>Account status</span><strong>{selected.status || "Not recorded"}</strong></div>
-          <div className="detail-grid__wide"><span>Courses</span><strong>{selected.courses.length ? selected.courses.join(", ") : "No course records yet"}</strong></div>
+          <div className="audit-detail-reason"><span>Courses</span><strong>{selected.courses.length ? selected.courses.join(", ") : "No course records yet"}</strong></div>
           <div className="detail-grid__wide"><span>Training batches</span><strong>{selected.batches.length ? selected.batches.join(", ") : "No batch enrolments yet"}</strong></div>
         </div>
         <div className="modal__actions"><Action variant="secondary" onClick={() => setSelected(null)}>Close</Action></div>
