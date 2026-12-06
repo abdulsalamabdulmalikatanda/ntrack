@@ -65,6 +65,10 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
         setMessage("The passwords do not match. Please check and try again.");
         return;
       }
+      if (!phone.trim()) {
+        setMessage("Enter your phone number to continue.");
+        return;
+      }
       if (courses.length === 0) {
         setMessage("Select at least one course to continue.");
         return;
@@ -118,7 +122,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
         {mode === "forgot" && resetPreviewSubmitted ? <div className="auth-form" role="status"><div className="form-message info"><Icon name="shield" size={16}/>{message}</div><div className="mock-notice"><Icon name="alert" size={16}/><span>For security, the page does not reveal whether an account with that email exists.</span></div></div> : <form className="auth-form" onSubmit={submit}>
           {mode === "register" && <>
             <Field label="Full name" value={name} placeholder="Enter your full name" onChange={setName} autoComplete="name" required />
-            <Field label="Phone number (optional)" value={phone} placeholder="Enter your phone number if required" onChange={setPhone} inputType="tel" autoComplete="tel" />
+            <Field label="Phone number" value={phone} placeholder="Enter your phone number" onChange={setPhone} inputType="tel" autoComplete="tel" required />
           </>}
           {mode !== "reset" && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
           {mode === "register" && <>
