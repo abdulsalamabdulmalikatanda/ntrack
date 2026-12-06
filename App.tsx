@@ -1432,6 +1432,16 @@ export default function App() {
       setWorkspaceLoading(false);
     }
   };
+  useEffect(() => {
+    const refreshDirectory = () => {
+      void getSupabaseClient().auth.getSession().then(({ data }) => {
+        if (data.session?.access_token) void loadWorkspace(data.session.access_token);
+      });
+    };
+    window.addEventListener("ontells:student-directory-refresh", refreshDirectory);
+    return () => window.removeEventListener("ontells:student-directory-refresh", refreshDirectory);
+  }, []);
+
   const handleStudentRegistration = async (registration: { fullName: string; email: string; phone: string; programme: string; courses: string[]; password: string }) => {
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.auth.signUp({
