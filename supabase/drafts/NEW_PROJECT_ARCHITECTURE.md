@@ -170,3 +170,7 @@ Draft 0008 is not a complete operational deployment. The trusted Edge Functions,
 The browser-facing mutation API is a deliberately narrow set of public PostgREST wrappers. Underlying privileged implementations remain in the private schema. Wrappers do not accept actor identity or role as input; the private implementation derives identity from the authenticated request and enforces authorisation. The certificate record also has a composite relationship to the training batch's actual course, preventing mismatched batch/course certificate records.
 
 Draft 0009 remains unapplied.
+
+## Registration review timezone
+
+Draft Migration 0010 updates registration review to read the organisation timezone for instructor assignment-date checks and student admission-year generation. This keeps admission-year boundaries consistent with the organisation configuration.
