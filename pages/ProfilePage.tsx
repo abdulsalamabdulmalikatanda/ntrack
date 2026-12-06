@@ -201,7 +201,7 @@ export default function ProfilePage({ role, notify }: { role: Role; notify: (mes
           {profile.department && <label className="field"><span>Department</span><input className="field__control" value={profile.department} readOnly/></label>}
           <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>Email, role, account status and institution access are controlled by OnTells administrators and cannot be changed from this page.</span></div>
           {error && <div className="profile-error" role="alert">{error}</div>}
-          <div className="profile-form__actions"><Action disabled={saving || photoBusy}>{saving ? "Saving…" : "Save changes"}</Action></div>
+          <div className="profile-form__actions"><button className="action action--primary" type="submit" disabled={saving || photoBusy}>{saving ? "Saving…" : "Save changes"}</button></div>
         </form>
       </section>
 
