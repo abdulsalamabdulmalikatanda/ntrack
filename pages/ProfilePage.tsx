@@ -28,7 +28,7 @@ const roleLabels: Record<Role, string> = {
   Student: "Student",
 };
 
-export default function ProfilePage({ role, notify }: { role: Role; notify: (message: string) => void }) {
+export default function ProfilePage({ role, notify, onProfileUpdated }: { role: Role; notify: (message: string) => void; onProfileUpdated?: (name: string) => void }) {
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [studentIdentity, setStudentIdentity] = useState<StudentIdentity | null>(null);
   const [fullName, setFullName] = useState("");
@@ -110,6 +110,7 @@ export default function ProfilePage({ role, notify }: { role: Role; notify: (mes
         .single();
       if (updateError) throw updateError;
       setProfile(data as ProfileRecord);
+      onProfileUpdated?.(data.full_name ?? "");
       setFullName(data.full_name ?? "");
       setPhone(data.phone ?? "");
       notify("Your profile details have been saved.");
