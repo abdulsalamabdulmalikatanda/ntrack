@@ -9,6 +9,8 @@ The new empty Supabase project `knnyitasoeenacazwiqx` has its own migration trac
 - `NEW_PROJECT_ARCHITECTURE.md` — approved direction for the clean schema.
 - `0001_fresh_project_foundation.sql` — first foundation draft for the clean project.
 - `0001_fresh_project_foundation_verification.sql` — read-only checks for that draft.\n- `0002_student_registration.sql` — student identity creation, atomic student numbering, review history, and Admin/Super Admin approval/rejection (draft only).\n- `0002_student_registration_verification.sql` — read-only checks for Draft 0002.
+- `0003_academic_catalogue.sql` — programmes, academic periods, courses, configurable shifts, batches and normalized registration-course selections (draft only).
+- `0003_academic_catalogue_verification.sql` — read-only checks for Draft 0003.
 
 These are review drafts only. The older numbered files `0001_security_foundation.sql` through `0008_legacy_function_hardening.sql` were designed around the old populated schema and must not be applied to the new empty project. They are retained only as historical reference material. Do not apply either migration track to the protected old production project.
 
@@ -16,7 +18,7 @@ The fresh foundation draft creates the organisation, profile and registration-in
 
 ## Database migration drafts
 
-The following ordered drafts are now in the repository:
+The following ordered legacy drafts are retained as historical reference only; do not apply them to the clean project:
 
 | Draft | Purpose |
 |---|---|
@@ -66,7 +68,7 @@ Each migration has a corresponding read-only verification SQL draft. Emergency r
 
 ## Next implementation work
 
-- Static review and staging validation of drafts 0001–0007.
+- Static review and staging validation of the fresh-project drafts 0001–0003, followed by drafting 0004 assignments and enrolments.
 - Add backend endpoints for courses, batches, instructor assignments, enrolments, timetables, attendance and profile/ID workflows.
 - Connect the React/Capacitor application to Supabase Auth and those endpoints.
 - Replace demo-only role switching and local state with authenticated server data.
