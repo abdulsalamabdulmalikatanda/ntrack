@@ -2,7 +2,7 @@
 -- Replaces the function created by Draft 0004 without changing its API.
 BEGIN;
 
-CREATE FUNCTION private.review_student_registration(
+CREATE OR REPLACE FUNCTION private.review_student_registration(
   p_registration_id uuid,
   p_decision text,
   p_reason text DEFAULT NULL
