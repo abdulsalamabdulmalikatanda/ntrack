@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
 
     const { supabaseAdmin, reviewer } = auth.value;
     let query = supabaseAdmin.from("student_registrations")
-      .select("id, profile_id, organisation_id, status, submitted_at, created_at", { count: "exact" })
+      .select("id, profile_id, organisation_id, programme_name, selected_course_names, status, submitted_at, rejection_reason, created_at", { count: "exact" })
       .in("status", ["pending", "review_required"])
       .order("created_at", { ascending: true });
 
@@ -114,12 +114,16 @@ Deno.serve(async (req: Request) => {
       id: string; full_name: string; email: string; created_at: string; approval_status: string;
     }) => [profile.id, profile]));
 
-    const data = (registrations ?? []).flatMap((row: { id: string; profile_id: string; submitted_at: string | null }) => {
+    const data = (registrations ?? []).flatMap((row: { id: string; profile_id: string; programme_name: string | null; selected_course_names: string[]; status: string; submitted_at: string | null; rejection_reason: string | null }) => {
       const profile = profileById.get(row.profile_id);
       if (!profile) return [];
       return [{
         profile_id: row.profile_id,
         registration_id: row.id,
+        programme: row.programme_name,
+        courses: row.selected_course_names ?? [],
+        registration_status: row.status,
+        rejection_reason: row.rejection_reason,
         full_name: profile.full_name,
         email: profile.email,
         registered_at: row.submitted_at ?? profile.created_at,
