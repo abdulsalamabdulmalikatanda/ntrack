@@ -180,7 +180,7 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
       {filtered.length === 0 && <StateBlock icon="search" title="No matching students" detail="Try another search term or status filter."/>}
     </div>
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
-      <div className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="student-profile-title">
+      <div className="modal compact-modal student-profile-modal" role="dialog" aria-modal="true" aria-labelledby="student-profile-title">
         <div className="modal__head">
           <div><span className="section-title__main" id="student-profile-title">Student profile</span><span>Live record from the OnTells Academy database</span></div>
           <button className="icon-action" type="button" onClick={() => setSelected(null)} aria-label="Close student profile"><Icon name="close"/></button>
