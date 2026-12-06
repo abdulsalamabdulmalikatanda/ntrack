@@ -126,7 +126,8 @@ Deno.serve(async (req: Request) => {
         courseIds.length ? db.from("courses").select("id, code, title, description").eq("organisation_id", organisation.id).in("id", courseIds) : Promise.resolve({ data: [], error: null }),
         shiftIds.length ? db.from("training_shifts").select("id, name").eq("organisation_id", organisation.id).in("id", shiftIds) : Promise.resolve({ data: [], error: null }),
         db.from("batch_enrolments").select("id, batch_id, student_profile_id, course_id, status, starts_on, ends_on")
-          .eq("organisation_id", organisation.id).in("batch_id", activeBatchIds).eq("status", "active"),
+          .eq("organisation_id", organisation.id).in("batch_id", activeBatchIds).eq("status", "active")
+          .lte("starts_on", today).or(`ends_on.is.null,ends_on.gte.${today}`),
         db.from("batch_timetables").select("id, batch_id, title, weekday_numbers, one_time_date, starts_on, ends_on, start_time, end_time, room, status")
           .eq("organisation_id", organisation.id).in("batch_id", activeBatchIds).in("status", ["published", "active"]),
         db.from("batch_sessions").select("id, batch_id, timetable_id, session_date, starts_at, ends_at, status, attendance_finalized_at")
