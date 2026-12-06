@@ -196,9 +196,9 @@ export default function ProfilePage({ role, notify }: { role: Role; notify: (mes
         <div className="section-title"><div><span className="section-title__main">Personal information</span><span className="section-title__sub">Only your own profile can be changed here.</span></div></div>
         <form className="profile-form" onSubmit={saveProfile}>
           <Field label="Full name" value={fullName} onChange={setFullName} placeholder="Enter your full name" required/>
-          <Field label="Email address" value={profile.email} onChange={() => undefined} inputType="email"/>
+          <label className="field"><span>Email address</span><input className="field__control" type="email" value={profile.email} readOnly/></label>
           <Field label="Phone number" value={phone} onChange={setPhone} placeholder="Enter your phone number" inputType="tel"/>
-          {profile.department && <Field label="Department" value={profile.department} onChange={() => undefined}/>}
+          {profile.department && <label className="field"><span>Department</span><input className="field__control" value={profile.department} readOnly/></label>}
           <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>Email, role, account status and institution access are controlled by OnTells administrators and cannot be changed from this page.</span></div>
           {error && <div className="profile-error" role="alert">{error}</div>}
           <div className="profile-form__actions"><Action disabled={saving || photoBusy}>{saving ? "Saving…" : "Save changes"}</Action></div>
