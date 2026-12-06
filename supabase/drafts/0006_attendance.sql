@@ -313,7 +313,7 @@ BEGIN
   END IF;
 
   IF NOT private.can_manage_batch_attendance(
-    v_actor_id, v_session.organisation_id, v_session.batch_id
+    v_session.organisation_id, v_session.batch_id
   ) THEN
     RAISE EXCEPTION 'You are not assigned to manage this session.' USING ERRCODE = '42501';
   END IF;
@@ -523,7 +523,7 @@ BEGIN
   END IF;
 
   IF NOT private.can_manage_batch_attendance(
-    v_actor_id, v_session.organisation_id, v_session.batch_id
+    v_session.organisation_id, v_session.batch_id
   ) THEN
     RAISE EXCEPTION 'You are not authorised to mark this class.'
       USING ERRCODE = '42501';
@@ -778,7 +778,7 @@ BEGIN
     RAISE EXCEPTION 'Only a closed session can be finalised.' USING ERRCODE = '55000';
   END IF;
   IF NOT private.can_manage_batch_attendance(
-    v_actor_id, v_session.organisation_id, v_session.batch_id
+    v_session.organisation_id, v_session.batch_id
   ) THEN
     RAISE EXCEPTION 'You are not authorised to finalise this session.'
       USING ERRCODE = '42501';
