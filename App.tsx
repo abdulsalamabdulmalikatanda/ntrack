@@ -74,21 +74,23 @@ function mapSupabaseRole(value: string): Role | null {
 }
 async function loadSupabaseAccount(userId: string): Promise<{ role: Role; status: "approved" | "pending"; full_name: string | null; email: string | null; avatar_url: string | null }> {
   const supabase = getSupabaseClient();
-  // Keep authentication compatible with the currently deployed schema. New OAuth
-  // users are held in the pending state until an administrator creates their
-  // institutional student record; browser metadata never grants approval.
-  const { data, error } = await supabase.from("profiles").select("role,is_active,full_name,email,avatar_url").eq("id", userId).maybeSingle();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("role,is_active,approval_status,full_name,email,avatar_url,organisation_id")
+    .eq("id", userId)
+    .maybeSingle();
   if (error) throw error;
   if (!data) throw new Error("Your sign-in succeeded, but your OnTells profile was not found. Please contact the administrator.");
-  if (data.is_active === false) throw new Error("This account is inactive or has been rejected. Please contact OnTells Academy.");
+  if (data.is_active === false || data.approval_status === "rejected") {
+    throw new Error("This account is inactive or has been rejected. Please contact OnTells Academy.");
+  }
   const role = mapSupabaseRole(data.role ?? "");
   if (!role) throw new Error("Your account role is not recognised. Please contact the administrator.");
-  if (role === "Student") {
-    const { data: student, error: studentError } = await supabase.from("students").select("id").eq("profile_id", userId).maybeSingle();
-    if (studentError) throw studentError;
-    if (!student) return { role, status: "pending", full_name: data.full_name, email: data.email, avatar_url: data.avatar_url };
+  if (role !== "Student" && !data.organisation_id) {
+    throw new Error("Your staff account is not yet linked to the OnTells organisation. Please contact the Super Admin.");
   }
-  return { role, status: "approved", full_name: data.full_name, email: data.email, avatar_url: data.avatar_url };
+  const status = role === "Student" && data.approval_status !== "approved" ? "pending" : "approved";
+  return { role, status, full_name: data.full_name, email: data.email, avatar_url: data.avatar_url };
 }
 function activate(event: KeyboardEvent<HTMLElement>, action?: () => void) {
   if (event.key === "Enter" || event.key === " ") { event.preventDefault(); action?.(); }
@@ -1102,6 +1104,34 @@ export default function App() {
       setWorkspaceLoading(false);
     }
   };
+  const handleStudentRegistration = async (registration: { fullName: string; email: string; phone: string; programme: string; courses: string[]; password: string }) => {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.auth.signUp({
+      email: registration.email.trim().toLowerCase(),
+      password: registration.password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: {
+          full_name: registration.fullName.trim(),
+          phone: registration.phone.trim(),
+          program: registration.programme,
+          course: registration.courses.join(", "),
+        },
+      },
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error("Registration could not be completed. Please try again.");
+    if (data.session) {
+      setRole("Student");
+      setAccountStatus("pending");
+      setAccountName(registration.fullName.trim());
+      setAccountMessage("");
+      setDemoMode(false);
+      setRealAccount(true);
+      setSignedIn(true);
+    }
+    return { emailConfirmationRequired: !data.session };
+  };
   const handleSignIn = async (email: string, password: string) => {
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
@@ -1209,6 +1239,7 @@ export default function App() {
   if(realAccount && !passwordRecovery && (role === "Admin" || role === "Super Admin") && !liveOverview) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card"><span className="page-title">{workspaceLoading ? "Loading your OnTells workspace" : "Workspace connection needs attention"}</span><span className="page-subtitle">{workspaceLoading ? "Your account is verified. The app is retrieving live institutional records." : workspaceError || "The live workspace could not be loaded."}</span>{!workspaceLoading && <button className="action action--primary auth-submit" type="button" onClick={() => { void getSupabaseClient().auth.getSession().then(({data}) => { if(data.session?.access_token) void loadWorkspace(data.session.access_token); }); }}>Retry connection</button>}<button className="action action--secondary auth-submit" type="button" onClick={() => void signOut()}>Sign out</button></div></div></div>;
   if(!signedIn || passwordRecovery) return <AuthScreen
     onSignIn={handleSignIn}
+    onStudentRegistration={handleStudentRegistration}
     onGoogleSignIn={handleGoogleSignIn}
     onPasswordReset={handlePasswordReset}
     onUpdatePassword={handleUpdatePassword}
