@@ -56,10 +56,10 @@ A student may be enrolled in multiple courses. A transfer closes the previous en
 - `batch_sessions`: one dated occurrence per timetable entry; status, actual open/close timestamps and finalisation deadline.
 - `attendance_records`: one student/session record with check-in/out times, attendance state, method, marking actor and finalisation metadata.
 - `attendance_audit_logs`: append-only record of attendance creation, changes, overrides and finalisation, including actor and reason.
-- `qr_tokens`: short-lived/revocable session or identity tokens. Store hashes, not reusable raw bearer tokens.
+- `qr_tokens`: short-lived session QR and revocable student identity QR credentials. Store SHA-256 hashes only; return the opaque raw token only at issuance and never expose token rows to browser clients.
 - `absence_notifications`: queued notification status and delivery attempts. Email delivery is performed server-side.
 
-Attendance methods: student self-check-in, staff QR scan and staff manual lookup. Checkout is optional; automatic close/finalisation follows the timetable session boundary and configured grace period. The database must verify the actor, active enrolment, session window and permission before accepting a mark.
+Attendance methods: student self-check-in using an open session QR, staff scanning a student's revocable ID QR, and staff manual lookup. Checkout is optional. Staff corrections require a reason and are allowed only before finalisation; students cannot request attendance corrections. Instructors can act only on actively assigned batches, Admins only in their organisation, and Super Admin can override. The database verifies actor, active enrolment, session window and permission before accepting a mark. At the session close-out deadline, a trusted scheduler auto-checks out checked-in learners, creates absent rows for active enrolments without a check-in, finalises attendance and writes system audit entries.
 
 ### Supporting records
 
@@ -99,7 +99,7 @@ All permissions must be enforced in trusted Edge Functions/RPCs and RLS—not me
 3. **0003_academic_catalogue** — organisation-scoped programmes, academic periods, courses, configurable Morning/Afternoon/Evening shifts, training batches, and normalized registration-to-course links.
 4. **0004_assignments_enrolments** — organisation-scoped lead/assistant instructor assignments, student enrolment history, atomic batch transfers, and instructor-scoped registration review.
 5. **0005_timetable_sessions** — weekly/one-time batch timetables, timezone-aware dated sessions, idempotent rolling generation, and automatic open/close/finalise transitions.
-6. **0006_attendance** — attendance records, QR token hashes, check-in/out RPCs, finalisation and append-only audit.
+6. **0006_attendance** — attendance records, hashed/revocable QR credentials, self/staff/manual check-in, optional checkout, staff-only corrections, finalisation and append-only audit.
 7. **0007_security_policies** — complete per-table RLS/grant matrix, tenant isolation and role-scoped reads; trusted writes only.
 8. **0008_operations** — invitations, notifications, devices, certificates, storage policies and operational indexes as needed.
 
@@ -133,7 +133,7 @@ Set these only in the Vercel Preview environment for the implementation branch a
 - Tenant isolation is verified for every table and Edge Function.
 - Batch transfers preserve history and enforce active-enrolment uniqueness.
 - Timetable recurrence/session generation is idempotent across timezone/DST boundaries.
-- Attendance tests cover self, QR and manual paths, invalid windows, duplicate marks, finalisation and audit.
+- Attendance tests cover student self QR, staff ID QR, manual lookup, invalid windows, revoked/expired credentials, duplicate marks, optional checkout, staff-only corrections, absent-row generation, automatic finalisation and append-only audit.
 - Mobile frontend build and Preview integration tests pass.
 - Google OAuth is configured and tested on the new project only.
 - Production database and Production Vercel configuration remain untouched.
