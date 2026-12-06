@@ -1203,3 +1203,12 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
  .profile-session-row { align-items: flex-start; flex-direction: column; }
  .profile-session-row .action { width: 100%; justify-content: center; }
 }
+
+
+/* Admin directory uses only the three agreed account fields and status/actions. */
+.staff-management-row--admin{grid-template-columns:minmax(190px,1.35fr) minmax(125px,.8fr) 110px minmax(230px,auto);min-width:700px}
+.staff-management-row--admin>span:first-child{display:grid;gap:4px}
+.staff-management-row--admin>span:first-child strong{font-size:12px;color:var(--text,#202638)}
+.staff-management-row--admin>span:first-child small{font-size:10px;color:var(--muted,#737b88);overflow-wrap:anywhere}
+.staff-management-row--admin strong[role="button"]:focus-visible{outline:2px solid var(--primary,#2563eb);outline-offset:3px;border-radius:3px}
+@media(max-width:720px){.staff-management-row--admin{min-width:700px}}
