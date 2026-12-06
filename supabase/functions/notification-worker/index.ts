@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const { error: updateError } = await supabase.from("notification_outbox")
-        .update({ status: "sent", sent_at: new Date().toISOString(), provider_message_id: typeof data.id === "string" ? data.id : null, processing_started_at: null, last_error_code: null })
+        .update({ status: "sent", updated_at: new Date().toISOString(), sent_at: new Date().toISOString(), provider_message_id: typeof data.id === "string" ? data.id : null, processing_started_at: null, last_error_code: null })
         .eq("id", item.id).eq("status", "processing");
       if (updateError) throw new Error("DELIVERY_STATE_UPDATE_FAILED");
       sent++;
@@ -113,7 +113,7 @@ Deno.serve(async (req: Request) => {
       const delayMinutes = Math.min(360, 2 ** Math.min(item.attempt_count, 8));
       const nextAttemptAt = new Date(Date.now() + delayMinutes * 60_000).toISOString();
       const { error: updateError } = await supabase.from("notification_outbox")
-        .update({ status: terminal ? "failed" : "queued", next_attempt_at: nextAttemptAt, processing_started_at: null, last_error_code: code })
+        .update({ status: terminal ? "failed" : "queued", updated_at: new Date().toISOString(), next_attempt_at: nextAttemptAt, processing_started_at: null, last_error_code: code })
         .eq("id", item.id).eq("status", "processing");
       if (updateError) console.error("Notification failure state update failed", updateError.code);
       failed++;
