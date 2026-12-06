@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
       console.error("Student registration profile lookup failed", profileError.code);
       return errorResponse("PROFILE_LOOKUP_FAILED", "Unable to load registration profile details.", 500, origin);
     }
-    const profileById = new Map((profiles ?? []).map((profile: {
+    const profileById = new Map<string, { id: string; full_name: string; email: string; created_at: string; approval_status: string }>((profiles ?? []).map((profile: {
       id: string; full_name: string; email: string; created_at: string; approval_status: string;
     }) => [profile.id, profile]));
 
