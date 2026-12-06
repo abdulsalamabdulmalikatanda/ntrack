@@ -178,7 +178,7 @@ BEGIN
       USING ERRCODE = '55000';
   END IF;
 
-  v_full_name := pg_catalog.coalesce(
+  v_full_name := COALESCE(
     nullif(pg_catalog.btrim(NEW.raw_user_meta_data ->> 'full_name'), ''),
     nullif(pg_catalog.btrim(NEW.raw_user_meta_data ->> 'name'), ''),
     nullif(pg_catalog.split_part(NEW.email, '@', 1), '')
@@ -190,20 +190,20 @@ BEGIN
 
   v_phone := nullif(pg_catalog.btrim(NEW.raw_user_meta_data ->> 'phone'), '');
   v_programme := nullif(pg_catalog.btrim(
-    pg_catalog.coalesce(
+    COALESCE(
       NEW.raw_user_meta_data ->> 'program',
       NEW.raw_user_meta_data ->> 'programme'
     )
   ), '');
 
-  SELECT pg_catalog.coalesce(
+  SELECT COALESCE(
     pg_catalog.array_agg(pg_catalog.btrim(course_name)),
     ARRAY[]::text[]
   )
   INTO v_courses
   FROM pg_catalog.unnest(
     pg_catalog.regexp_split_to_array(
-      pg_catalog.coalesce(NEW.raw_user_meta_data ->> 'course', ''),
+      COALESCE(NEW.raw_user_meta_data ->> 'course', ''),
       ','
     )
   ) AS course_name
