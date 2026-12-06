@@ -104,7 +104,7 @@ Files:
 - `0010_registration_organisation_timezone.sql`
 - `0010_registration_organisation_timezone_verification.sql`
 
-Replaces the registration-review function from Draft 0004 using `CREATE OR REPLACE FUNCTION`. Instructor assignment-date eligibility, default instructor assignment dates, default student enrolment dates and the generated student admission-year segment now use the timezone configured on the relevant organisation, rather than hard-coding `Africa/Lagos`.
+Replaces the registration-review function from Draft 0004 using `CREATE OR REPLACE FUNCTION`. Instructor assignment-date eligibility, instructor assignment dates, student enrolment dates, admission dates and the generated student admission-year segment now use the timezone configured on the relevant organisation. Date-column defaults that could not safely infer an organisation timezone are removed; trusted workflows must supply the local date explicitly.
 
 Draft only. Apply after Draft 0009 and run the verification query. No SQL has been applied or executed against Supabase.
 
