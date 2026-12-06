@@ -165,3 +165,8 @@ Profile photos use a private `profile-photos` bucket and path `profiles/<user-uu
 Supabase changed the default Data API exposure behavior in 2026: newly created public tables may require explicit grants/opt-in before they are visible through the Data API. Draft 0008 grants authenticated SELECT only to the three RLS-protected operational read tables; invitation and audit tables remain server-only. Project-level Data API exposure settings must still be checked before frontend integration.
 
 Draft 0008 is not a complete operational deployment. The trusted Edge Functions, email provider configuration, scheduler, Storage bucket provisioning, PDF generation and automated role tests remain separate implementation tasks. No SQL has been applied.
+## Draft 0009 — RPC exposure and certificate consistency
+
+The browser-facing mutation API is a deliberately narrow set of public PostgREST wrappers. Underlying privileged implementations remain in the private schema. Wrappers do not accept actor identity or role as input; the private implementation derives identity from the authenticated request and enforces authorisation. The certificate record also has a composite relationship to the training batch's actual course, preventing mismatched batch/course certificate records.
+
+Draft 0009 remains unapplied.
