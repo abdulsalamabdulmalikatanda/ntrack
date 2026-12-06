@@ -17,7 +17,7 @@ const demoAccounts: { role: Role; email: string }[] = [
   { role: "Student", email: "student@ntrack.demo" },
 ];
 
-export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onStudentRegistration, onGoogleSignIn, onPasswordReset, onUpdatePassword, passwordRecovery }: { onPreview: () => void; onDemoLogin: (role: Role) => void; onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; programme: string; courses: string[]; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
+export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onStudentRegistration, onGoogleSignIn, authError, onPasswordReset, onUpdatePassword, passwordRecovery }: { onPreview: () => void; onDemoLogin: (role: Role) => void; onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; programme: string; courses: string[]; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; authError?: string; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
   const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
@@ -121,6 +121,7 @@ export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onStudent
       <div className="auth-card card">
         <span className="page-title">{mode === "login" ? "Welcome back" : mode === "register" ? "Student registration" : mode === "reset" ? "Choose a new password" : "Reset your password"}</span>
         <span className="page-subtitle">{mode === "login" ? "Sign in with your institutional account." : mode === "register" ? "Enter the essential details needed to create your student application." : mode === "reset" ? "Choose a new password for your OnTells account." : "Enter the email address linked to your account."}</span>
+        {authError && mode === "login" && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{authError}</div>}
         {(mode === "login" || mode === "register") && <div className="auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => changeMode("login")}>Sign in</button>
           <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => changeMode("register")}>Student registration</button>
