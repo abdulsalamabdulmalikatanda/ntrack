@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 type Reviewer = { id: string; role: "admin" | "super_admin" | "instructor"; organisation_id: string | null };
-type AuthResult = { value: { supabaseAdmin: ReturnType<typeof createClient>; reviewer: Reviewer }; response?: never } | { value?: never; response: Response };
+type AuthResult = { value: { supabaseAdmin: ReturnType<typeof createClient>; reviewerClient: ReturnType<typeof createClient>; reviewer: Reviewer }; response?: never } | { value?: never; response: Response };
 
 const configuredOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean);
 const allowedOrigins = configuredOrigins.length ? configuredOrigins : [
@@ -48,7 +48,7 @@ async function requireAdmin(req: Request, origin: string | null): Promise<AuthRe
     const {data:organisation,error:organisationError}=await supabaseAdmin.from("organisations").select("id").eq("slug","ontels-academy").maybeSingle();
     if(organisationError||!organisation||profile.organisation_id!==organisation.id) return {response:errorResponse("FORBIDDEN","This account is not assigned to OnTels Academy.",403,origin)};
   }
-  return {value:{supabaseAdmin,reviewer:{id:profile.id,role:profile.role,organisation_id:profile.organisation_id}}};
+  const reviewerClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${match[1]}`}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});\n  return {value:{supabaseAdmin,reviewerClient,reviewer:{id:profile.id,role:profile.role,organisation_id:profile.organisation_id}}};
 }
 
 
@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
       return errorResponse("UNEXPECTED_REJECTION_REASON", "Do not include a rejection reason when approving.", 400, origin);
     }
 
-    const { supabaseAdmin, reviewer } = auth.value;
+    const { supabaseAdmin, reviewerClient, reviewer } = auth.value;
     const { data: registration, error: registrationError } = await supabaseAdmin.from("student_registrations")
       .select("id, profile_id, organisation_id, status")
       .eq("profile_id", input.student_profile_id)
@@ -114,7 +114,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const decision = input.decision === "approved" ? "approve" : "reject";
-    const { data: result, error: reviewError } = await supabaseAdmin.rpc("review_student_registration", {
+    const { data: result, error: reviewError } = await reviewerClient.rpc("review_student_registration", {
       p_registration_id: registration.id,
       p_decision: decision,
       p_reason: rejectionReason,
