@@ -1,0 +1,103 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const APP_URL = "https://ntrack-git-ontells-implementation-phase-1-matech2.vercel.app";
+const allowedOrigins = new Set([APP_URL]);
+const headers = (origin: string | null) => ({
+  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : APP_URL,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Vary": "Origin",
+  "Content-Type": "application/json",
+});
+function reply(body: unknown, status = 200, origin: string | null = null) {
+  return new Response(JSON.stringify(body), { status, headers: headers(origin) });
+}
+function fail(code: string, message: string, status: number, origin: string | null) {
+  return reply({ success: false, error: { code, message } }, status, origin);
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
+  if (origin && !allowedOrigins.has(origin)) return fail("ORIGIN_NOT_ALLOWED", "This application origin is not allowed.", 403, origin);
+  if (req.method !== "GET" && req.method !== "POST") return fail("METHOD_NOT_ALLOWED", "Use GET or POST.", 405, origin);
+  try {
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!match) return fail("UNAUTHENTICATED", "A valid signed-in session is required.", 401, origin);
+    const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: authData, error: authError } = await authClient.auth.getUser(match[1]);
+    if (authError || !authData.user || !authData.user.email_confirmed_at) return fail("UNAUTHENTICATED", "Please sign in with a verified email address.", 401, origin);
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: actor, error: actorError } = await admin.from("profiles").select("id, role, organisation_id, is_active").eq("id", authData.user.id).maybeSingle();
+    if (actorError || !actor || actor.is_active !== true || !["super_admin", "admin"].includes(actor.role)) return fail("FORBIDDEN", "An active institutional administrator account is required.", 403, origin);
+    const { data: org, error: orgError } = await admin.from("organisations").select("id").eq("slug", "ontels-academy").eq("is_active", true).single();
+    if (orgError || !org) return fail("ORG_NOT_FOUND", "OnTels Academy is not configured.", 500, origin);
+    if (actor.role === "admin" && actor.organisation_id !== org.id) return fail("FORBIDDEN", "You are not assigned to this institution.", 403, origin);
+
+    if (req.method === "GET") {
+      const requestedRole = new URL(req.url).searchParams.get("role") ?? "admin";
+      if (!["admin", "instructor"].includes(requestedRole)) return fail("INVALID_ROLE", "Only Admin and Instructor directories are supported.", 400, origin);
+      if (requestedRole === "admin" && actor.role !== "super_admin") return fail("FORBIDDEN", "Only Super Admins can view the Admin directory.", 403, origin);
+      const { data: profiles, error: profileError } = await admin.from("profiles").select("id, full_name, email, department, is_active, created_at").eq("organisation_id", org.id).eq("role", requestedRole).order("created_at", { ascending: false }).limit(200);
+      if (profileError) return fail("DIRECTORY_FAILED", "Unable to load staff accounts.", 500, origin);
+      const emails = (profiles ?? []).map((p: { email: string }) => p.email);
+      const { data: invitations, error: invitationError } = emails.length
+        ? await admin.from("account_invitations").select("id, email, status, expires_at, accepted_at, created_at").eq("organisation_id", org.id).eq("invited_role", requestedRole).in("email", emails).order("created_at", { ascending: false })
+        : { data: [], error: null };
+      if (invitationError) return fail("INVITATION_LOOKUP_FAILED", "Unable to load invitation states.", 500, origin);
+      const latestByEmail = new Map<string, { id: string; status: string; expires_at: string }>();
+      for (const item of invitations ?? []) if (!latestByEmail.has(item.email)) latestByEmail.set(item.email, item);
+      const data = (profiles ?? []).map((p: { id: string; full_name: string; email: string; department: string | null; is_active: boolean; created_at: string }) => {
+        const invitation = latestByEmail.get(p.email);
+        const expired = invitation?.status === "pending" && new Date(invitation.expires_at).getTime() <= Date.now();
+        const status = !p.is_active ? "Suspended" : invitation?.status === "pending" && !expired ? "Invited" : invitation?.status === "revoked" || expired ? "Invitation expired" : "Active";
+        return { id: p.id, full_name: p.full_name, email: p.email, department: p.department ?? "", is_active: p.is_active, status, created_at: p.created_at, invitation_id: invitation?.id ?? null };
+      });
+      return reply({ success: true, data }, 200, origin);
+    }
+
+    const body = await req.json().catch(() => null) as { email?: string; full_name?: string; department?: string; invited_role?: string } | null;
+    if (!body) return fail("INVALID_BODY", "A valid JSON request body is required.", 400, origin);
+    const invitedRole = body.invited_role;
+    if (invitedRole !== "admin" && invitedRole !== "instructor") return fail("INVALID_ROLE", "Only Admin or Instructor invitations are supported.", 400, origin);
+    if (invitedRole === "admin" && actor.role !== "super_admin") return fail("FORBIDDEN", "Only a Super Admin can invite an Admin.", 403, origin);
+    if (invitedRole === "instructor" && !["admin", "super_admin"].includes(actor.role)) return fail("FORBIDDEN", "Only an Admin or Super Admin can invite an Instructor.", 403, origin);
+    const email = (body.email ?? "").trim().toLowerCase();
+    const fullName = (body.full_name ?? "").trim();
+    const department = (body.department ?? "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return fail("INVALID_EMAIL", "Enter a valid email address.", 400, origin);
+    if (fullName.length < 2 || fullName.length > 160) return fail("INVALID_NAME", "Enter a full name between 2 and 160 characters.", 400, origin);
+    if (department.length < 2 || department.length > 120) return fail("INVALID_DEPARTMENT", "Enter a department between 2 and 120 characters.", 400, origin);
+    const { data: existing } = await admin.from("profiles").select("id, role").eq("email", email).maybeSingle();
+    if (existing) return fail("ACCOUNT_EXISTS", "An account with this email already exists. Do not create a duplicate invitation.", 409, origin);
+    const rawToken = crypto.randomUUID() + crypto.randomUUID();
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawToken));
+    const tokenHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: invitation, error: insertError } = await admin.from("account_invitations").insert({
+      organisation_id: org.id, email, invited_role: invitedRole, token_hash: tokenHash, invited_by: actor.id,
+      expires_at: expiresAt, invited_full_name: fullName, department,
+    }).select("id").single();
+    if (insertError || !invitation) return fail("INVITATION_CREATE_FAILED", "Unable to create the staff invitation.", 500, origin);
+    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName }, redirectTo: APP_URL });
+    if (inviteError || !invited.user) {
+      await admin.from("account_invitations").delete().eq("id", invitation.id);
+      console.error("Supabase Auth invitation failed", inviteError?.message ?? "no user returned");
+      return fail("EMAIL_INVITATION_FAILED", "The invitation email could not be sent. Check the address and try again.", 502, origin);
+    }
+    const { data: createdProfile, error: createdProfileError } = await admin.from("profiles").select("id, role").eq("id", invited.user.id).maybeSingle();
+    if (createdProfileError || !createdProfile || createdProfile.role !== invitedRole) {
+      console.error("Invited profile role did not match invitation", createdProfileError?.code ?? "role_mismatch");
+      return fail("PROFILE_PROVISIONING_FAILED", "The invitation was sent, but account provisioning needs administrator attention. Do not resend it.", 500, origin);
+    }
+    await admin.from("audit_logs").insert({ organisation_id: org.id, actor_profile_id: actor.id, actor_role: actor.role, action: "account_invitation.created", entity_type: "account_invitation", entity_id: invitation.id, outcome: "success", metadata: { invited_role: invitedRole, invited_email: email } });
+    return reply({ success: true, data: { invitation_id: invitation.id, email, invited_role: invitedRole, status: "pending", expires_at: expiresAt } }, 201, origin);
+  } catch (error) {
+    console.error("Staff management request failed", error instanceof Error ? error.name : "unknown");
+    return fail("INTERNAL_ERROR", "An unexpected error occurred.", 500, origin);
+  }
+});
