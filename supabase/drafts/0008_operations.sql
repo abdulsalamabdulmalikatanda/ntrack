@@ -425,10 +425,10 @@ CREATE POLICY profile_photos_read_scoped
   USING (
     bucket_id = 'profile-photos'
     AND pg_catalog.array_length(storage.foldername(name), 1) >= 2
-    AND storage.foldername(name)[1] = 'profiles'
+    AND (storage.foldername(name))[1] = 'profiles'
     AND CASE
-      WHEN storage.foldername(name)[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-      THEN private.can_view_profile(storage.foldername(name)[2]::uuid)
+      WHEN (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      THEN private.can_view_profile((storage.foldername(name))[2]::uuid)
       ELSE false
     END
   );
@@ -437,8 +437,8 @@ CREATE POLICY profile_photos_insert_own
   ON storage.objects FOR INSERT TO authenticated
   WITH CHECK (
     bucket_id = 'profile-photos'
-    AND storage.foldername(name)[1] = 'profiles'
-    AND storage.foldername(name)[2] = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = 'profiles'
+    AND (storage.foldername(name))[2] = (SELECT auth.uid())::text
     AND owner_id = (SELECT auth.uid())::text
   );
 
@@ -446,14 +446,14 @@ CREATE POLICY profile_photos_update_own
   ON storage.objects FOR UPDATE TO authenticated
   USING (
     bucket_id = 'profile-photos'
-    AND storage.foldername(name)[1] = 'profiles'
-    AND storage.foldername(name)[2] = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = 'profiles'
+    AND (storage.foldername(name))[2] = (SELECT auth.uid())::text
     AND owner_id = (SELECT auth.uid())::text
   )
   WITH CHECK (
     bucket_id = 'profile-photos'
-    AND storage.foldername(name)[1] = 'profiles'
-    AND storage.foldername(name)[2] = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = 'profiles'
+    AND (storage.foldername(name))[2] = (SELECT auth.uid())::text
     AND owner_id = (SELECT auth.uid())::text
   );
 
@@ -461,8 +461,8 @@ CREATE POLICY profile_photos_delete_own
   ON storage.objects FOR DELETE TO authenticated
   USING (
     bucket_id = 'profile-photos'
-    AND storage.foldername(name)[1] = 'profiles'
-    AND storage.foldername(name)[2] = (SELECT auth.uid())::text
+    AND (storage.foldername(name))[1] = 'profiles'
+    AND (storage.foldername(name))[2] = (SELECT auth.uid())::text
     AND owner_id = (SELECT auth.uid())::text
   );
 
