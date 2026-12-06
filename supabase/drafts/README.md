@@ -13,10 +13,12 @@ The new empty Supabase project `knnyitasoeenacazwiqx` has its own migration trac
 - `0002_student_registration_verification.sql` — read-only checks for Draft 0002.
 - `0003_academic_catalogue.sql` — programmes, academic periods, courses, configurable shifts, batches and normalized registration-course selections (draft only).
 - `0003_academic_catalogue_verification.sql` — read-only checks for Draft 0003.
+- `0004_assignments_enrolments.sql` — instructor assignments, student enrolment history, batch transfers, and instructor-scoped approval (draft only).
+- `0004_assignments_enrolments_verification.sql` — read-only checks for Draft 0004.
 
 These are review drafts only. The older numbered files `0001_security_foundation.sql` through `0008_legacy_function_hardening.sql` were designed around the old populated schema and must not be applied to the new empty project. They are retained only as historical reference material. Do not apply either migration track to the protected old production project.
 
-The fresh foundation draft creates the organisation, profile and registration-intake tables; installs the student-only Auth signup trigger; and enables self-read RLS with no browser-side writes. Draft 0002 adds a student identity only when a registration is approved, assigns an atomic `ONT-YY-NNN` number, and records every review decision. In this migration Admins can review only their own organisation; Super Admins can review across organisations. Instructor review is intentionally deferred until Draft 0004 creates assignment relationships. No staff account is created by either migration.
+The fresh foundation draft creates the organisation, profile and registration-intake tables; installs the student-only Auth signup trigger; and enables self-read RLS with no browser-side writes. Draft 0002 adds a student identity only when a registration is approved, assigns an atomic `ONT-YY-NNN` number, and records every review decision. In this migration Admins can review only their own organisation; Super Admins can review across organisations. Draft 0004 adds instructor review only when the instructor has an active assignment to a batch for one of the student's selected courses. No staff account is created by either migration.
 
 ## Database migration drafts
 
@@ -70,7 +72,7 @@ Each migration has a corresponding read-only verification SQL draft. Emergency r
 
 ## Next implementation work
 
-- Static review and staging validation of the fresh-project drafts 0001–0003, followed by drafting 0004 assignments and enrolments.
+- Static review and staging validation of the fresh-project drafts 0001–0003, followed by static review and staging validation of Draft 0004 assignments and enrolments.
 - Add backend endpoints for courses, batches, instructor assignments, enrolments, timetables, attendance and profile/ID workflows.
 - Connect the React/Capacitor application to Supabase Auth and those endpoints.
 - Replace demo-only role switching and local state with authenticated server data.
