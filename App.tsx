@@ -15,7 +15,7 @@ import { listStudentRegistrations, reviewStudentRegistration, type StudentRegist
 import { listStaffAccounts, createStaffInvitation, type StaffAccount } from "./src/services/staffManagementService";
 import { getInstructorWorkspace, type InstructorWorkspaceData, type InstructorBatch } from "./src/services/instructorWorkspaceService";
 import ProfilePage from "./pages/ProfilePage";
-import AcademicPeriodsPage from "./pages/AcademicPeriodsPage";
+import AcademicPeriodsPage from "./pages/AcademicPeriodsPage"; // Live Super Admin academic-period workspace
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
