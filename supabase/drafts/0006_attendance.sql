@@ -10,6 +10,13 @@ BEGIN;
 -- 1. Attendance records and QR credential registry
 -- ---------------------------------------------------------------------------
 
+ALTER TABLE public.student_profiles
+  ADD CONSTRAINT student_profiles_org_profile_unique UNIQUE (organisation_id, profile_id);
+
+ALTER TABLE public.batch_sessions
+  ADD CONSTRAINT batch_sessions_org_id_batch_unique UNIQUE (organisation_id, id, batch_id),
+  ADD CONSTRAINT batch_sessions_org_id_unique UNIQUE (organisation_id, id);
+
 CREATE TABLE public.attendance_records (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organisation_id uuid NOT NULL
@@ -36,10 +43,12 @@ CREATE TABLE public.attendance_records (
   CONSTRAINT attendance_records_session_batch_same_org_fk
     FOREIGN KEY (organisation_id, session_id, batch_id)
     REFERENCES public.batch_sessions (organisation_id, id, batch_id) ON DELETE RESTRICT,
-  CONSTRAINT attendance_records_enrolment_fk
-    FOREIGN KEY (organisation_id, batch_id, student_profile_id)
-    REFERENCES public.batch_enrolments (organisation_id, batch_id, student_profile_id)
-    ON DELETE RESTRICT,
+  CONSTRAINT attendance_records_batch_same_org_fk
+    FOREIGN KEY (organisation_id, batch_id)
+    REFERENCES public.training_batches (organisation_id, id) ON DELETE RESTRICT,
+  CONSTRAINT attendance_records_student_same_org_fk
+    FOREIGN KEY (organisation_id, student_profile_id)
+    REFERENCES public.student_profiles (organisation_id, profile_id) ON DELETE RESTRICT,
   CONSTRAINT attendance_records_session_student_unique
     UNIQUE (session_id, student_profile_id),
   CONSTRAINT attendance_records_checkin_consistent CHECK (
