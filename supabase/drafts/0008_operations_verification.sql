@@ -46,20 +46,26 @@ FROM pg_catalog.pg_trigger AS t
 WHERE t.tgrelid = 'public.audit_logs'::regclass
   AND t.tgname = 'audit_logs_append_only';
 
--- 6. Confirm private Storage buckets exist (provisioned separately).
+-- 6. Confirm certificates can only be revoked, not edited/deleted.
+SELECT t.tgname, t.tgenabled, pg_catalog.pg_get_triggerdef(t.oid)
+FROM pg_catalog.pg_trigger AS t
+WHERE t.tgrelid = 'public.certificates'::regclass
+  AND t.tgname = 'certificates_immutable_after_issue';
+
+-- 7. Confirm private Storage buckets exist (provisioned separately).
 SELECT id, name, public, file_size_limit, allowed_mime_types
 FROM storage.buckets
 WHERE id IN ('profile-photos','id-cards','certificates')
 ORDER BY id;
 
--- 7. Confirm no browser policies exist for generated ID/certificate files.
+-- 8. Confirm no browser policies exist for generated ID/certificate files.
 SELECT policyname, cmd, qual, with_check
 FROM pg_catalog.pg_policies
 WHERE schemaname = 'storage' AND tablename = 'objects'
   AND (qual ILIKE '%id-cards%' OR qual ILIKE '%certificates%'
        OR with_check ILIKE '%id-cards%' OR with_check ILIKE '%certificates%');
 
--- 8. Confirm notification and certificate indexes.
+-- 9. Confirm notification and certificate indexes.
 SELECT schemaname, tablename, indexname, indexdef
 FROM pg_catalog.pg_indexes
 WHERE schemaname = 'public'
