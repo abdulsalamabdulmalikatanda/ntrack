@@ -405,6 +405,7 @@ CREATE POLICY profile_photos_insert_own
     bucket_id = 'profile-photos'
     AND storage.foldername(name)[1] = 'profiles'
     AND storage.foldername(name)[2] = (SELECT auth.uid())::text
+    AND owner_id = (SELECT auth.uid())::text
   );
 
 CREATE POLICY profile_photos_update_own
@@ -413,11 +414,13 @@ CREATE POLICY profile_photos_update_own
     bucket_id = 'profile-photos'
     AND storage.foldername(name)[1] = 'profiles'
     AND storage.foldername(name)[2] = (SELECT auth.uid())::text
+    AND owner_id = (SELECT auth.uid())::text
   )
   WITH CHECK (
     bucket_id = 'profile-photos'
     AND storage.foldername(name)[1] = 'profiles'
     AND storage.foldername(name)[2] = (SELECT auth.uid())::text
+    AND owner_id = (SELECT auth.uid())::text
   );
 
 CREATE POLICY profile_photos_delete_own
@@ -426,6 +429,7 @@ CREATE POLICY profile_photos_delete_own
     bucket_id = 'profile-photos'
     AND storage.foldername(name)[1] = 'profiles'
     AND storage.foldername(name)[2] = (SELECT auth.uid())::text
+    AND owner_id = (SELECT auth.uid())::text
   );
 
 -- ---------------------------------------------------------------------------
