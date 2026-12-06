@@ -101,7 +101,7 @@ All permissions must be enforced in trusted Edge Functions/RPCs and RLS—not me
 5. **0005_timetable_sessions** — weekly/one-time batch timetables, timezone-aware dated sessions, idempotent rolling generation, and automatic open/close/finalise transitions.
 6. **0006_attendance** — attendance records, hashed/revocable QR credentials, self/staff/manual check-in, optional checkout, staff-only corrections, finalisation and append-only audit.
 7. **0007_security_policies** — consolidates per-table RLS/grants, tenant isolation, staff roster visibility and role-scoped reads; trusted writes only.
-8. **0008_operations** — invitations, notifications, devices, certificates, storage policies and operational indexes as needed.
+8. **0008_operations** — invitation records, absence notification queue, device registrations, certificates, append-only audit logs and private profile-photo Storage policies.
 
 Each migration will include a preflight, transaction-safe DDL where supported, verification SQL, and documented rollback/forward-fix considerations. No migration is applied merely because its file exists.
 
@@ -148,3 +148,20 @@ The draft replaces an over-broad batch-enrolment read policy that otherwise lets
 Draft 0007 also adds Super Admin visibility to organisation/catalogue policies where the earlier organisation helper alone could return NULL for a platform-scoped account. Timetable, session, attendance and audit policies retain their existing batch/organisation scopes.
 
 No SQL has been applied. These policies still require PostgreSQL execution and role-matrix tests in a disposable staging database before any migration is approved.
+
+
+## 10. Operations and supporting records (Draft 0008)
+
+Draft 0008 adds five operational tables:
+
+- `account_invitations`: pending Admin/Instructor invitations. Only a token hash is stored. A trusted Edge Function must send the Auth invitation and accept it only when the signed-in Auth email exactly matches the invited email and the token is valid/unexpired. Super Admin may invite Admin; Admin may invite Instructor. Public signup metadata never assigns roles.
+- `absence_notifications`: an attendance trigger queues one email notice when a learner's record becomes absent. A trusted scheduled Edge Function sends the email, tracks attempts and retries transient failures. Email provider credentials stay in server-side secrets.
+- `device_registrations`: app-install metadata only (platform, label, version, last seen, revocation). No biometrics or raw push credentials are stored.
+- `certificates`: issued/revoked certificate records with organisation-scoped student/course/batch links and a criteria snapshot. Trusted backend code calculates eligibility from finalised attendance and creates the PDF.
+- `audit_logs`: append-only administrative audit history. Invitation and audit tables are not readable through the browser Data API.
+
+Profile photos use a private `profile-photos` bucket and path `profiles/<user-uuid>/<filename>`. A user can write only objects they own; profile visibility follows the profile-level policy from Draft 0007. Generated ID cards and certificates belong in private `id-cards` and `certificates` buckets and are served only through short-lived signed URLs issued after server-side authorization. Buckets are provisioned separately through Supabase Storage; no bucket is public.
+
+Supabase changed the default Data API exposure behavior in 2026: newly created public tables may require explicit grants/opt-in before they are visible through the Data API. Draft 0008 grants authenticated SELECT only to the three RLS-protected operational read tables; invitation and audit tables remain server-only. Project-level Data API exposure settings must still be checked before frontend integration.
+
+Draft 0008 is not a complete operational deployment. The trusted Edge Functions, email provider configuration, scheduler, Storage bucket provisioning, PDF generation and automated role tests remain separate implementation tasks. No SQL has been applied.
