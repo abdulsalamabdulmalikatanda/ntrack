@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, Icon } from "../components/ui";
-import type { Role } from "../types";
 
 const programmes = ["Computer Studies", "Business Studies", "Design Studies"];
 const coursesByProgramme: Record<string, string[]> = {
@@ -9,15 +8,7 @@ const coursesByProgramme: Record<string, string[]> = {
   "Design Studies": ["Design Principles", "Visual Communication", "Digital Illustration", "User Experience Design"],
 };
 
-const demoPassword = "NTrackDemo!2026";
-const demoAccounts: { role: Role; email: string }[] = [
-  { role: "Super Admin", email: "superadmin@ntrack.demo" },
-  { role: "Admin", email: "admin@ntrack.demo" },
-  { role: "Instructor", email: "instructor@ntrack.demo" },
-  { role: "Student", email: "student@ntrack.demo" },
-];
-
-export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onStudentRegistration, onGoogleSignIn, authError, onPasswordReset, onUpdatePassword, passwordRecovery }: { onPreview: () => void; onDemoLogin: (role: Role) => void; onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; programme: string; courses: string[]; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; authError?: string; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
+export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSignIn, authError, onPasswordReset, onUpdatePassword, passwordRecovery }: { onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; programme: string; courses: string[]; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; authError?: string; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
   const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
@@ -101,8 +92,6 @@ export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onStudent
       }
       return;
     }
-    const account = demoAccounts.find(item => item.email === email.trim().toLowerCase());
-    if (account && password === demoPassword) { onDemoLogin(account.role); return; }
     try {
       await onSignIn(email.trim(), password);
       setMessage("");
@@ -144,18 +133,6 @@ export default function AuthScreen({ onPreview, onDemoLogin, onSignIn, onStudent
         </form>}
         {(mode === "login" || mode === "register") && <div className="auth-google-wrap"><span className="auth-or">or</span><button className="action action--secondary auth-submit auth-google" type="button" disabled={busy} onClick={async () => { setBusy(true); setMessage(""); try { await onGoogleSignIn(); } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Unable to continue with Google. Please try again."); } finally { setBusy(false); } }}><strong>G</strong>Continue with Google</button></div>}
         {(mode === "forgot" || mode === "reset") && <div className="auth-recovery-actions">{mode === "forgot" && resetPreviewSubmitted && <button className="auth-back" type="button" onClick={() => { setResetPreviewSubmitted(false); setMessage(""); }}>Use a different email</button>}<button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button></div>}
-        {mode === "login" && <div className="preview-access">
-          <div className="divider"><span>Demo sign-in accounts</span></div>
-          <div className="demo-account-list">
-            {demoAccounts.map(account => <button className="demo-account" type="button" key={account.role} onClick={() => { setEmail(account.email); setPassword(demoPassword); setMessage(""); }}>
-              <span><strong>{account.role}</strong><small>{account.email}</small></span><b>Use</b>
-            </button>)}
-          </div>
-          <div className="demo-password-note"><strong>Demo password:</strong> <code>{demoPassword}</code></div>
-          <div className="mock-notice"><Icon name="alert" size={16}/><span>Demo-only access. These test credentials are checked in your browser; they are not sent to a server or stored as real accounts. All changes use sample data.</span></div>
-          <div className="divider"><span>Or explore without sign-in</span></div>
-          <button className="action action--secondary auth-submit" type="button" onClick={onPreview}>Open sample workspace</button>
-        </div>}
       </div>
     </div>
   </div>;
