@@ -11,6 +11,7 @@ import TrainingBatchesPage from "./pages/TrainingBatchesPage";
 import InstructorAssignmentsPage from "./pages/InstructorAssignmentsPage";
 import { initialAcademicCourses, initialAcademicStudents, initialAcademicInstructors, type AcademicInstructor } from "./data/academicData";
 import { getInstitutionOverview, listInstitutionStudents, listInstitutionInstructors, type InstitutionOverview, type InstitutionStudent, type InstitutionInstructor } from "./src/services/institutionWorkspaceService";
+import { listStudentRegistrations, reviewStudentRegistration, type StudentRegistration } from "./src/services/studentRegistrationService";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -300,30 +301,91 @@ function MyStudentsPage({notify}:{notify:(text:string)=>void}) {
  </>;
 }
 
-type ApprovalRecord={id:string;name:string;email:string;programme:string;course:string;section:string;submitted:string;status:"Pending"|"Approved"|"Rejected";studentId?:string;reason?:string};
-const initialApplications:ApprovalRecord[]=[
- {id:"APP-1042",name:"Sofia Nguyen",email:"sofia.nguyen@example.edu",programme:"Creative Design",course:"DES-110",section:"Section A",submitted:"Today · 08:42",status:"Pending"},
- {id:"APP-1043",name:"Ava Thompson",email:"ava.thompson@example.edu",programme:"Computer Science",course:"CSC-201",section:"Section A",submitted:"Today · 08:17",status:"Pending"},
- {id:"APP-1044",name:"Ethan Okafor",email:"ethan.okafor@example.edu",programme:"Business Administration",course:"BUS-105",section:"Section A",submitted:"Yesterday · 16:20",status:"Pending"},
- {id:"APP-1045",name:"Mina Bello",email:"mina.bello@example.edu",programme:"Computer Science",course:"CSC-201",section:"Section A",submitted:"Yesterday · 14:05",status:"Approved",studentId:"ONT-26-007"},
- {id:"APP-1046",name:"Daniel Reed",email:"daniel.reed@example.edu",programme:"Creative Design",course:"DES-110",section:"Section A",submitted:"Yesterday · 12:10",status:"Rejected",reason:"Please confirm the selected programme."}
-];
-function StudentApprovalsPage({role,notify}:{role:Role;notify:(t:string)=>void}) {
- const [apps,setApps]=useState(initialApplications);const [filter,setFilter]=useState("Pending");const [query,setQuery]=useState("");
- const assignedSections=["CSC-201|Section A","MAT-203|Section A"];const inInstructorScope=(application:ApprovalRecord)=>assignedSections.includes(`${application.course}|${application.section}`);const visible=apps.filter(a=>(role!=="Instructor"||inInstructorScope(a))&&(filter==="All applications"||a.status===filter)&&[a.name,a.email,a.programme,a.course,a.section].join(" ").toLowerCase().includes(query.toLowerCase()));
- const decide=(id:string,status:"Approved"|"Rejected")=>{const item=apps.find(a=>a.id===id);if(!item||item.status!=="Pending")return;if(role==="Instructor"&&!inInstructorScope(item)){notify("Access denied. This application is outside your assigned course and section.");return;}
-  if(status==="Rejected"){const reason=window.prompt("Enter a short reason for rejecting this application:");if(!reason?.trim()){notify("Rejection cancelled. A reason is required.");return;}setApps(v=>v.map(a=>a.id===id?{...a,status,reason:reason.trim()}:a));notify("Application rejected in the local preview. No email was sent.");return;}
-  const knownIds=[...studentRows.map(row=>row[0]),...attendanceStudents.map(record=>record.id),"ONT-26-007","ONT-26-008","ONT-26-009","ONT-26-010",...apps.map(application=>application.studentId||"")];const highest=knownIds.reduce((max,id)=>{const match=/^ONT-26-(\d{3})$/.exec(id);return match?Math.max(max,Number(match[1])):max;},0);const studentId="ONT-26-"+String(highest+1).padStart(3,"0");setApps(v=>v.map(a=>a.id===id?{...a,status,studentId}:a));notify(item.name+" approved. Preview Student ID: "+studentId+". No email was sent.");
- };
- if(role==="Student")return <StateBlock icon="shield" title="Access restricted" detail="Student accounts cannot approve applications or view other students' application records."/>;
- return <><div className="hero-row"><div><span className="page-title">Student approvals</span><span className="page-subtitle">{role==="Instructor"?"Review applications only for your assigned course and section combinations.":"Review student applications across the institution."}</span></div><Badge tone="warning">{visible.filter(a=>a.status==="Pending").length} pending in view</Badge></div>
- <div className="status-banner"><Icon name="shield"/><div><strong>{role==="Instructor"?"Instructor approval scope":"Institution-wide approval"}</strong><span>{role==="Instructor"?"Demo assignments: CSC-201 · Section A and MAT-203 · Section A only. Other course sections are not visible.":"Admins and Super Admins can review all student applications."} Actions are local preview state only.</span></div><Badge tone="success">{role}</Badge></div>
- <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search applications" placeholder="Search name, email, programme or course…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl options={["Pending","Approved","Rejected","All applications"]} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile("student-applications.csv",[["Application ID","Name","Email","Programme","Course","Section","Status","Student ID"],...visible.map(a=>[a.id,a.name,a.email,a.programme,a.course,a.section,a.status,a.studentId||""])].map(r=>r.join(",")).join("\n"))}>Export CSV</Action></div>
- <div className="approval-list">{visible.map(a=><div className="card approval-card" key={a.id}><div className="approval-card__main"><div className="avatar avatar--blue">{a.name.split(" ").map(n=>n[0]).join("")}</div><div className="approval-card__identity"><strong>{a.name}</strong><span>{a.email}</span><small>{a.id} · Submitted {a.submitted}</small></div><Badge tone={a.status==="Approved"?"success":a.status==="Rejected"?"danger":"warning"}>{a.status}</Badge></div><div className="approval-card__details"><span><small>Programme</small><strong>{a.programme}</strong></span><span><small>Selected course</small><strong>{a.course}</strong></span><span><small>Assigned section</small><strong>{a.section}</strong></span>{a.studentId&&<span><small>Generated Student ID</small><strong>{a.studentId}</strong></span>}{a.reason&&<span><small>Decision note</small><strong>{a.reason}</strong></span>}</div>{a.status==="Pending"&&<div className="approval-card__actions"><Action variant="secondary" onClick={()=>decide(a.id,"Rejected")}>Reject</Action><Action icon="check" onClick={()=>decide(a.id,"Approved")}>Approve & generate ID</Action></div>}</div>)}</div>
- {visible.length===0&&<div className="card"><StateBlock icon="search" title="No applications found" detail="No applications match this filter and role scope."/></div>}
- <div className="security-note"><Icon name="alert"/><div><strong>Production security requirement</strong><span>The instructor assignment restriction shown here is only a frontend demonstration. Supabase RLS and server-side approval functions must independently verify active assignments before accepting a decision.</span></div></div></>;
-}
+type ApprovalRecord = StudentRegistration;
 
+function StudentApprovalsPage({ role, notify }: { role: Role; notify: (t: string) => void }) {
+ const [apps, setApps] = useState<ApprovalRecord[]>([]);
+ const [query, setQuery] = useState("");
+ const [loading, setLoading] = useState(true);
+ const [busyId, setBusyId] = useState<string | null>(null);
+ const [loadError, setLoadError] = useState("");
+
+ const refresh = async () => {
+  setLoading(true);
+  setLoadError("");
+  try {
+   const { data: { session }, error: sessionError } = await getSupabaseClient().auth.getSession();
+   if (sessionError) throw sessionError;
+   if (!session?.access_token) throw new Error("Your session has expired. Sign in again.");
+   const result = await listStudentRegistrations({ accessToken: session.access_token, page: 1, limit: 50 });
+   setApps(result.data);
+  } catch (cause) {
+   setLoadError(cause instanceof Error ? cause.message : "Unable to load student applications.");
+  } finally {
+   setLoading(false);
+  }
+ };
+
+ useEffect(() => { void refresh(); }, []);
+
+ const visible = apps.filter((app) =>
+  [app.full_name, app.email, app.programme ?? "", ...(app.courses ?? [])]
+   .join(" ").toLowerCase().includes(query.toLowerCase())
+ );
+
+ const decide = async (item: ApprovalRecord, decision: "approved" | "rejected") => {
+  let rejectionReason: string | undefined;
+  if (decision === "rejected") {
+   const reason = window.prompt("Enter the reason for rejecting this registration (at least 10 characters):");
+   if (!reason?.trim()) { notify("Rejection cancelled. A reason is required."); return; }
+   if (reason.trim().length < 10 || reason.trim().length > 500) { notify("The rejection reason must be between 10 and 500 characters."); return; }
+   rejectionReason = reason.trim();
+  }
+  setBusyId(item.profile_id);
+  try {
+   const { data: { session }, error: sessionError } = await getSupabaseClient().auth.getSession();
+   if (sessionError) throw sessionError;
+   if (!session?.access_token) throw new Error("Your session has expired. Sign in again.");
+   const result = await reviewStudentRegistration({
+    accessToken: session.access_token,
+    studentProfileId: item.profile_id,
+    decision,
+    rejectionReason,
+   });
+   notify(decision === "approved"
+    ? `${item.full_name} approved. Student ID: ${result.student_id ?? "generated"}.`
+    : `${item.full_name}'s registration was rejected.`);
+   await refresh();
+  } catch (cause) {
+   notify(cause instanceof Error ? cause.message : "Unable to complete the registration review.");
+  } finally {
+   setBusyId(null);
+  }
+ };
+
+ if (role === "Student") return <StateBlock icon="shield" title="Access restricted" detail="Student accounts cannot approve applications or view other students' application records."/>;
+ return <>
+  <div className="hero-row">
+   <div><span className="page-title">Student approvals</span><span className="page-subtitle">{role === "Instructor" ? "Review applications only for courses in your active teaching assignments." : "Review submitted student applications from the live OnTels Academy database."}</span></div>
+   <Badge tone="warning">{apps.length} awaiting review</Badge>
+  </div>
+  <div className="status-banner"><Icon name="shield"/><div><strong>{role === "Instructor" ? "Assigned-course approval scope" : "Institutional approval"}</strong><span>{role === "Instructor" ? "The server checks your active teaching assignments before showing or reviewing applications." : "Review permissions and student ID generation are enforced by the Supabase approval function."}</span></div><Badge tone="success">{role}</Badge></div>
+  <div className="toolbar card">
+   <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search applications" placeholder="Search name, email, programme or course…" value={query} onChange={e => setQuery(e.target.value)}/></div>
+   <Action variant="secondary" icon="refresh-cw" onClick={() => void refresh()} disabled={loading}>Refresh</Action>
+   <Action variant="secondary" icon="download" onClick={() => downloadFile("student-applications.csv",[["Profile ID","Name","Email","Programme","Courses","Status"],...visible.map(a=>[a.profile_id,a.full_name,a.email,a.programme ?? "",(a.courses ?? []).join("; "),a.approval_status])].map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n"))}>Export CSV</Action>
+  </div>
+  {loadError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{loadError}<button type="button" onClick={() => void refresh()}>Try again</button></div>}
+  {loading ? <div className="card"><StateBlock icon="clock" title="Loading applications" detail="Retrieving the live review queue."/></div> :
+   <div className="approval-list">{visible.map(app => <div className="card approval-card" key={app.registration_id ?? app.profile_id}>
+    <div className="approval-card__main"><div className="avatar avatar--blue">{app.full_name.split(" ").map(n => n[0]).join("").slice(0,2)}</div><div className="approval-card__identity"><strong>{app.full_name}</strong><span>{app.email}</span><small>Submitted {app.registered_at ? new Date(app.registered_at).toLocaleString() : "date unavailable"}</small></div><Badge tone="warning">{app.approval_status === "review_required" ? "Needs information" : "Pending"}</Badge></div>
+    <div className="approval-card__details"><span><small>Programme</small><strong>{app.programme || "Not supplied"}</strong></span><span><small>Selected courses</small><strong>{(app.courses ?? []).join(", ") || "Not supplied"}</strong></span></div>
+    {app.approval_status !== "review_required" && <div className="approval-card__actions"><Action variant="secondary" disabled={busyId === app.profile_id} onClick={() => void decide(app,"rejected")}>Reject</Action><Action icon="check" disabled={busyId === app.profile_id} onClick={() => void decide(app,"approved")}>{busyId === app.profile_id ? "Processing…" : "Approve & generate ID"}</Action></div>}
+    {app.approval_status === "review_required" && <div className="security-note"><Icon name="alert"/><div><strong>Registration needs more information</strong><span>The student must complete their phone, programme and course details before approval.</span></div></div>}
+   </div>)}</div>}
+  {!loading && !loadError && visible.length === 0 && <div className="card"><StateBlock icon="search" title="No pending applications" detail="New student registrations will appear here when submitted."/></div>}
+ </>;
+}
 
 type TimetableEntry={id:string;course:string;section:string;instructor:string;day:string;start:string;end:string;room:string;status:"Published"|"Rejected";scheduleType?:"Weekly"|"One-time";effectiveStartDate?:string;effectiveEndDate?:string;occurrenceDate?:string};
 const demoInstructorName="Dr. Maya Chen";
