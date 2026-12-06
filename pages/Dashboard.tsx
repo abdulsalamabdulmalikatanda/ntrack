@@ -62,7 +62,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       </div>
     </div>
   </>;
-  if (isLiveAccount) return <div className="card directory-card"><SectionTitle title="Live workspace setup" subtitle="This role is authenticated, but its live dashboard data has not been connected yet."/><div className="data-note">No sample dashboard figures or demo records are being shown. The instructor and student workspaces will be enabled after their live course, timetable and attendance services are connected.</div></div>;
+  if (isLiveAccount) return <div className="card directory-card"><SectionTitle title="Live workspace setup" subtitle="This role is authenticated, but its live dashboard data has not been connected yet."/><div className="data-note">Your live course, timetable and attendance workspace will appear here once those services are connected to OnTells records.</div></div>;
 
   const action = role === "Student" ? ["Check in now","Check In","scan"] : role === "Instructor" ? ["Open scanner","QR Attendance Scanner","scan"] : ["Open attendance", role === "Admin" ? "Attendance Management" : "Attendance","plus"];
   if (role === "Super Admin") return <>
