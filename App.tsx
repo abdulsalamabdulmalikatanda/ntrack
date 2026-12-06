@@ -372,7 +372,7 @@ function StudentApprovalsPage({ role, notify }: { role: Role; notify: (t: string
   <div className="status-banner"><Icon name="shield"/><div><strong>{role === "Instructor" ? "Assigned-course approval scope" : "Institutional approval"}</strong><span>{role === "Instructor" ? "The server checks your active teaching assignments before showing or reviewing applications." : "Review permissions and student ID generation are enforced by the Supabase approval function."}</span></div><Badge tone="success">{role}</Badge></div>
   <div className="toolbar card">
    <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search applications" placeholder="Search name, email, programme or course…" value={query} onChange={e => setQuery(e.target.value)}/></div>
-   <Action variant="secondary" icon="refresh-cw" onClick={() => void refresh()} disabled={loading}>Refresh</Action>
+   <Action variant="secondary" icon="arrow" onClick={() => void refresh()} disabled={loading}>Refresh</Action>
    <Action variant="secondary" icon="download" onClick={() => downloadFile("student-applications.csv",[["Profile ID","Name","Email","Programme","Courses","Status"],...visible.map(a=>[a.profile_id,a.full_name,a.email,a.programme ?? "",(a.courses ?? []).join("; "),a.approval_status])].map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n"))}>Export CSV</Action>
   </div>
   {loadError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{loadError}<button type="button" onClick={() => void refresh()}>Try again</button></div>}
