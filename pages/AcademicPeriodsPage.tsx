@@ -128,7 +128,7 @@ export default function AcademicPeriodsPage({ role, notify }: Props) {
       <Kpi label="Total periods" value={String(counts.total)} change="All recorded periods" icon="calendar" tone="blue"/>
       <Kpi label="Active period" value={String(counts.active)} change="Institution's current period" icon="check" tone="green"/>
       <Kpi label="Planned" value={String(counts.planned)} change="Not yet activated" icon="clock" tone="amber"/>
-      <Kpi label="Completed / archived" value={String(counts.completed)} change="Historical periods" icon="archive" tone="coral"/>
+      <Kpi label="Completed / archived" value={String(counts.completed)} change="Historical periods" icon="file" tone="coral"/>
     </div>
 
     <div className="status-banner"><Icon name="shield"/><div><strong>Institution-wide control</strong><span>Only the Super Admin can create, edit, activate, close or archive academic periods. Admins, instructors and students will receive read-only views appropriate to their access.</span></div><Badge tone="success">Super Admin</Badge></div>
@@ -136,7 +136,7 @@ export default function AcademicPeriodsPage({ role, notify }: Props) {
     {error && <div className="form-message error"><Icon name="alert" size={15}/>{error}<button type="button" onClick={() => void load()}>Retry</button></div>}
 
     <div className="card directory-card academic-periods-card">
-      <SectionTitle title="Academic calendar" subtitle="Periods are retained for historical course, batch, enrolment and attendance records." action={<Action variant="secondary" icon="refresh" onClick={() => void load()} disabled={loading}>Refresh</Action>}/>
+      <SectionTitle title="Academic calendar" subtitle="Periods are retained for historical course, batch, enrolment and attendance records." action={<Action variant="secondary" icon="clock" onClick={() => void load()} disabled={loading}>Refresh</Action>}/>
       {loading ? <StateBlock icon="clock" title="Loading academic periods" detail="Retrieving records from the OnTels Academy database."/> :
         periods.length === 0 ? <StateBlock icon="calendar" title="No academic periods yet" detail="Create the institution's first academic period. No sample periods have been added."/> :
         <div className="academic-period-list">
@@ -156,7 +156,7 @@ export default function AcademicPeriodsPage({ role, notify }: Props) {
         </div>
       }
     </div>
-    <div className="security-note"><Icon name="info"/><div><strong>Academic-period rules</strong><span>A new period starts as Planned. Only one period may be Active at a time. Closing a period marks it Completed; archiving preserves it for historical reference. Periods are not deleted because other academic records may depend on them.</span></div></div>
+    <div className="security-note"><Icon name="alert"/><div><strong>Academic-period rules</strong><span>A new period starts as Planned. Only one period may be Active at a time. Closing a period marks it Completed; archiving preserves it for historical reference. Periods are not deleted because other academic records may depend on them.</span></div></div>
 
     {modalOpen && <div className="modal-backdrop"><div className="modal compact-modal academic-period-modal">
       <div className="modal__head"><div><span className="section-title__main">{editing ? "Edit Academic Period" : "Create Academic Period"}</span><span>{editing ? "Update the period details before it becomes active." : "New periods are saved as Planned until activated."}</span></div><button className="icon-action" type="button" onClick={() => setModalOpen(false)} aria-label="Close"><Icon name="close"/></button></div>
