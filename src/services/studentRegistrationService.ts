@@ -6,6 +6,11 @@ export type StudentRegistration = {
   email: string;
   registered_at: string;
   approval_status: RegistrationStatus;
+  registration_id?: string;
+  programme?: string | null;
+  courses?: string[];
+  registration_status?: RegistrationStatus;
+  rejection_reason?: string | null;
 };
 
 export type RegistrationPage = {
