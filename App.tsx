@@ -138,17 +138,75 @@ function DirectoryPage({ page, notify, role, idApprovals, setIdApprovals, profil
   </>;
 }
 
-function LiveDirectoryPage({ title, headers, rows, notify }: { title: string; headers: string[]; rows: string[][]; notify: (message: string) => void }) {
+function LiveDirectoryPage({ title, students, notify }: { title: string; students: InstitutionStudent[]; notify: (message: string) => void }) {
   const [query, setQuery] = useState("");
-  const visible = rows.filter((row) => row.join(" ").toLowerCase().includes(query.toLowerCase()));
-  const csv = [headers, ...visible].map((row) => row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\\n");
+  const [filter, setFilter] = useState("All students");
+  const [selected, setSelected] = useState<InstitutionStudent | null>(null);
+  const filtered = students.filter((student) => {
+    const haystack = [student.student_number, student.full_name, student.email, student.phone ?? "", student.programme, ...student.courses, ...student.batches].join(" ").toLowerCase();
+    const matchesQuery = haystack.includes(query.trim().toLowerCase());
+    const matchesFilter = filter === "All students"
+      || (filter === "Active" && student.is_active)
+      || (filter === "Inactive" && !student.is_active)
+      || (filter === "Pending approval" && student.approval_status !== "approved")
+      || (filter === "Suspended" && student.status === "suspended");
+    return matchesQuery && matchesFilter;
+  });
+  const headers = ["Student ID", "Student", "Email", "Programme", "Courses", "Status"];
+  const rows = filtered.map((student) => [
+    student.student_number,
+    student.full_name,
+    student.email,
+    student.programme || "Not recorded",
+    student.courses.length ? student.courses.join("; ") : "—",
+    student.is_active ? "Active" : student.status === "suspended" ? "Suspended" : student.approval_status !== "approved" ? "Pending approval" : "Inactive",
+  ]);
+  const csv = [headers, ...rows].map((row) => row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\n");
+  const activeCount = students.filter((student) => student.is_active).length;
+  const pendingCount = students.filter((student) => student.approval_status !== "approved").length;
   return <>
-    <div className="hero-row"><div><span className="page-title">{title}</span><span className="page-subtitle">Live records from the OnTells Academy database. Read-only while secure management actions are being connected.</span></div><Action variant="secondary" icon="download" onClick={() => downloadFile(title.toLowerCase().replaceAll(" ", "-") + ".csv", csv)}>Export CSV</Action></div>
-    <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label={"Search " + title} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={"Search " + title.toLowerCase() + "…"}/></div></div>
-    <div className="card directory-card"><DataTable headers={headers} rows={visible} onRow={(row) => notify((row[1] || row[0]) + " is shown from the live database. Editing is not enabled yet.")}/>{visible.length === 0 && <StateBlock icon="search" title="No matching records" detail="Try another search term."/>}</div>
+    <div className="hero-row"><div><span className="page-title">{title}</span><span className="page-subtitle">Live student records from OnTells Academy. Select a student to view their profile and academic details.</span></div><Action variant="secondary" icon="download" onClick={() => downloadFile("students.csv", csv)}>Export CSV</Action></div>
+    <div className="kpi-grid">
+      <Kpi label="Total students" value={students.length.toString()} icon="users"/>
+      <Kpi label="Active students" value={activeCount.toString()} icon="check"/>
+      <Kpi label="Pending approval" value={pendingCount.toString()} icon="clock"/>
+    </div>
+    <div className="toolbar card">
+      <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, ID, email, programme or course…"/></div>
+      <SelectControl options={["All students", "Active", "Inactive", "Pending approval", "Suspended"]} value={filter} onChange={setFilter}/>
+    </div>
+    <div className="card directory-card">
+      <DataTable headers={headers} rows={rows} onRow={(row) => setSelected(filtered.find((student) => student.student_number === row[0]) ?? null)}/>
+      {filtered.length === 0 && <StateBlock icon="search" title="No matching students" detail="Try another search term or status filter."/>}
+    </div>
+    {selected && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
+      <div className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="student-profile-title">
+        <div className="modal__head">
+          <div><span className="section-title__main" id="student-profile-title">Student profile</span><span>Live record from the OnTells Academy database</span></div>
+          <button className="icon-action" type="button" onClick={() => setSelected(null)} aria-label="Close student profile"><Icon name="close"/></button>
+        </div>
+        <div className="profile-summary">
+          {selected.avatar_url ? <img className="avatar" src={selected.avatar_url} alt=""/> : <span className="avatar">{selected.full_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
+          <div><strong>{selected.full_name}</strong><span>{selected.student_number}</span></div>
+          <Badge tone={selected.is_active ? "success" : selected.status === "suspended" ? "danger" : "warning"}>{selected.is_active ? "Active" : selected.status === "suspended" ? "Suspended" : selected.approval_status !== "approved" ? "Pending approval" : "Inactive"}</Badge>
+        </div>
+        <div className="detail-grid">
+          <div><span>Full name</span><strong>{selected.full_name}</strong></div>
+          <div><span>Student ID</span><strong>{selected.student_number}</strong></div>
+          <div><span>Email</span><strong>{selected.email}</strong></div>
+          <div><span>Phone</span><strong>{selected.phone || "Not provided"}</strong></div>
+          <div><span>Programme</span><strong>{selected.programme || "Not recorded"}</strong></div>
+          <div><span>Admission date</span><strong>{selected.admission_date || "Not recorded"}</strong></div>
+          <div><span>Approval</span><strong>{selected.approval_status || "Not recorded"}</strong></div>
+          <div><span>Account status</span><strong>{selected.status || "Not recorded"}</strong></div>
+          <div className="detail-grid__wide"><span>Courses</span><strong>{selected.courses.length ? selected.courses.join(", ") : "No course records yet"}</strong></div>
+          <div className="detail-grid__wide"><span>Training batches</span><strong>{selected.batches.length ? selected.batches.join(", ") : "No batch enrolments yet"}</strong></div>
+        </div>
+        <div className="modal__actions"><Action variant="secondary" onClick={() => setSelected(null)}>Close</Action></div>
+      </div>
+    </div>}
   </>;
 }
-
 function RecordModal({ title, page, onClose, onSave }: { title: string; page: string; onClose:()=>void; onSave:()=>void }) {
   const [name,setName]=useState(""); const [code,setCode]=useState(""); const [error,setError]=useState("");
   const save=()=>{if(!name.trim()||!code.trim()) setError("Complete both required fields."); else onSave();};
@@ -1479,7 +1537,7 @@ export default function App() {
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
     if((!realAccount && (active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight")) || (realAccount && active==="Admin Management" && role==="Super Admin") || (realAccount && active==="Instructors" && (role==="Admin"||role==="Super Admin"))) return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos} setAuditEntries={setAttendanceAudit} batches={trainingBatches} batchAssignments={batchInstructorAssignments} setBatchAssignments={setBatchInstructorAssignments} instructors={academicInstructors} setInstructors={setAcademicInstructors} liveMode={realAccount}/>;
-    if(active==="Students" && realAccount) return <LiveDirectoryPage title="Students" headers={["Student ID","Student","Email","Admission date","Status"]} rows={liveStudents.map(student=>[student.student_number,student.full_name,student.email,student.admission_date||"—",student.is_active?"Active":"Inactive"])} notify={notify}/>;
+    if(active==="Students" && realAccount) return <LiveDirectoryPage title="Students" students={liveStudents} notify={notify}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify} role={role} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
     
