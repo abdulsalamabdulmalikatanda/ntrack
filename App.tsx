@@ -308,6 +308,27 @@ function MyStudentsPage({notify}:{notify:(text:string)=>void}) {
  </>;
 }
 
+function StudentLiveWorkspacePage({ page }: { page: string }) {
+ const copy: Record<string, [string, string, string]> = {
+  "My Digital ID": ["Digital ID is being connected", "Your student account is approved. Your official student identity card will appear here once the live ID-card record is connected.", "id"],
+  "Check In": ["No active attendance session", "Check-in becomes available when an authorised class or institution attendance session is open.", "scan"],
+  "My Courses": ["No courses assigned yet", "Your approved course selections will appear here after the Academy creates the relevant course batches and enrolment records.", "book"],
+  "My Timetable": ["No timetable published yet", "Your personal timetable will appear here when your course batch has a published schedule.", "calendar"],
+  "Daily Attendance": ["No attendance records yet", "Your daily attendance summary will appear here after your first verified attendance session.", "calendar"],
+  "Session History": ["No session history yet", "Attendance for your assigned course sessions will appear here after sessions are scheduled and attendance is recorded.", "clock"],
+  "Notifications": ["No new notifications", "Important account, course and attendance updates will appear here.", "bell"],
+  "Awards & Certificates": ["No certificates available yet", "Certificates will appear here when you complete a course and meet its award criteria.", "award"],
+  "My Devices": ["No registered devices", "Your recognised devices will appear here when device registration is connected.", "id"],
+  "My Profile": ["Profile details are being connected", "Your verified account details are stored securely. Profile editing will be enabled in a later integration step.", "person"],
+ };
+ const [title, detail, icon] = copy[page] ?? ["Section not available yet", "This student feature will appear when its live academic records are connected.", "info"];
+ return <>
+  <div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">Your personal OnTells Academy workspace.</span></div></div>
+  <div className="card directory-card"><StateBlock icon={icon as IconName} title={title} detail={detail}/></div>
+  <div className="security-note"><Icon name="shield"/><div><strong>Private student workspace</strong><span>Only records belonging to your signed-in student account will be displayed here. Sample student records are not used.</span></div></div>
+ </>;
+}
+
 type ApprovalRecord = StudentRegistration;
 
 function StudentApprovalsPage({ role, notify }: { role: Role; notify: (t: string) => void }) {
@@ -1408,6 +1429,7 @@ export default function App() {
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
     if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
@@ -1437,7 +1459,7 @@ export default function App() {
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches,realAccount,liveOverview,liveStudents,liveInstructors,accountName]);
-  if(realAccount && !passwordRecovery && (role === "Student" || accountStatus !== "approved")) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
+  if(realAccount && !passwordRecovery && (accountStatus !== "approved")) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
     <span className="page-title">{accountStatus === "pending" ? "Application awaiting approval" : accountStatus === "error" ? "Account access needs attention" : "Signed in to OnTells Academy"}</span>
     <span className="page-subtitle">{accountStatus === "pending" ? "Your student account is awaiting administrator review. Protected academic records and attendance remain restricted until approval." : accountStatus === "error" ? accountMessage : "Your email and password were verified successfully. The original dashboard is being connected to live institutional records in the next implementation stage. Sample records are intentionally not shown to real accounts."}</span>
     {accountStatus === "approved" && <div className="status-banner"><Icon name="shield"/><div><strong>Secure account verified</strong><span>Account role: {role}. Your authenticated session is active.</span></div></div>}
