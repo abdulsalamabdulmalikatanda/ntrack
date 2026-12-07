@@ -74,12 +74,12 @@ export async function setAdminAccountStatus(options: {
   await post(options.accessToken, { action: "set_admin_status", profile_id: options.profileId, status: options.status });
 }
 
-export async function resendStaffInvitation(options: { accessToken: string; invitationId: string }): Promise<void> {
-  await post(options.accessToken, { action: "resend_invitation", invitation_id: options.invitationId, invited_role: "admin" });
+export async function resendStaffInvitation(options: { accessToken: string; invitationId: string; role?: "admin" | "instructor" }): Promise<void> {
+  await post(options.accessToken, { action: "resend_invitation", invitation_id: options.invitationId, invited_role: options.role ?? "admin" });
 }
 
-export async function cancelStaffInvitation(options: { accessToken: string; invitationId: string }): Promise<void> {
-  await post(options.accessToken, { action: "cancel_invitation", invitation_id: options.invitationId, invited_role: "admin" });
+export async function cancelStaffInvitation(options: { accessToken: string; invitationId: string; role?: "admin" | "instructor" }): Promise<void> {
+  await post(options.accessToken, { action: "cancel_invitation", invitation_id: options.invitationId, invited_role: options.role ?? "admin" });
 }
 
 export async function updateInstructorAccount(options: {
