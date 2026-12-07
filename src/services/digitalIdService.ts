@@ -51,7 +51,14 @@ export async function getMyDigitalIdCard(): Promise<DigitalIdCard | null> {
     .eq("profile_id", user.id)
     .maybeSingle();
   if (error) throw error;
-  return data as DigitalIdCard | null;
+  if (!data) return null;
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("full_name,email,avatar_url,department")
+    .eq("id", user.id)
+    .single();
+  if (profileError) throw profileError;
+  return { ...(data as Omit<DigitalIdCard, "profile">), profile } as DigitalIdCard;
 }
 
 export async function requestMyDigitalIdCard(): Promise<DigitalIdCard> {
