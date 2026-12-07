@@ -279,7 +279,7 @@ begin
     raise exception 'Admin can review ID cards only in their organisation.' using errcode = '42501';
   end if;
 
-  if v_card.status not in ('pending', 'rejected') then
+  if v_card.status <> 'pending' then
     raise exception 'This ID card request has already been approved.' using errcode = '55000';
   end if;
 
