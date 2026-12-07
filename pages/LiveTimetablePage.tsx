@@ -4,7 +4,7 @@ import { Action, Badge, Icon, Kpi, SectionTitle, SelectControl, StateBlock } fro
 import {
   listTimetableWorkspace, manageTimetable, publishTimetable, pauseTimetable,
   type TimetableEntry, type TimetableScheduleType, type TimetableStatus,
-  type TimetableSectionOption, type TimetableCourseOption, type TimetablePeriodOption, type TimetableShiftOption, type TimetableInstructorAssignment, type TimetableDeliveryMode,
+  type TimetableSectionOption, type TimetableCourseOption, type TimetablePeriodOption, type TimetableShiftOption, type TimetableInstructorAssignment, type TimetableDeliveryMode, type TimetableProgrammeOption,
 } from "../src/services/timetableService";
 
 type Props = { role: Role; notify: (message: string) => void };
@@ -33,7 +33,7 @@ function sectionLabel(section: TimetableSectionOption, courses: TimetableCourseO
 export default function LiveTimetablePage({ role, notify }: Props) {
   const [entries,setEntries] = useState<TimetableEntry[]>([]);
   const [sections,setSections] = useState<TimetableSectionOption[]>([]);
-  const [courses,setCourses] = useState<TimetableCourseOption[]>([]);
+  const [courses,setCourses] = useState<TimetableCourseOption[]>([]);\n  const [programmes,setProgrammes] = useState<TimetableProgrammeOption[]>([]);
   const [periods,setPeriods] = useState<TimetablePeriodOption[]>([]);
   const [shifts,setShifts] = useState<TimetableShiftOption[]>([]);
   const [instructors,setInstructors] = useState<{id:string;full_name:string;employee_number:string|null;email:string}[]>([]);
@@ -53,7 +53,7 @@ export default function LiveTimetablePage({ role, notify }: Props) {
     setLoading(true); setError("");
     try {
       const data = await listTimetableWorkspace();
-      setEntries(data.entries); setSections(data.sections); setCourses(data.courses); setPeriods(data.periods);
+      setEntries(data.entries); setSections(data.sections); setCourses(data.courses); setProgrammes(data.programmes); setPeriods(data.periods);
       setShifts(data.shifts); setInstructors(data.instructors); setAssignments(data.assignments); setTimezone(data.timezone);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load timetables.");
@@ -197,7 +197,7 @@ export default function LiveTimetablePage({ role, notify }: Props) {
       <div className="modal__head"><div><span className="section-title__main">{editing?"Edit timetable draft":"Create timetable"}</span><span>Schedules are saved as drafts until published.</span></div><button className="icon-action" type="button" onClick={()=>setModalOpen(false)} aria-label="Close"><Icon name="close"/></button></div>
       <div className="form-grid timetable-form-grid">
         <label className="field field--full"><span>Section</span><select className="select-control" value={form.batchId} onChange={e=>{const batchId=e.target.value;update("batchId",batchId);update("instructorProfileId",instructorsForSection(batchId)[0]?.id??"");}}>{selectableSections.map(section=><option key={section.id} value={section.id}>{sectionLabel(section,courses,periods)}</option>)}</select></label>
-        <div className="field field--full timetable-context"><span>Section details</span><div><strong>{courses.find(item=>item.id===sections.find(section=>section.id===form.batchId)?.course_id)?.title ?? "Course not selected"}</strong><small>{periods.find(item=>item.id===sections.find(section=>section.id===form.batchId)?.academic_period_id)?.name ?? "Academic period unavailable"} · {shiftForSection(form.batchId)?.name ?? "No shift assigned"} · {timezone}</small></div></div>
+        <div className="field field--full timetable-context"><span>Academic details from the selected Section</span><div><strong>{programmes.find(item=>item.id===courses.find(course=>course.id===sections.find(section=>section.id===form.batchId)?.course_id)?.programme_id)?.name ?? "Programme not assigned"} · {courses.find(item=>item.id===sections.find(section=>section.id===form.batchId)?.course_id)?.title ?? "Course not selected"}</strong><small>{periods.find(item=>item.id===sections.find(section=>section.id===form.batchId)?.academic_period_id)?.name ?? "Academic period unavailable"} · {sections.find(section=>section.id===form.batchId)?.display_name ?? "Section unavailable"} · {shiftForSection(form.batchId)?.name ?? "No shift assigned"} · Time zone: {timezone}</small></div></div>
         <label className="field field--full"><span>Assigned instructor</span><select className="select-control" value={form.instructorProfileId} onChange={e=>update("instructorProfileId",e.target.value)}><option value="">Choose an assigned instructor</option>{instructorsForSection(form.batchId).map(person=><option key={person.id} value={person.id}>{person.full_name}{person.employee_number?" · "+person.employee_number:""}</option>)}</select><small>Only active instructors assigned to this Section are available.</small></label>
         <label className="field field--full"><span>Timetable title</span><input className="field__control" value={form.title} onChange={e=>update("title",e.target.value)} placeholder="e.g. Web Development — Core Sessions"/></label>
         <label className="field"><span>Schedule type</span><select className="select-control" value={form.scheduleType} onChange={e=>update("scheduleType",e.target.value as TimetableScheduleType)}><option value="weekly">Weekly recurring</option><option value="one_time">One-time class</option></select></label>
