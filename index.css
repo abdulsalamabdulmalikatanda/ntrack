@@ -1240,3 +1240,30 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .student-directory-empty{padding:20px}
 @media(max-width:720px){.student-directory-item{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:13px}.student-directory-programme{grid-column:1;grid-row:2;padding-left:51px}.student-directory-status{grid-column:2;grid-row:1;justify-self:end}.student-directory-actions{grid-column:2;grid-row:2;align-self:end}.student-directory-actions .action{white-space:nowrap}}
 @media(max-width:420px){.student-directory-item{grid-template-columns:minmax(0,1fr);gap:10px}.student-directory-status,.student-directory-actions,.student-directory-programme{grid-column:1;grid-row:auto;justify-self:start;padding-left:0}.student-directory-actions .action{width:100%}.student-directory-toolbar{align-items:stretch;flex-direction:column}}
+
+
+/* Digital ID management: responsive action grouping */
+.digital-id-management__header{align-items:flex-start;gap:18px}
+.digital-id-management__actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;min-width:0}
+.digital-id-management__buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.digital-id-management__buttons .action{white-space:nowrap}
+.id-approvals-page .approval-card__actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
+.id-approvals-page .approval-card__actions .action{min-width:132px;justify-content:center}
+.id-approvals-page .id-review-panel .id-layout--two-sided{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,.65fr);align-items:start;gap:20px}
+.id-approvals-page .id-card-preview{min-width:0}
+.id-approvals-page .id-faces{display:grid;gap:16px}
+.id-approvals-page .id-face{min-width:0}
+.id-approvals-page .id-help{min-width:0}
+@media(max-width:760px){
+ .digital-id-management__header{display:flex;flex-direction:column;align-items:stretch}
+ .digital-id-management__actions{justify-content:flex-start;align-items:stretch;flex-direction:column}
+ .digital-id-management__buttons{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+ .digital-id-management__buttons .action{width:100%;justify-content:center}
+ .id-approvals-page .id-review-panel .id-layout--two-sided{grid-template-columns:minmax(0,1fr)}
+ .id-approvals-page .approval-card__actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .id-approvals-page .approval-card__actions .action{min-width:0;width:100%;justify-content:center}
+}
+@media(max-width:420px){
+ .id-approvals-page .approval-card__actions{grid-template-columns:minmax(0,1fr)}
+ .id-approvals-page .id-review-panel__heading{align-items:flex-start;gap:10px;flex-wrap:wrap}
+}
