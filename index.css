@@ -1371,3 +1371,6 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .timetable-modal > .modal__actions { display: grid; grid-template-columns: 1fr 1fr; }
   .timetable-modal > .modal__actions .action { width: 100%; }
 }
+
+/* Timetable rows now include the assigned instructor as a distinct column. */
+.training-batches-row { grid-template-columns: 1.1fr 1.2fr 1.15fr .95fr .65fr 1fr .6fr minmax(185px,1.2fr); }
