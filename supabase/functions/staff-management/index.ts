@@ -169,7 +169,7 @@ Deno.serve(async (req: Request) => {
       if (!invitation || invitation.status !== "pending") return fail("INVITATION_NOT_PENDING", "This invitation is no longer pending.", 409, origin);
       if (action === "resend_invitation") {
         const { data: profile } = await admin.from("profiles").select("id").eq("email", invitation.email).eq("organisation_id", org.id).eq("role", invitedRole).maybeSingle();
-        if (!profile?.id) return fail("INVITATION_ACCOUNT_MISSING", "The pending Admin account could not be found. Cancel this invitation and create a new one.", 409, origin);
+        if (!profile?.id) return fail("INVITATION_ACCOUNT_MISSING", "The pending staff account could not be found. Cancel this invitation and create a new one.", 409, origin);
         const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(profile.id);
         if (authUserError || !authUser.user || authUser.user.email_confirmed_at) return fail("INVITATION_NOT_RESENDABLE", "This invitation can no longer be resent. Refresh the directory and check the account status.", 409, origin);
         const rawToken = crypto.randomUUID() + crypto.randomUUID();
@@ -198,13 +198,13 @@ Deno.serve(async (req: Request) => {
         }
         const { data: replacementProfile, error: replacementProfileError } = await admin.from("profiles").select("id, role").eq("id", invited.user.id).maybeSingle();
         if (replacementProfileError || !replacementProfile || replacementProfile.role !== invitedRole) {
-          return fail("PROFILE_PROVISIONING_FAILED", "The replacement invitation was sent, but the Admin profile needs administrator attention. Do not resend it.", 500, origin);
+          return fail("PROFILE_PROVISIONING_FAILED", "The replacement invitation was sent, but the staff profile needs administrator attention. Do not resend it.", 500, origin);
         }
         await admin.from("account_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitation.id);
         await audit(admin, org.id, actor, "account_invitation.resent", "account_invitation", replacement.id, { invited_role: invitedRole });
         return reply({ success: true, data: { invitation_id: replacement.id, status: "resent", expires_at: expiresAt } }, 200, origin);
       }
-      const { data: profile } = await admin.from("profiles").select("id").eq("email", invitation.email).eq("organisation_id", org.id).eq("role", "admin").maybeSingle();
+      const { data: profile } = await admin.from("profiles").select("id").eq("email", invitation.email).eq("organisation_id", org.id).eq("role", invitedRole).maybeSingle();
       if (profile?.id) {
         const { data: authUser } = await admin.auth.admin.getUserById(profile.id);
         if (authUser.user && !authUser.user.email_confirmed_at) {
@@ -214,7 +214,7 @@ Deno.serve(async (req: Request) => {
       }
       const { error: revokeError } = await admin.from("account_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitation.id).eq("status", "pending");
       if (revokeError) return fail("CANCEL_FAILED", "Unable to cancel the invitation.", 500, origin);
-      await audit(admin, org.id, actor, "account_invitation.cancelled", "account_invitation", invitation.id, { invited_role: "admin" });
+      await audit(admin, org.id, actor, "account_invitation.cancelled", "account_invitation", invitation.id, { invited_role: invitedRole });
       return reply({ success: true, data: { invitation_id: invitation.id, status: "revoked" } }, 200, origin);
     }
 
