@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Action, Badge, Icon, SelectControl, StateBlock } from "../components/ui";
 import {
+  generateMissingDigitalIdRequests,
   getMyDigitalIdCard,
   listDigitalIdCards,
   requestMyDigitalIdCard,
@@ -52,6 +53,23 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
     () => cards.filter((card) => filter === "All" || card.status === filter.toLowerCase()),
     [cards, filter],
   );
+
+  const generateExistingRequests = async () => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const created = await generateMissingDigitalIdRequests();
+      setMessage(created > 0
+        ? `Created ${created} pending ID request${created === 1 ? "" : "s"} for eligible existing students and instructors.`
+        : "No eligible existing students or instructors are missing ID requests.");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to generate existing ID requests.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const requestCard = async () => {
     setBusy(true);
@@ -118,7 +136,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
   }
 
   return <div className="id-approvals-page">
-    <div className="hero-row"><div><span className="page-title">Digital ID management</span><span className="page-subtitle">Review student and instructor identity card requests for your authorised institution scope.</span></div><div className="hero-row__actions"><Badge tone="warning">{cards.filter(card => card.status === "pending").length} pending</Badge><Action variant="secondary" icon="wifi" onClick={() => void refresh()}>Refresh</Action></div></div>
+    <div className="hero-row"><div><span className="page-title">Digital ID management</span><span className="page-subtitle">Review student and instructor identity card requests for your authorised institution scope.</span></div><div className="hero-row__actions"><Badge tone="warning">{cards.filter(card => card.status === "pending").length} pending</Badge><Action icon="users" disabled={busy || loading} onClick={() => void generateExistingRequests()}>Generate existing ID requests</Action><Action variant="secondary" icon="wifi" disabled={busy} onClick={() => void refresh()}>Refresh</Action></div></div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Institutional ID approval</strong><span>Admin reviews requests within their organisation. Super Admin has institution-wide oversight. Decisions are recorded in the review history.</span></div></div>
     {error && <div className="form-message error">{error}</div>}
     {message && <div className="form-message success"><Icon name="check" size={17}/>{message}</div>}
