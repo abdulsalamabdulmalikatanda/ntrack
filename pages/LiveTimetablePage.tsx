@@ -96,6 +96,12 @@ export default function LiveTimetablePage({ role, notify }: Props) {
     if (!Number.isInteger(closeout) || closeout < 0 || closeout > 240) {
       setFormError("Automatic closeout must be between 0 and 240 minutes."); return;
     }
+    if (form.deliveryMode !== "in_person" && !form.meetingUrl.trim()) {
+      setFormError("Online and hybrid classes require an online meeting link."); return;
+    }
+    if (form.deliveryMode !== "online" && !form.room.trim()) {
+      setFormError("Physical and hybrid classes require a classroom or venue."); return;
+    }
     if (form.meetingUrl.trim() && !/^https:\/\//i.test(form.meetingUrl.trim())) {
       setFormError("Meeting links must start with https://."); return;
     }
