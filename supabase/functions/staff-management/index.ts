@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
         const assignedBatches = assignedBatchesByInstructor.get(p.id) ?? [];
         return {
           id: p.id,
-          staff_id: requestedRole === "instructor" && digitalId?.status === "approved" ? digitalId.id_number : null,
+          staff_id: requestedRole === "instructor" ? digitalId?.id_number ?? null : null,
           full_name: p.full_name,
           email: p.email,
           phone: p.phone ?? "",
@@ -215,6 +215,9 @@ Deno.serve(async (req: Request) => {
       if (action === "resend_invitation") {
         const { data: profile } = await admin.from("profiles").select("id").eq("email", invitation.email).eq("organisation_id", org.id).eq("role", invitedRole).maybeSingle();
         if (!profile?.id) return fail("INVITATION_ACCOUNT_MISSING", "The pending staff account could not be found. Cancel this invitation and create a new one.", 409, origin);
+        const { data: priorDigitalId } = invitedRole === "instructor"
+          ? await admin.from("digital_id_cards").select("id_number").eq("profile_id", profile.id).maybeSingle()
+          : { data: null };
         const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(profile.id);
         if (authUserError || !authUser.user || authUser.user.email_confirmed_at) return fail("INVITATION_NOT_RESENDABLE", "This invitation can no longer be resent. Refresh the directory and check the account status.", 409, origin);
         const rawToken = crypto.randomUUID() + crypto.randomUUID();
@@ -245,9 +248,18 @@ Deno.serve(async (req: Request) => {
         if (replacementProfileError || !replacementProfile || replacementProfile.role !== invitedRole) {
           return fail("PROFILE_PROVISIONING_FAILED", "The replacement invitation was sent, but the staff profile needs administrator attention. Do not resend it.", 500, origin);
         }
+        let replacementStaffId: string | null = null;
+        if (invitedRole === "instructor") {
+          const { data: allocatedId, error: idError } = await admin.rpc("provision_instructor_digital_id", {
+            p_profile_id: replacementProfile.id,
+            p_preferred_id_number: priorDigitalId?.id_number ?? null,
+          });
+          if (idError || !allocatedId) return fail("STAFF_ID_PROVISIONING_FAILED", "The replacement invitation was sent, but the instructor's official staff ID needs administrator attention.", 500, origin);
+          replacementStaffId = allocatedId;
+        }
         await admin.from("account_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitation.id);
         await audit(admin, org.id, actor, "account_invitation.resent", "account_invitation", replacement.id, { invited_role: invitedRole });
-        return reply({ success: true, data: { invitation_id: replacement.id, status: "resent", expires_at: expiresAt } }, 200, origin);
+        return reply({ success: true, data: { invitation_id: replacement.id, status: "resent", expires_at: expiresAt, staff_id: replacementStaffId } }, 200, origin);
       }
       const { data: profile } = await admin.from("profiles").select("id").eq("email", invitation.email).eq("organisation_id", org.id).eq("role", invitedRole).maybeSingle();
       if (profile?.id) {
@@ -303,8 +315,17 @@ Deno.serve(async (req: Request) => {
       const { error: phoneError } = await admin.from("profiles").update({ phone }).eq("id", invited.user.id).eq("organisation_id", org.id);
       if (phoneError) return fail("PROFILE_UPDATE_FAILED", "The invitation was sent, but the staff phone number needs administrator attention.", 500, origin);
     }
-    await audit(admin, org.id, actor, "account_invitation.created", "account_invitation", invitation.id, { invited_role: invitedRole, invited_email: email });
-    return reply({ success: true, data: { invitation_id: invitation.id, email, invited_role: invitedRole, status: "pending", expires_at: expiresAt } }, 201, origin);
+    let staffId: string | null = null;
+    if (invitedRole === "instructor") {
+      const { data: allocatedId, error: idError } = await admin.rpc("provision_instructor_digital_id", {
+        p_profile_id: invited.user.id,
+        p_preferred_id_number: null,
+      });
+      if (idError || !allocatedId) return fail("STAFF_ID_PROVISIONING_FAILED", "The invitation was sent, but the instructor's official staff ID could not be assigned. Contact an administrator before resending.", 500, origin);
+      staffId = allocatedId;
+    }
+    await audit(admin, org.id, actor, "account_invitation.created", "account_invitation", invitation.id, { invited_role: invitedRole, invited_email: email, staff_id: staffId });
+    return reply({ success: true, data: { invitation_id: invitation.id, email, invited_role: invitedRole, status: "pending", expires_at: expiresAt, staff_id: staffId } }, 201, origin);
   } catch (error) {
     console.error("Staff management request failed", error instanceof Error ? error.name : "unknown");
     return fail("INTERNAL_ERROR", "An unexpected error occurred.", 500, origin);
