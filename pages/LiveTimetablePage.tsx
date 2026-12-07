@@ -173,6 +173,7 @@ export default function LiveTimetablePage({ role, notify }: Props) {
             return <div className="training-batches-row" key={entry.id}>
               <span><strong>{entry.title}</strong><small>{period?.name??"Academic period unavailable"} · {entry.schedule_type==="weekly"?"Weekly":"One-time"}</small></span>
               <span>{sectionName}<small>{section?.batch_code??""}</small></span>
+              <span>{instructor?.full_name??"Instructor not set"}<small>{shift?.name??"No shift assigned"}</small></span>
               <span>{days}{entry.schedule_type==="weekly"&&<small>{entry.starts_on} → {entry.ends_on??"No end date"}</small>}</span>
               <span>{entry.start_time.slice(0,5)}–{entry.end_time.slice(0,5)}</span>
               <span>{entry.delivery_mode==="online"?"Online class":entry.delivery_mode==="hybrid"?"Hybrid class":"On-site"}<small>{entry.room??entry.meeting_url??"Venue not set"}</small></span>
