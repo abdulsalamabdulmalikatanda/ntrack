@@ -21,6 +21,7 @@ import ProfilePage from "./pages/ProfilePage";
 import AcademicPeriodsPage from "./pages/AcademicPeriodsPage"; // Live Super Admin academic-period workspace
 import AcademicCataloguePage from "./pages/AcademicCataloguePage";
 import DigitalIdManagementPage from "./pages/DigitalIdManagementPage";
+import LiveTimetablePage from "./pages/LiveTimetablePage";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -1609,6 +1610,7 @@ export default function App() {
     if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Sections") return <LiveTrainingBatchesPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Instructor Assignments") return <LiveInstructorAssignmentsPage role={role} notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Timetable") return <LiveTimetablePage role={role} notify={notify}/>;
     if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections","Instructor Assignments"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
