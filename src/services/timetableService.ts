@@ -18,7 +18,7 @@ export type TimetableSectionOption = {
   id: string; batch_code: string; display_name: string; course_id: string;
   academic_period_id: string; shift_id: string | null; status: string;
 };
-export type TimetableCourseOption = { id: string; code: string; title: string };
+export type TimetableCourseOption = { id: string; code: string; title: string; programme_id: string | null };\nexport type TimetableProgrammeOption = { id: string; name: string };
 export type TimetablePeriodOption = { id: string; name: string; code: string };
 export type TimetableShiftOption = { id: string; name: string; suggested_start_time: string | null; suggested_end_time: string | null };
 export type TimetableInstructorAssignment = {
@@ -28,7 +28,7 @@ export type TimetableInstructorAssignment = {
 };
 export type TimetableWorkspace = {
   entries: TimetableEntry[]; sections: TimetableSectionOption[];
-  courses: TimetableCourseOption[]; periods: TimetablePeriodOption[];
+  courses: TimetableCourseOption[]; programmes: TimetableProgrammeOption[]; periods: TimetablePeriodOption[];
   shifts: TimetableShiftOption[]; instructors: InstitutionInstructor[];
   assignments: TimetableInstructorAssignment[]; timezone: string;
 };
@@ -41,23 +41,23 @@ export async function listTimetableWorkspace(): Promise<TimetableWorkspace> {
   const { data: profile, error: profileError } = await supabase.from("profiles")
     .select("organisation_id").eq("id", authData.session!.user.id).single();
   if (profileError) throw profileError;
-  const [entries, sections, courses, periods, shifts, assignments, instructors, organisation] = await Promise.all([
+  const [entries, sections, courses, programmes, periods, shifts, assignments, instructors, organisation] = await Promise.all([
     supabase.from("batch_timetables").select("id,organisation_id,batch_id,instructor_profile_id,delivery_mode,schedule_type,title,weekday_numbers,one_time_date,starts_on,ends_on,start_time,end_time,room,meeting_url,closeout_minutes,status,created_at,published_at").order("created_at", { ascending: false }),
     supabase.from("training_batches").select("id,batch_code,display_name,course_id,academic_period_id,shift_id,status").order("created_at", { ascending: false }),
-    supabase.from("courses").select("id,code,title").order("title"),
+    supabase.from("courses").select("id,code,title,programme_id").order("title"),\n    supabase.from("programmes").select("id,name").order("name"),
     supabase.from("academic_periods").select("id,name,code").order("starts_on", { ascending: false }),
     supabase.from("training_shifts").select("id,name,suggested_start_time,suggested_end_time").eq("is_active", true).order("sort_order"),
     supabase.from("batch_instructors").select("id,batch_id,instructor_profile_id,assignment_role,status,starts_on,ends_on").eq("status", "active"),
     listInstitutionInstructors(token),
     supabase.from("organisations").select("timezone").eq("id", profile.organisation_id).single(),
   ]);
-  for (const result of [entries, sections, courses, periods, shifts, assignments, organisation]) {
+  for (const result of [entries, sections, courses, programmes, periods, shifts, assignments, organisation]) {
     if (result.error) throw result.error;
   }
   return {
     entries: (entries.data ?? []) as TimetableEntry[],
     sections: (sections.data ?? []) as TimetableSectionOption[],
-    courses: (courses.data ?? []) as TimetableCourseOption[],
+    courses: (courses.data ?? []) as TimetableCourseOption[],\n    programmes: (programmes.data ?? []) as TimetableProgrammeOption[],
     periods: (periods.data ?? []) as TimetablePeriodOption[],
     shifts: (shifts.data ?? []) as TimetableShiftOption[],
     assignments: (assignments.data ?? []) as TimetableInstructorAssignment[],
