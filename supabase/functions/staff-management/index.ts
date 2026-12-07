@@ -72,8 +72,49 @@ Deno.serve(async (req: Request) => {
     if (!body) return fail("INVALID_BODY", "A valid JSON request body is required.", 400, origin);
     const action = body.action ?? "invite";
     if (action !== "invite") {
-      if (actor.role !== "super_admin") return fail("FORBIDDEN", "Only a Super Admin can manage Admin accounts.", 403, origin);
-      if (body.invited_role && body.invited_role !== "admin") return fail("INVALID_ROLE", "This action is only available for Admin accounts.", 400, origin);
+      const targetRole = body.invited_role ?? "admin";
+      if (targetRole === "admin" && actor.role !== "super_admin") return fail("FORBIDDEN", "Only a Super Admin can manage Admin accounts.", 403, origin);
+      if (targetRole === "instructor" && !["admin", "super_admin"].includes(actor.role)) return fail("FORBIDDEN", "Only institutional administrators can manage instructors.", 403, origin);
+      if (!["admin", "instructor"].includes(targetRole)) return fail("INVALID_ROLE", "Choose a valid staff role.", 400, origin);
+    }
+
+    if (action === "update_instructor") {
+      const profileId = (body.profile_id ?? "").trim();
+      const fullName = (body.full_name ?? "").trim();
+      const email = (body.email ?? "").trim().toLowerCase();
+      const phone = (body.phone ?? "").trim();
+      const department = (body.department ?? "").trim();
+      if (!profileId || fullName.length < 2 || fullName.length > 160) return fail("INVALID_DETAILS", "Enter a valid full name.", 400, origin);
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return fail("INVALID_EMAIL", "Enter a valid email address.", 400, origin);
+      if (phone && (phone.length < 7 || phone.length > 30)) return fail("INVALID_PHONE", "Enter a valid phone number.", 400, origin);
+      if (department.length < 2 || department.length > 120) return fail("INVALID_DEPARTMENT", "Enter a valid department.", 400, origin);
+      const { data: target } = await admin.from("profiles").select("id, email").eq("id", profileId).eq("organisation_id", org.id).eq("role", "instructor").maybeSingle();
+      if (!target) return fail("ACCOUNT_NOT_FOUND", "The instructor account could not be found.", 404, origin);
+      const { data: duplicate } = await admin.from("profiles").select("id").eq("email", email).neq("id", profileId).maybeSingle();
+      if (duplicate) return fail("EMAIL_IN_USE", "Another account already uses this email address.", 409, origin);
+      if (email !== target.email) {
+        const { error: authUpdateError } = await admin.auth.admin.updateUserById(profileId, { email });
+        if (authUpdateError) return fail("EMAIL_UPDATE_FAILED", "The email address could not be updated. No profile changes were saved.", 502, origin);
+      }
+      const { error: updateError } = await admin.from("profiles").update({ full_name: fullName, email, phone: phone || null, department, updated_at: new Date().toISOString() }).eq("id", profileId).eq("organisation_id", org.id).eq("role", "instructor");
+      if (updateError) return fail("UPDATE_FAILED", "Unable to save instructor details.", 500, origin);
+      await audit(admin, org.id, actor, "instructor_account.updated", "profile", profileId, { changed_fields: ["full_name", "email", "phone", "department"] });
+      return reply({ success: true, data: { profile_id: profileId, email_change_pending: email !== target.email } }, 200, origin);
+    }
+
+    if (action === "set_instructor_status") {
+      const profileId = (body.profile_id ?? "").trim();
+      const status = body.status;
+      if (!profileId || !["active", "suspended"].includes(status ?? "")) return fail("INVALID_STATUS", "Choose a valid account status.", 400, origin);
+      const { data: target } = await admin.from("profiles").select("id").eq("id", profileId).eq("organisation_id", org.id).eq("role", "instructor").maybeSingle();
+      if (!target) return fail("ACCOUNT_NOT_FOUND", "The instructor account could not be found.", 404, origin);
+      const active = status === "active";
+      const { error: authUpdateError } = await admin.auth.admin.updateUserById(profileId, { ban_duration: active ? "none" : "876000h" });
+      if (authUpdateError) return fail("STATUS_UPDATE_FAILED", "Unable to update the instructor's sign-in access.", 502, origin);
+      const { error: profileUpdateError } = await admin.from("profiles").update({ is_active: active, updated_at: new Date().toISOString() }).eq("id", profileId).eq("organisation_id", org.id).eq("role", "instructor");
+      if (profileUpdateError) return fail("STATUS_UPDATE_FAILED", "Sign-in access changed, but instructor status could not be saved. Contact support.", 500, origin);
+      await audit(admin, org.id, actor, active ? "instructor_account.reactivated" : "instructor_account.suspended", "profile", profileId, {});
+      return reply({ success: true, data: { profile_id: profileId, status } }, 200, origin);
     }
 
     if (action === "update_admin") {
