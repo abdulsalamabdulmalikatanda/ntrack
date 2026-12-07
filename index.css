@@ -1374,3 +1374,27 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 
 /* Timetable rows now include the assigned instructor as a distinct column. */
 .training-batches-row { grid-template-columns: 1.1fr 1.2fr 1.15fr .95fr .65fr 1fr .6fr minmax(185px,1.2fr); }
+
+
+/* Live class-session workspace */
+.session-toolbar { align-items: end; flex-wrap: wrap; }
+.session-toolbar .session-search { flex: 1 1 260px; min-width: 220px; }
+.session-toolbar > .field { min-width: 190px; }
+.live-session-list { max-height: 760px; overflow-y: auto; }
+.session-detail-stats--five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.session-detail-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.session-detail-meta > div { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: #fff; }
+.session-detail-meta > div > span { color: var(--muted); font-size: 9px; font-weight: 650; }
+.session-detail-meta > div > strong { color: var(--text); font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.session-meeting-link { color: var(--blue) !important; }
+@media(max-width: 900px) {
+  .session-detail-stats--five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .live-session-list { max-height: 480px; }
+}
+@media(max-width: 600px) {
+  .session-toolbar { align-items: stretch; }
+  .session-toolbar .session-search, .session-toolbar > .field { min-width: 100%; width: 100%; }
+  .session-detail-stats--five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .session-detail-meta { grid-template-columns: 1fr; }
+  .session-actions .action { width: 100%; }
+}
