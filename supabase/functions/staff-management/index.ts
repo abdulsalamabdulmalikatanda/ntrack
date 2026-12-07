@@ -65,12 +65,57 @@ Deno.serve(async (req: Request) => {
       if (invitationError) return fail("INVITATION_LOOKUP_FAILED", "Unable to load invitation states.", 500, origin);
       const latestByEmail = new Map<string, { id: string; status: string; expires_at: string }>();
       for (const item of invitations ?? []) if (!latestByEmail.has(item.email)) latestByEmail.set(item.email, item);
+      const assignedBatchesByInstructor = new Map<string, string[]>();
+      if (requestedRole === "instructor" && profileIds.length) {
+        const { data: assignments, error: assignmentError } = await admin
+          .from("batch_instructors")
+          .select("instructor_profile_id, batch_id, assignment_role, status")
+          .eq("organisation_id", org.id)
+          .eq("status", "active")
+          .in("instructor_profile_id", profileIds);
+        if (assignmentError) return fail("ASSIGNMENT_LOOKUP_FAILED", "Unable to load instructor teaching assignments.", 500, origin);
+        const batchIds = [...new Set((assignments ?? []).map((item: { batch_id: string }) => item.batch_id))];
+        const { data: batches, error: batchError } = batchIds.length
+          ? await admin.from("training_batches").select("id, display_name, batch_code, course_id, status").eq("organisation_id", org.id).in("id", batchIds)
+          : { data: [], error: null };
+        if (batchError) return fail("BATCH_LOOKUP_FAILED", "Unable to load assigned training batches.", 500, origin);
+        const courseIds = [...new Set((batches ?? []).map((item: { course_id: string }) => item.course_id))];
+        const { data: courses, error: courseError } = courseIds.length
+          ? await admin.from("courses").select("id, code, title").eq("organisation_id", org.id).in("id", courseIds)
+          : { data: [], error: null };
+        if (courseError) return fail("COURSE_LOOKUP_FAILED", "Unable to load assigned course details.", 500, origin);
+        const batchById = new Map((batches ?? []).map((item: { id: string; display_name: string; batch_code: string; course_id: string; status: string }) => [item.id, item]));
+        const courseById = new Map((courses ?? []).map((item: { id: string; code: string; title: string }) => [item.id, item]));
+        for (const assignment of assignments ?? []) {
+          const batch = batchById.get(assignment.batch_id);
+          if (!batch || batch.status !== "active") continue;
+          const course = courseById.get(batch.course_id);
+          const label = [batch.display_name || batch.batch_code, course ? course.code + " · " + course.title : null].filter(Boolean).join(" — ");
+          const current = assignedBatchesByInstructor.get(assignment.instructor_profile_id) ?? [];
+          current.push(label);
+          assignedBatchesByInstructor.set(assignment.instructor_profile_id, current);
+        }
+      }
       const data = (profiles ?? []).map((p: { id: string; full_name: string; email: string; phone: string | null; department: string | null; is_active: boolean; created_at: string }) => {
         const invitation = latestByEmail.get(p.email);
         const expired = invitation?.status === "pending" && new Date(invitation.expires_at).getTime() <= Date.now();
         const status = !p.is_active ? "Suspended" : invitation?.status === "pending" && !expired ? "Invited" : invitation?.status === "revoked" || expired ? "Invitation expired" : "Active";
         const digitalId = digitalIdByProfile.get(p.id);
-        return { id: p.id, staff_id: requestedRole === "instructor" && digitalId?.status === "approved" ? digitalId.id_number : null, full_name: p.full_name, email: p.email, phone: p.phone ?? "", department: p.department ?? "", is_active: p.is_active, status, created_at: p.created_at, invitation_id: invitation?.id ?? null };
+        const assignedBatches = assignedBatchesByInstructor.get(p.id) ?? [];
+        return {
+          id: p.id,
+          staff_id: requestedRole === "instructor" && digitalId?.status === "approved" ? digitalId.id_number : null,
+          full_name: p.full_name,
+          email: p.email,
+          phone: p.phone ?? "",
+          department: p.department ?? "",
+          is_active: p.is_active,
+          status,
+          created_at: p.created_at,
+          invitation_id: invitation?.id ?? null,
+          assigned_batches: assignedBatches,
+          assigned_batch_count: assignedBatches.length,
+        };
       });
       return reply({ success: true, data }, 200, origin);
     }
