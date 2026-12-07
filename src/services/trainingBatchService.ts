@@ -6,7 +6,7 @@ export type LiveTrainingBatch = {
   organisation_id: string;
   course_id: string;
   academic_period_id: string;
-  shift_id: string;
+  shift_id: string | null;
   batch_code: string;
   display_name: string;
   capacity: number | null;
@@ -52,7 +52,7 @@ export type ManageTrainingBatchInput = {
   p_batch_id?: string;
   p_course_id?: string;
   p_academic_period_id?: string;
-  p_shift_id?: string;
+  p_shift_id?: string | null;
   p_batch_code?: string;
   p_display_name?: string;
   p_capacity?: number | null;
