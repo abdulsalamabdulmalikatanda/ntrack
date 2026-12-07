@@ -9,6 +9,8 @@ export type StaffAccount = {
   created_at: string;
   invitation_id: string | null;
   staff_id?: string | null;
+  assigned_batches?: string[];
+  assigned_batch_count?: number;
 };
 
 type ApiFailure = { success: false; error?: { message?: string } };
