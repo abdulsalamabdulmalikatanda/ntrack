@@ -8,6 +8,7 @@ export type StaffAccount = {
   status: "Active" | "Invited" | "Suspended" | "Invitation expired";
   created_at: string;
   invitation_id: string | null;
+  staff_id?: string | null;
 };
 
 type ApiFailure = { success: false; error?: { message?: string } };
