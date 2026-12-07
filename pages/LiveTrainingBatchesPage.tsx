@@ -205,7 +205,7 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
           {visible.map(item => {
             const course = courses.find(candidate => candidate.id === item.course_id);
             const period = periods.find(candidate => candidate.id === item.academic_period_id);
-            const shift = shifts.find(candidate => candidate.id === item.shift_id);
+            const shift = item.shift_id ? shifts.find(candidate => candidate.id === item.shift_id) : undefined;
             return <div className="training-batches-row" key={item.id}>
               <span><strong>{item.display_name}</strong><small>{item.batch_code}</small></span>
               <span>{course ? course.code + " · " + course.title : "Course unavailable"}</span>
