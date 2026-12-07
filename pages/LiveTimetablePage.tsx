@@ -33,7 +33,8 @@ function sectionLabel(section: TimetableSectionOption, courses: TimetableCourseO
 export default function LiveTimetablePage({ role, notify }: Props) {
   const [entries,setEntries] = useState<TimetableEntry[]>([]);
   const [sections,setSections] = useState<TimetableSectionOption[]>([]);
-  const [courses,setCourses] = useState<TimetableCourseOption[]>([]);\n  const [programmes,setProgrammes] = useState<TimetableProgrammeOption[]>([]);
+  const [courses,setCourses] = useState<TimetableCourseOption[]>([]);
+  const [programmes,setProgrammes] = useState<TimetableProgrammeOption[]>([]);
   const [periods,setPeriods] = useState<TimetablePeriodOption[]>([]);
   const [shifts,setShifts] = useState<TimetableShiftOption[]>([]);
   const [instructors,setInstructors] = useState<{id:string;full_name:string;employee_number:string|null;email:string}[]>([]);
