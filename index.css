@@ -1267,3 +1267,33 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
  .id-approvals-page .approval-card__actions{grid-template-columns:minmax(0,1fr)}
  .id-approvals-page .id-review-panel__heading{align-items:flex-start;gap:10px;flex-wrap:wrap}
 }
+
+
+/* Instructor Management visual refinements */
+.staff-account-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.staff-summary-card{position:relative;min-height:112px;align-content:start;padding:16px 18px!important;gap:5px!important;overflow:hidden}
+.staff-summary-card:after{content:"";position:absolute;right:-18px;top:-22px;width:76px;height:76px;border-radius:50%;background:var(--surface-soft,#f7f8fa);opacity:.8}
+.staff-summary-label{font-size:11px!important;font-weight:650;color:var(--muted,#737b88)}
+.staff-summary-card strong{position:relative;z-index:1;font-size:27px!important;letter-spacing:-.6px}
+.staff-summary-card small{position:relative;z-index:1;font-size:10px;color:var(--muted,#737b88)}
+.staff-summary-card--active{border-color:rgba(34,160,107,.22)!important}
+.staff-summary-card--pending{border-color:rgba(212,151,45,.25)!important}
+.staff-summary-card--suspended{border-color:rgba(220,76,76,.2)!important}
+.instructor-detail-identity{display:flex;align-items:center;gap:13px;padding:14px;margin:4px 0 17px;border:1px solid var(--border,#e5e7eb);border-radius:12px;background:var(--surface-soft,#f8f9fb)}
+.instructor-detail-avatar{width:48px;height:48px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;color:var(--blue,#2563eb);background:var(--blue-soft,#eaf1ff)}
+.instructor-detail-identity>div:nth-child(2){display:grid;gap:4px;min-width:0;flex:1}
+.instructor-detail-identity>div:nth-child(2) strong{font-size:14px;color:var(--text,#202638)}
+.instructor-detail-identity>div:nth-child(2) span{font-size:11px;color:var(--muted,#737b88)}
+.instructor-detail-modal{max-width:560px}
+@media(max-width:720px){
+ .staff-account-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .staff-summary-card{min-height:100px;padding:13px!important}
+ .staff-summary-card strong{font-size:24px!important}
+ .instructor-detail-identity{align-items:flex-start;flex-wrap:wrap}
+ .instructor-detail-identity>.badge{margin-left:61px}
+}
+@media(max-width:420px){
+ .staff-account-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .staff-summary-card small{font-size:9px}
+ .instructor-detail-modal{width:calc(100vw - 24px);padding:16px}
+}
