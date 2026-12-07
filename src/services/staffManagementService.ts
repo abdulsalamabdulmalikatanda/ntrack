@@ -54,7 +54,7 @@ export async function createStaffInvitation(options: {
   phone?: string;
   department?: string;
   role: "admin" | "instructor";
-}): Promise<{ invitation_id: string; email: string; invited_role: string; status: string; expires_at: string }> {
+}): Promise<{ invitation_id: string; email: string; invited_role: string; status: string; expires_at: string; staff_id?: string | null }> {
   return post(options.accessToken, {
     email: options.email,
     full_name: options.fullName,
