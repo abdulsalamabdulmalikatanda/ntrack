@@ -66,9 +66,11 @@ export async function requestMyDigitalIdCard(): Promise<DigitalIdCard> {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError) throw authError;
   if (!user) throw new Error("Please sign in again to request your digital ID.");
-  const { data, error } = await supabase.rpc("request_digital_id_card", { p_profile_id: user.id });
+  const { error } = await supabase.rpc("request_digital_id_card", { p_profile_id: user.id });
   if (error) throw error;
-  return data as DigitalIdCard;
+  const card = await getMyDigitalIdCard();
+  if (!card) throw new Error("The request was submitted, but the ID record could not be reloaded.");
+  return card;
 }
 
 export async function reviewDigitalIdCard(
