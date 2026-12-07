@@ -239,11 +239,11 @@ Deno.serve(async (req: Request) => {
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const { data: invitation, error: insertError } = await admin.from("account_invitations").insert({
       organisation_id: org.id, email, invited_role: invitedRole, token_hash: tokenHash, invited_by: actor.id,
-      expires_at: expiresAt, invited_full_name: fullName, invited_phone: invitedRole === "admin" ? phone : null,
+      expires_at: expiresAt, invited_full_name: fullName, invited_phone: phone || null,
       department: invitedRole === "instructor" ? department : null,
     }).select("id").single();
     if (insertError || !invitation) return fail("INVITATION_CREATE_FAILED", "Unable to create the staff invitation.", 500, origin);
-    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName, phone: invitedRole === "admin" ? phone : undefined }, redirectTo: APP_URL });
+    const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName, phone: phone || undefined }, redirectTo: APP_URL });
     if (inviteError || !invited.user) {
       await admin.from("account_invitations").delete().eq("id", invitation.id);
       console.error("Supabase Auth invitation failed", inviteError?.message ?? "no user returned");
@@ -253,6 +253,10 @@ Deno.serve(async (req: Request) => {
     if (createdProfileError || !createdProfile || createdProfile.role !== invitedRole) {
       console.error("Invited profile role did not match invitation", createdProfileError?.code ?? "role_mismatch");
       return fail("PROFILE_PROVISIONING_FAILED", "The invitation was sent, but account provisioning needs administrator attention. Do not resend it.", 500, origin);
+    }
+    if (phone) {
+      const { error: phoneError } = await admin.from("profiles").update({ phone }).eq("id", invited.user.id).eq("organisation_id", org.id);
+      if (phoneError) return fail("PROFILE_UPDATE_FAILED", "The invitation was sent, but the staff phone number needs administrator attention.", 500, origin);
     }
     await audit(admin, org.id, actor, "account_invitation.created", "account_invitation", invitation.id, { invited_role: invitedRole, invited_email: email });
     return reply({ success: true, data: { invitation_id: invitation.id, email, invited_role: invitedRole, status: "pending", expires_at: expiresAt } }, 201, origin);
