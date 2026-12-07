@@ -180,16 +180,16 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
   const canCreate = activeCourses.length > 0 && availablePeriods.length > 0;
 
   return <div className="training-batches-page">
-    <div className="hero-row"><div><span className="page-title">Training Batches</span><span className="page-subtitle">Create cohorts for a course within an academic period and shift. Timetable entries control each individual class time.</span></div><Action icon="plus" onClick={openCreate} disabled={!canCreate}>Create Training Batch</Action></div>
+    <div className="hero-row"><div><span className="page-title">Sections</span><span className="page-subtitle">Create student groups for a course and academic period. Each section has its own timetable.</span></div><Action icon="plus" onClick={openCreate} disabled={!canCreate}>Create Section</Action></div>
 
     <div className="kpi-grid">
-      <Kpi label="Total batches" value={String(batches.length)} change="All recorded cohorts" icon="calendar" tone="blue"/>
-      <Kpi label="Active batches" value={String(activeCount)} change="Currently running" icon="check" tone="green"/>
-      <Kpi label="Planned batches" value={String(plannedCount)} change="Waiting to start" icon="clock" tone="amber"/>
-      <Kpi label="Completed batches" value={String(completedCount)} change="Historical records retained" icon="file" tone="coral"/>
+      <Kpi label="Total sections" value={String(batches.length)} change="All recorded cohorts" icon="calendar" tone="blue"/>
+      <Kpi label="Active sections" value={String(activeCount)} change="Currently running" icon="check" tone="green"/>
+      <Kpi label="Planned sections" value={String(plannedCount)} change="Waiting to start" icon="clock" tone="amber"/>
+      <Kpi label="Completed sections" value={String(completedCount)} change="Historical records retained" icon="file" tone="coral"/>
     </div>
 
-    <div className="status-banner"><Icon name="shield"/><div><strong>Course → Period → Batch → Instructor / Student links</strong><span>A batch is a cohort, not a new course. The same course may have Morning, Afternoon and Evening batches, each with its own enrolments, instructor assignments and timetable.</span></div><Badge tone="success">{role} workspace</Badge></div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Course → Academic Period → Section → Students / Instructors / Timetable</strong><span>A section is a student group, not a new course. The same course can have multiple sections, each with its own students, instructors and timetable.</span></div><Badge tone="success">{role} workspace</Badge></div>
 
     {!canCreate && <div className="security-note"><Icon name="alert"/><div><strong>Setup required before creating batches</strong><span>{activeCourses.length===0 ? "Create at least one active Programme and Course. " : ""}{availablePeriods.length===0 ? "Create an Academic Period and leave it Planned or Active. " : ""}</span></div></div>}
 
@@ -197,8 +197,8 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
 
     <div className="card directory-card training-batches-card">
       <SectionTitle title="Institution sections" subtitle="Section codes are unique within the institution. Lifecycle statuses preserve academic and attendance history." action={<Action compact variant="secondary" icon="clock" onClick={() => void load()} disabled={loading}>Refresh</Action>}/>
-      <div className="toolbar" style={{marginTop:14}}><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search training batches" placeholder="Search section code, name, course or period…" value={search} onChange={event => setSearch(event.target.value)}/></div><SelectControl options={["All batches","Planned","Active","Completed","Cancelled","Archived"]} value={filter} onChange={setFilter}/></div>
-      {loading ? <StateBlock icon="clock" title="Loading training batches" detail="Retrieving sections, courses and academic periods."/> :
+      <div className="toolbar" style={{marginTop:14}}><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search sections" placeholder="Search section code, name, course or period…" value={search} onChange={event => setSearch(event.target.value)}/></div><SelectControl options={["All sections","Planned","Active","Completed","Cancelled","Archived"]} value={filter} onChange={setFilter}/></div>
+      {loading ? <StateBlock icon="clock" title="Loading sections" detail="Retrieving sections, courses and academic periods."/> :
         visible.length === 0 ? <StateBlock icon="calendar" title={batches.length ? "No matching batches" : "No sections yet"} detail={batches.length ? "Try another search or status filter." : "Create a section after the institution has an academic period and an active course."}/> :
         <div className="training-batches-table-wrap"><div className="training-batches-table">
           <div className="training-batches-row training-batches-row--head"><span>Section</span><span>Course</span><span>Academic period</span><span>Optional grouping</span><span>Capacity</span><span>Status</span><span>Actions</span></div>
@@ -232,7 +232,7 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
       }
     </div>
 
-    <div className="security-note"><Icon name="alert"/><div><strong>Batch lifecycle and downstream records</strong><span>New batches start as Planned. They can become Active only when their academic period is Active. Instructor assignments, student enrolments and timetable records will reference the stable batch ID—not its name or display code.</span></div></div>
+    <div className="security-note"><Icon name="alert"/><div><strong>Section lifecycle and downstream records</strong><span>New sections start as Planned. They can become Active only when their academic period is Active. Instructor assignments, student enrolments and timetable records will reference the stable batch ID—not its name or display code.</span></div></div>
 
     {modalOpen && <div className="modal-backdrop"><div className="modal compact-modal training-batch-modal">
       <div className="modal__head"><div><span className="section-title__main">{editing ? "Edit Section" : "Create Section"}</span><span>{editing ? "Only planned batches can be edited." : "Create a student group for one course and academic period."}</span></div><button className="icon-action" type="button" onClick={() => setModalOpen(false)} aria-label="Close"><Icon name="close"/></button></div>
