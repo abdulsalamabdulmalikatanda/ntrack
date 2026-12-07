@@ -30,6 +30,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [side, setSide] = useState<"front" | "back">("front");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -180,7 +181,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
   }
 
   return <div className="id-approvals-page">
-    <div className="hero-row"><div><span className="page-title">Digital ID management</span><span className="page-subtitle">Review student and instructor identity card requests for your authorised institution scope.</span></div><div className="hero-row__actions"><Badge tone="warning">{cards.filter(card => card.status === "pending").length} pending</Badge><Action icon="users" disabled={busy || loading} onClick={() => void generateExistingRequests()}>Generate existing ID requests</Action><Action variant="secondary" icon="wifi" disabled={busy} onClick={() => void refresh()}>Refresh</Action></div></div>
+    <div className="hero-row digital-id-management__header"><div><span className="page-title">Digital ID management</span><span className="page-subtitle">Review student and instructor identity card requests for your authorised institution scope.</span></div><div className="digital-id-management__actions"><Badge tone="warning">{cards.filter(card => card.status === "pending").length} pending</Badge><div className="digital-id-management__buttons"><Action icon="users" disabled={busy || loading} onClick={() => void generateExistingRequests()}>Generate existing ID requests</Action><Action variant="secondary" icon="wifi" disabled={busy} onClick={() => void refresh()}>Refresh</Action></div></div></div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Institutional ID approval</strong><span>Admin reviews requests within their organisation. Super Admin has institution-wide oversight. Decisions are recorded in the review history.</span></div></div>
     {error && <div className="form-message error">{error}</div>}
     {message && <div className="form-message success"><Icon name="check" size={17}/>{message}</div>}
