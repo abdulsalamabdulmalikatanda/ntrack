@@ -140,6 +140,26 @@ Deno.serve(async (req: Request) => {
       return errorResponse("INVALID_REVIEW_RESULT", "The approval result could not be confirmed.", 500, origin);
     }
 
+    // The database trigger has already committed the notification to the outbox.
+    // Dispatch a batch immediately; send failures do not roll back the review.
+    const internalWorkerKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    if (internalWorkerKey && supabaseUrl) {
+      try {
+        const workerResponse = await fetch(`${supabaseUrl}/functions/v1/notification-worker`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-internal-worker-key": internalWorkerKey },
+          body: JSON.stringify({ limit: 10 }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!workerResponse.ok) { const responseText = await workerResponse.text().catch(() => ""); console.error("Notification worker returned non-success status", workerResponse.status, responseText.slice(0, 500)); }
+      } catch (dispatchError) {
+        console.error("Notification worker dispatch failed", dispatchError instanceof Error ? dispatchError.name : "unknown");
+      }
+    } else {
+      console.error("Notification worker dispatch credentials or Supabase URL are missing");
+    }
+
     return jsonResponse({
       success: true,
       message: decision === "approve" ? "Student registration approved." : "Student registration rejected.",
