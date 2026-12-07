@@ -53,6 +53,12 @@ Deno.serve(async (req: Request) => {
       const { data: profiles, error: profileError } = await admin.from("profiles").select("id, full_name, email, phone, department, is_active, created_at").eq("organisation_id", org.id).eq("role", requestedRole).order("created_at", { ascending: false }).limit(200);
       if (profileError) return fail("DIRECTORY_FAILED", "Unable to load staff accounts.", 500, origin);
       const emails = (profiles ?? []).map((p: { email: string }) => p.email);
+      const profileIds = (profiles ?? []).map((p: { id: string }) => p.id);
+      const { data: digitalIds, error: digitalIdError } = profileIds.length
+        ? await admin.from("digital_id_cards").select("profile_id, id_number, status").in("profile_id", profileIds)
+        : { data: [], error: null };
+      if (digitalIdError) return fail("DIGITAL_ID_LOOKUP_FAILED", "Unable to load instructor identity numbers.", 500, origin);
+      const digitalIdByProfile = new Map((digitalIds ?? []).map((item: { profile_id: string; id_number: string; status: string }) => [item.profile_id, item]));
       const { data: invitations, error: invitationError } = emails.length
         ? await admin.from("account_invitations").select("id, email, status, expires_at, accepted_at, created_at").eq("organisation_id", org.id).eq("invited_role", requestedRole).in("email", emails).order("created_at", { ascending: false })
         : { data: [], error: null };
@@ -63,7 +69,8 @@ Deno.serve(async (req: Request) => {
         const invitation = latestByEmail.get(p.email);
         const expired = invitation?.status === "pending" && new Date(invitation.expires_at).getTime() <= Date.now();
         const status = !p.is_active ? "Suspended" : invitation?.status === "pending" && !expired ? "Invited" : invitation?.status === "revoked" || expired ? "Invitation expired" : "Active";
-        return { id: p.id, full_name: p.full_name, email: p.email, phone: p.phone ?? "", department: p.department ?? "", is_active: p.is_active, status, created_at: p.created_at, invitation_id: invitation?.id ?? null };
+        const digitalId = digitalIdByProfile.get(p.id);
+        return { id: p.id, staff_id: requestedRole === "instructor" && digitalId?.status === "approved" ? digitalId.id_number : null, full_name: p.full_name, email: p.email, phone: p.phone ?? "", department: p.department ?? "", is_active: p.is_active, status, created_at: p.created_at, invitation_id: invitation?.id ?? null };
       });
       return reply({ success: true, data }, 200, origin);
     }
