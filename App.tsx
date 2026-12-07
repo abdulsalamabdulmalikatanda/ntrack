@@ -17,6 +17,7 @@ import { listStaffAccounts, createStaffInvitation, updateAdminAccount, setAdminA
 import { getInstructorWorkspace, type InstructorWorkspaceData, type InstructorBatch } from "./src/services/instructorWorkspaceService";
 import ProfilePage from "./pages/ProfilePage";
 import AcademicPeriodsPage from "./pages/AcademicPeriodsPage"; // Live Super Admin academic-period workspace
+import AcademicCataloguePage from "./pages/AcademicCataloguePage";
 import DigitalIdManagementPage from "./pages/DigitalIdManagementPage";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
@@ -1603,7 +1604,8 @@ export default function App() {
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(realAccount && role==="Super Admin" && active==="Academic Periods") return <AcademicPeriodsPage role="Super Admin" notify={notify}/>;
-    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
+    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
