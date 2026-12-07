@@ -34,7 +34,11 @@ export default function LiveTimetablePage({ role, notify }: Props) {
   const [entries,setEntries] = useState<TimetableEntry[]>([]);
   const [sections,setSections] = useState<TimetableSectionOption[]>([]);
   const [courses,setCourses] = useState<TimetableCourseOption[]>([]);
-  const [periods,setPeriods] = useState<TimetablePeriodOption[]>([]);\n  const [shifts,setShifts] = useState<TimetableShiftOption[]>([]);\n  const [instructors,setInstructors] = useState<{id:string;full_name:string;employee_number:string|null;email:string}[]>([]);\n  const [assignments,setAssignments] = useState<TimetableInstructorAssignment[]>([]);\n  const [timezone,setTimezone] = useState("UTC");
+  const [periods,setPeriods] = useState<TimetablePeriodOption[]>([]);
+  const [shifts,setShifts] = useState<TimetableShiftOption[]>([]);
+  const [instructors,setInstructors] = useState<{id:string;full_name:string;employee_number:string|null;email:string}[]>([]);
+  const [assignments,setAssignments] = useState<TimetableInstructorAssignment[]>([]);
+  const [timezone,setTimezone] = useState("UTC");
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
@@ -49,7 +53,8 @@ export default function LiveTimetablePage({ role, notify }: Props) {
     setLoading(true); setError("");
     try {
       const data = await listTimetableWorkspace();
-      setEntries(data.entries); setSections(data.sections); setCourses(data.courses); setPeriods(data.periods);\n      setShifts(data.shifts); setInstructors(data.instructors); setAssignments(data.assignments); setTimezone(data.timezone);
+      setEntries(data.entries); setSections(data.sections); setCourses(data.courses); setPeriods(data.periods);
+      setShifts(data.shifts); setInstructors(data.instructors); setAssignments(data.assignments); setTimezone(data.timezone);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load timetables.");
     } finally { setLoading(false); }
@@ -57,10 +62,13 @@ export default function LiveTimetablePage({ role, notify }: Props) {
   useEffect(() => { void load(); }, [load]);
 
   const selectableSections = useMemo(() => sections.filter(section => section.status === "planned" || section.status === "active"), [sections]);
-  const update = (key: keyof FormState, value: string | number[]) => setForm(current => ({...current,[key]:value}));\n  const instructorsForSection = (sectionId: string) => assignments.filter(item => item.batch_id === sectionId && item.status === "active").filter(item => !item.ends_on || item.ends_on >= today()).map(item => instructors.find(person => person.id === item.instructor_profile_id)).filter((person): person is NonNullable<typeof person> => Boolean(person && person.id));\n  const shiftForSection = (sectionId: string) => { const section=sections.find(item=>item.id===sectionId); return shifts.find(item=>item.id===section?.shift_id); };
+  const update = (key: keyof FormState, value: string | number[]) => setForm(current => ({...current,[key]:value}));
+  const instructorsForSection = (sectionId: string) => assignments.filter(item => item.batch_id === sectionId && item.status === "active").filter(item => !item.ends_on || item.ends_on >= today()).map(item => instructors.find(person => person.id === item.instructor_profile_id)).filter((person): person is NonNullable<typeof person> => Boolean(person && person.id));
+  const shiftForSection = (sectionId: string) => { const section=sections.find(item=>item.id===sectionId); return shifts.find(item=>item.id===section?.shift_id); };
   const openCreate = () => {
     setEditing(null);
-    const batchId=selectableSections.find(item=>item.status==="active")?.id ?? selectableSections[0]?.id ?? "";\n    setForm({...emptyForm(),batchId,instructorProfileId:instructorsForSection(batchId)[0]?.id ?? ""});
+    const batchId=selectableSections.find(item=>item.status==="active")?.id ?? selectableSections[0]?.id ?? "";
+    setForm({...emptyForm(),batchId,instructorProfileId:instructorsForSection(batchId)[0]?.id ?? ""});
     setFormError(""); setModalOpen(true);
   };
   const openEdit = (entry: TimetableEntry) => {
@@ -101,7 +109,8 @@ export default function LiveTimetablePage({ role, notify }: Props) {
         p_starts_on:form.scheduleType==="weekly"?form.startsOn:null,
         p_ends_on:form.scheduleType==="weekly"?(form.endsOn||null):null,
         p_start_time:form.startTime,p_end_time:form.endTime,
-        p_room:form.deliveryMode==="online"?null:form.room.trim()||null,p_meeting_url:form.deliveryMode==="in_person"?null:form.meetingUrl.trim()||null,p_closeout_minutes:closeout,\n        p_instructor_profile_id:form.instructorProfileId,p_delivery_mode:form.deliveryMode,
+        p_room:form.deliveryMode==="online"?null:form.room.trim()||null,p_meeting_url:form.deliveryMode==="in_person"?null:form.meetingUrl.trim()||null,p_closeout_minutes:closeout,
+        p_instructor_profile_id:form.instructorProfileId,p_delivery_mode:form.deliveryMode,
       });
       setModalOpen(false); notify(editing?"Timetable draft updated.":"Timetable saved as a draft."); await load();
     } catch (cause) {
@@ -152,19 +161,21 @@ export default function LiveTimetablePage({ role, notify }: Props) {
       {loading?<StateBlock icon="clock" title="Loading timetables" detail="Retrieving the institution's saved schedules."/>:
         visible.length===0?<StateBlock icon="calendar" title={entries.length?"No matching schedules":"No timetables created yet"} detail={entries.length?"Try another search or status filter.":"Create the first Section timetable. It will remain a draft until an administrator publishes it."}/>:
         <div className="training-batches-table-wrap"><div className="training-batches-table">
-          <div className="training-batches-row training-batches-row--head"><span>Schedule</span><span>Section / course</span><span>Instructor / shift</span><span>Days / date</span><span>Time</span><span>Room</span><span>Status</span><span>Actions</span></div>
+          <div className="training-batches-row training-batches-row--head"><span>Schedule</span><span>Section / course</span><span>Instructor / shift</span><span>Days / date</span><span>Time</span><span>Instructor / shift</span><span>Days / date</span><span>Time</span><span>Delivery / venue</span><span>Status</span><span>Actions</span></div>
           {visible.map(entry=>{
             const section=sections.find(item=>item.id===entry.batch_id);
             const course=section?courses.find(item=>item.id===section.course_id):undefined;
             const period=section?periods.find(item=>item.id===section.academic_period_id):undefined;
             const days=entry.schedule_type==="weekly"?weekdaysLabel(entry.weekday_numbers):entry.one_time_date??"—";
-            const sectionName=section?section.display_name+" · "+(course?.code??""):"Section unavailable";\n            const instructor=instructors.find(item=>item.id===entry.instructor_profile_id);\n            const shift=section?shifts.find(item=>item.id===section.shift_id):undefined;
+            const sectionName=section?section.display_name+" · "+(course?.code??""):"Section unavailable";
+            const instructor=instructors.find(item=>item.id===entry.instructor_profile_id);
+            const shift=section?shifts.find(item=>item.id===section.shift_id):undefined;
             return <div className="training-batches-row" key={entry.id}>
               <span><strong>{entry.title}</strong><small>{period?.name??"Academic period unavailable"} · {entry.schedule_type==="weekly"?"Weekly":"One-time"}</small></span>
               <span>{sectionName}<small>{section?.batch_code??""}</small></span>
               <span>{days}{entry.schedule_type==="weekly"&&<small>{entry.starts_on} → {entry.ends_on??"No end date"}</small>}</span>
               <span>{entry.start_time.slice(0,5)}–{entry.end_time.slice(0,5)}</span>
-              <span>{entry.room??"Not set"}</span>
+              <span>{entry.delivery_mode==="online"?"Online class":entry.delivery_mode==="hybrid"?"Hybrid class":"On-site"}<small>{entry.room??entry.meeting_url??"Venue not set"}</small></span>
               <span><Badge tone={statusTone[entry.status]}>{statusLabel[entry.status]}</Badge></span>
               <span className="training-batches-actions">
                 {(entry.status==="draft"||entry.status==="paused")&&<Action compact variant="secondary" onClick={()=>openEdit(entry)}>Edit</Action>}
@@ -179,7 +190,9 @@ export default function LiveTimetablePage({ role, notify }: Props) {
       <div className="modal__head"><div><span className="section-title__main">{editing?"Edit timetable draft":"Create timetable"}</span><span>Schedules are saved as drafts until published.</span></div><button className="icon-action" type="button" onClick={()=>setModalOpen(false)} aria-label="Close"><Icon name="close"/></button></div>
       <div className="form-grid timetable-form-grid">
         <label className="field field--full"><span>Section</span><select className="select-control" value={form.batchId} onChange={e=>update("batchId",e.target.value)}>{selectableSections.map(section=><option key={section.id} value={section.id}>{sectionLabel(section,courses,periods)}</option>)}</select></label>
-        <div className="field field--full timetable-context"><span>Section details</span><div><strong>{courses.find(item=>item.id===sections.find(section=>section.id===form.batchId)?.course_id)?.title ?? "Course not selected"}</strong><small>{periods.find(item=>item.id===sections.find(section=>section.id===form.batchId)?.academic_period_id)?.name ?? "Academic period unavailable"} · {shiftForSection(form.batchId)?.name ?? "No shift assigned"} · {timezone}</small></div></div>\n        <label className="field field--full"><span>Assigned instructor</span><select className="select-control" value={form.instructorProfileId} onChange={e=>update("instructorProfileId",e.target.value)}><option value="">Choose an assigned instructor</option>{instructorsForSection(form.batchId).map(person=><option key={person.id} value={person.id}>{person.full_name}{person.employee_number?" · "+person.employee_number:""}</option>)}</select><small>Only active instructors assigned to this Section are available.</small></label>\n        <label className="field field--full"><span>Timetable title</span><input className="field__control" value={form.title} onChange={e=>update("title",e.target.value)} placeholder="e.g. Web Development — Core Sessions"/></label>
+        <div className="field field--full timetable-context"><span>Section details</span><div><strong>{courses.find(item=>item.id===sections.find(section=>section.id===form.batchId)?.course_id)?.title ?? "Course not selected"}</strong><small>{periods.find(item=>item.id===sections.find(section=>section.id===form.batchId)?.academic_period_id)?.name ?? "Academic period unavailable"} · {shiftForSection(form.batchId)?.name ?? "No shift assigned"} · {timezone}</small></div></div>
+        <label className="field field--full"><span>Assigned instructor</span><select className="select-control" value={form.instructorProfileId} onChange={e=>update("instructorProfileId",e.target.value)}><option value="">Choose an assigned instructor</option>{instructorsForSection(form.batchId).map(person=><option key={person.id} value={person.id}>{person.full_name}{person.employee_number?" · "+person.employee_number:""}</option>)}</select><small>Only active instructors assigned to this Section are available.</small></label>
+        <label className="field field--full"><span>Timetable title</span><input className="field__control" value={form.title} onChange={e=>update("title",e.target.value)} placeholder="e.g. Web Development — Core Sessions"/></label>
         <label className="field"><span>Schedule type</span><select className="select-control" value={form.scheduleType} onChange={e=>update("scheduleType",e.target.value as TimetableScheduleType)}><option value="weekly">Weekly recurring</option><option value="one_time">One-time class</option></select></label>
         {form.scheduleType==="weekly"?<>
           <div className="field field--full"><span>Teaching days</span><div className="toolbar">{dayNames.map((day,index)=><label key={day} className="timetable-day"><input type="checkbox" checked={form.weekdays.includes(index+1)} onChange={e=>update("weekdays",e.target.checked?[...form.weekdays,index+1]:form.weekdays.filter(value=>value!==index+1))}/>{day.slice(0,3)}</label>)}</div></div>
@@ -188,9 +201,10 @@ export default function LiveTimetablePage({ role, notify }: Props) {
         </>:<label className="field field--full"><span>Class date</span><input className="field__control" type="date" value={form.oneTimeDate} onChange={e=>update("oneTimeDate",e.target.value)}/></label>}
         <label className="field"><span>Start time</span><input className="field__control" type="time" value={form.startTime} onChange={e=>update("startTime",e.target.value)}/></label>
         <label className="field"><span>End time</span><input className="field__control" type="time" value={form.endTime} onChange={e=>update("endTime",e.target.value)}/></label>
-        <label className="field"><span>Room / venue (optional)</span><input className="field__control" value={form.room} onChange={e=>update("room",e.target.value)} placeholder="e.g. Lab 2"/></label>
-        <label className="field"><span>Automatic closeout (minutes)</span><input className="field__control" type="number" min="0" max="240" value={form.closeoutMinutes} onChange={e=>update("closeoutMinutes",e.target.value)}/></label>
-        <label className="field field--full"><span>Online meeting link (optional)</span><input className="field__control" type="url" value={form.meetingUrl} onChange={e=>update("meetingUrl",e.target.value)} placeholder="https://…"/></label>
+        <label className="field field--full"><span>Class delivery method</span><select className="select-control" value={form.deliveryMode} onChange={e=>update("deliveryMode",e.target.value as TimetableDeliveryMode)}><option value="in_person">Physical / on-site</option><option value="online">Online</option><option value="hybrid">Hybrid (physical + online)</option></select></label>
+        {form.deliveryMode!=="online"&&<label className="field"><span>Classroom / physical venue</span><input className="field__control" value={form.room} onChange={e=>update("room",e.target.value)} placeholder="e.g. Lab 2" required/></label>}
+        {form.deliveryMode!=="in_person"&&<label className="field"><span>Online meeting link</span><input className="field__control" type="url" value={form.meetingUrl} onChange={e=>update("meetingUrl",e.target.value)} placeholder="https://…" required/></label>}
+        <label className="field field--full"><span>Automatic closeout (minutes)</span><input className="field__control" type="number" min="0" max="240" value={form.closeoutMinutes} onChange={e=>update("closeoutMinutes",e.target.value)}/></label>
       </div>
       {formError&&<div className="form-message error"><Icon name="alert" size={15}/>{formError}</div>}
       <div className="modal__actions"><Action variant="secondary" onClick={()=>setModalOpen(false)} disabled={saving}>Cancel</Action><Action onClick={()=>void save()} disabled={saving}>{saving?"Saving…":"Save draft"}</Action></div>
