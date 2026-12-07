@@ -80,3 +80,20 @@ export async function resendStaffInvitation(options: { accessToken: string; invi
 export async function cancelStaffInvitation(options: { accessToken: string; invitationId: string }): Promise<void> {
   await post(options.accessToken, { action: "cancel_invitation", invitation_id: options.invitationId, invited_role: "admin" });
 }
+
+export async function updateInstructorAccount(options: {
+  accessToken: string; profileId: string; fullName: string; email: string; phone: string; department: string;
+}): Promise<{ email_change_pending: boolean }> {
+  return post(options.accessToken, {
+    action: "update_instructor", invited_role: "instructor", profile_id: options.profileId,
+    full_name: options.fullName, email: options.email, phone: options.phone, department: options.department,
+  });
+}
+
+export async function setInstructorAccountStatus(options: {
+  accessToken: string; profileId: string; status: "active" | "suspended";
+}): Promise<void> {
+  await post(options.accessToken, {
+    action: "set_instructor_status", invited_role: "instructor", profile_id: options.profileId, status: options.status,
+  });
+}
