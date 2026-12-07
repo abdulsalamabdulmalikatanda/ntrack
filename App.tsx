@@ -366,7 +366,7 @@ function StaffManagementPage({page,role,notify,idApprovals,setIdApprovals,profil
    <div className="staff-invite-form">
     <Field label="Full name" value={name} placeholder="Enter staff member's full name" onChange={setName}/>
     <Field label="Work email" value={email} placeholder="name@institution.edu" inputType="email" onChange={setEmail}/>
-    {isAdmin?<Field label="Phone number" value={phone} placeholder="Enter phone number" inputType="tel" onChange={setPhone}/>:<Field label="Department" value={department} placeholder="e.g. Computer Studies" onChange={setDepartment}/>} 
+    {isAdmin?<Field label="Phone number" value={phone} placeholder="Enter phone number" inputType="tel" onChange={setPhone}/>:<><Field label="Phone number (optional)" value={phone} placeholder="Enter phone number" inputType="tel" onChange={setPhone}/><Field label="Department" value={department} placeholder="e.g. Computer Studies" onChange={setDepartment}/></>} 
     
     {error&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
     <div className="security-note"><Icon name="shield"/><div><strong>Secure staff invitation</strong><span>This sends an email invitation and creates the Admin profile with server-assigned permissions. The recipient verifies their email before account access is enabled.</span></div></div>
