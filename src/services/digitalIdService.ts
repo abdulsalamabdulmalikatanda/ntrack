@@ -86,3 +86,9 @@ export async function reviewDigitalIdCard(
   if (error) throw error;
   return data as DigitalIdCard;
 }
+export async function generateMissingDigitalIdRequests(): Promise<number> {
+  const { data, error } = await getSupabaseClient().rpc("generate_missing_digital_id_requests");
+  if (error) throw error;
+  const result = data as { created?: number; message?: string } | null;
+  return Number(result?.created ?? 0);
+}
