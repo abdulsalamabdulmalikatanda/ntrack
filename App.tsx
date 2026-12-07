@@ -28,7 +28,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Admin Management", icon: "shield" },
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" },
     { label: "Instructors", icon: "users" },
-    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" },
+    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" },
     { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
@@ -1606,8 +1606,8 @@ export default function App() {
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(realAccount && role==="Super Admin" && active==="Academic Periods") return <AcademicPeriodsPage role="Super Admin" notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
-    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Training Batches") return <LiveTrainingBatchesPage role={role} notify={notify}/>;
-    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Training Batches"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Sections") return <LiveTrainingBatchesPage role={role} notify={notify}/>;
+    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
