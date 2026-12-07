@@ -111,24 +111,68 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
   };
 
   if (mode === "self") {
+    const initials = (myCard?.profile?.full_name ?? "User").split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+    const cardName = myCard?.profile?.full_name ?? "Your name";
+    const cardRole = role ?? (myCard?.person_role === "instructor" ? "Instructor" : "Student");
+    const cardDepartment = myCard?.profile?.department ?? "OnTels Academy";
+    const qrCode = myCard ? "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=" + encodeURIComponent("NTELLS|IDENTITY|" + myCard.id_number) : "";
+    const printBothSides = () => {
+      if (!myCard || myCard.status !== "approved") return;
+      document.body.classList.add("id-print-mode");
+      const cleanup = () => document.body.classList.remove("id-print-mode");
+      window.addEventListener("afterprint", cleanup, { once: true });
+      window.setTimeout(() => window.print(), 250);
+      window.setTimeout(cleanup, 120000);
+    };
     return <div className="id-approvals-page">
-      <div className="hero-row"><div><span className="page-title">My Digital ID</span><span className="page-subtitle">Your official N-Tels identity card and request status.</span></div></div>
+      <div className="hero-row">
+        <div><span className="page-title">My Digital ID</span><span className="page-subtitle">Your official two-sided N-Tels identity card.</span></div>
+        {myCard?.status === "approved" && <div className="hero-actions"><Action icon="download" onClick={printBothSides}>Download ID card</Action></div>}
+      </div>
       {loading ? <div className="card"><StateBlock icon="clock" title="Loading your ID" detail="Retrieving your secure identity record."/></div>
         : error ? <div className="card"><StateBlock icon="alert" title="Could not load your ID" detail={error}/><Action variant="secondary" onClick={() => void refresh()}>Try again</Action></div>
-        : !myCard ? <div className="card"><StateBlock icon="id" title="No digital ID request yet" detail="Submit a request to have your identity card prepared and reviewed by your institution."/><Action icon="id" disabled={busy} onClick={() => void requestCard()}>{busy ? "Submitting…" : "Request digital ID"}</Action></div>
+        : !myCard ? <div className="card"><StateBlock icon="id" title="No digital ID request yet" detail="Your approved account will be able to request an identity card here."/><Action icon="id" disabled={busy} onClick={() => void requestCard()}>{busy ? "Submitting…" : "Request digital ID"}</Action></div>
         : <section className="card id-review-panel">
-          <div className="id-review-panel__heading"><div><span className="page-title">N-Tels identity card</span><span className="page-subtitle">NTrack is the platform; N-Tels is the issuing institution.</span></div><Badge tone={myCard.status === "approved" ? "success" : myCard.status === "rejected" ? "danger" : "warning"}>{statusLabel[myCard.status]}</Badge></div>
-          <div className="id-review-card id-review-card--front">
-            <div className="id-review-card__brand"><span>N-Tels</span><span>OFFICIAL IDENTITY CARD</span></div>
-            <div className="id-review-card__person">
-              {myCard.profile?.avatar_url ? <img className="id-review-card__photo" src={myCard.profile.avatar_url} alt="Profile"/> : <div className="id-review-card__photo id-review-card__initials">{(myCard.profile?.full_name ?? "User").split(/\\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase()}</div>}
-              <div className="id-review-card__details"><strong>{myCard.profile?.full_name ?? "Your name"}</strong><span>{role ?? myCard.person_role}</span><small>{myCard.id_number}</small><small>{myCard.profile?.department ?? "OnTels Academy"}</small></div>
+          <div className="id-review-panel__heading"><div><span className="page-title">N-Tels identity card</span><span className="page-subtitle">Issued by N-Tels · NTrack identity record</span></div><Badge tone={myCard.status === "approved" ? "success" : myCard.status === "rejected" ? "danger" : "warning"}>{statusLabel[myCard.status]}</Badge></div>
+          <div className="id-layout id-layout--two-sided">
+            <div className="id-card-preview">
+              <div className="id-side-switch" role="tablist" aria-label="ID card side">
+                <button type="button" className={side === "front" ? "active" : ""} onClick={() => setSide("front")}>Front</button>
+                <button type="button" className={side === "back" ? "active" : ""} onClick={() => setSide("back")}>Back</button>
+              </div>
+              <div className="id-faces">
+                <div className={"student-id student-id--light id-face " + (side === "front" ? "id-face--selected" : "")}>
+                  <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="N-Tels logo"/><span>OFFICIAL IDENTITY CARD</span></div>
+                  <div className="id-front-content">
+                    <div className="id-photo">{myCard.profile?.avatar_url ? <img src={myCard.profile.avatar_url} alt={cardName + " profile"}/> : initials}</div>
+                    <div className="id-front-name"><small>{cardRole === "Student" ? "STUDENT IDENTITY" : "STAFF IDENTITY"}</small><strong>{cardName}</strong><span>{cardRole}</span></div>
+                  </div>
+                  <div className="id-front-details"><div><span>{cardRole === "Student" ? "STUDENT ID" : "STAFF ID"}</span><strong>{myCard.id_number}</strong></div><div><span>DEPARTMENT</span><strong>{cardDepartment}</strong></div></div>
+                  <div className="student-id__foot"><Icon name="shield" size={16}/><span>Issued by N-Tels</span></div>
+                </div>
+                <div className={"student-id student-id--light id-face " + (side === "back" ? "id-face--selected" : "")}>
+                  <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="N-Tels logo"/><span>IDENTITY VERIFICATION</span></div>
+                  <div className="id-back-content"><img src={qrCode} alt={"Identity QR preview for " + myCard.id_number}/><div><strong>SCAN TO VERIFY IDENTITY</strong><span>Present this card to an authorised N-Tels staff member for identity verification.</span><b>{myCard.id_number}</b></div></div>
+                  <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>Powered by N-Tels</strong></div>
+                </div>
+              </div>
+              <div className="id-side-dots"><button type="button" aria-label="Show front of ID" className={side === "front" ? "active" : ""} onClick={() => setSide("front")}/><button type="button" aria-label="Show back of ID" className={side === "back" ? "active" : ""} onClick={() => setSide("back")}/></div>
             </div>
-            <div className="id-review-card__footer">ISSUED BY <b>N-Tels</b></div>
+            <div className="card id-help">
+              <div className="id-detail-list">
+                <div><span>Full name</span><strong>{cardName}</strong></div>
+                <div><span>Role</span><strong>{cardRole}</strong></div>
+                <div><span>{cardRole === "Student" ? "Student ID" : "Staff ID"}</span><strong>{myCard.id_number}</strong></div>
+                <div><span>Department</span><strong>{cardDepartment}</strong></div>
+                <div><span>Request submitted</span><strong>{displayDate(myCard.requested_at)}</strong></div>
+                <div><span>Approval status</span><strong>{statusLabel[myCard.status]}</strong></div>
+              </div>
+              {myCard.status === "pending" && <div className="security-note"><Icon name="clock"/><div><strong>Awaiting approval</strong><span>Your ID card will become downloadable after an authorised administrator approves it.</span></div></div>}
+              {myCard.status === "rejected" && <div className="id-approval-reason"><strong>Review feedback</strong><span>{myCard.rejection_reason}</span><Action disabled={busy} onClick={() => void requestCard()}>Resubmit request</Action></div>}
+              {myCard.status === "approved" && <div className="security-note"><Icon name="shield"/><div><strong>Approved ID</strong><span>Use the Front and Back controls to view both sides. Download ID card opens the print dialog; choose Save as PDF if you want a PDF copy.</span></div></div>}
+              <div className="security-note"><Icon name="alert"/><div><strong>QR verification note</strong><span>The displayed QR is currently an ID-reference preview. Secure server-side QR verification will be connected separately.</span></div></div>
+            </div>
           </div>
-          <div className="id-review-details"><div><span>Request submitted</span><strong>{displayDate(myCard.requested_at)}</strong></div><div><span>Card status</span><strong>{statusLabel[myCard.status]}</strong></div></div>
-          {myCard.rejection_reason && <div className="id-approval-reason"><strong>Review feedback</strong><span>{myCard.rejection_reason}</span><Action disabled={busy} onClick={() => void requestCard()}>Resubmit request</Action></div>}
-          {myCard.status === "approved" && <p className="poster-demo-note">Your ID is approved. The official download and secure QR presentation will be enabled in the next card-rendering step.</p>}
         </section>}
       {message && <div className="form-message success"><Icon name="check" size={17}/>{message}</div>}
       {error && <div className="form-message error">{error}</div>}
