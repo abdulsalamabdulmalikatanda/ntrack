@@ -10,6 +10,7 @@ import { initialTrainingShifts, initialTrainingBatches, initialBatchInstructorAs
 import TrainingBatchesPage from "./pages/TrainingBatchesPage";
 import LiveTrainingBatchesPage from "./pages/LiveTrainingBatchesPage";
 import InstructorAssignmentsPage from "./pages/InstructorAssignmentsPage";
+import LiveInstructorAssignmentsPage from "./pages/LiveInstructorAssignmentsPage";
 import { initialAcademicCourses, initialAcademicStudents, initialAcademicInstructors, type AcademicInstructor } from "./data/academicData";
 import { getInstitutionOverview, listInstitutionStudents, listInstitutionInstructors, type InstitutionOverview, type InstitutionStudent, type InstitutionInstructor } from "./src/services/institutionWorkspaceService";
 import { updateStudentDetails, setStudentAccountStatus } from "./src/services/studentManagementService";
@@ -1607,7 +1608,8 @@ export default function App() {
     if(realAccount && role==="Super Admin" && active==="Academic Periods") return <AcademicPeriodsPage role="Super Admin" notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Sections") return <LiveTrainingBatchesPage role={role} notify={notify}/>;
-    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Instructor Assignments") return <LiveInstructorAssignmentsPage role={role} notify={notify}/>;
+    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections","Instructor Assignments"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
