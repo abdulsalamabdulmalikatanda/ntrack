@@ -252,9 +252,9 @@ export default function LiveAttendancePage({ role, notify }: Props) {
     pending: roster.filter(row => !row.attendance_status).length,
   }), [roster]);
 
-  const saveMark = async (row: AttendanceRosterRow) => {
+  const saveMark = async (row: AttendanceRosterRow, requestedStatus?: MarkStatus) => {
     if (!selected) return;
-    const status = statuses[row.student_profile_id] ?? "present";
+    const status = requestedStatus ?? statuses[row.student_profile_id] ?? "present";
     const existing = Boolean(row.attendance_record_id);
     const reason = reasons[row.student_profile_id]?.trim() ?? "";
     if (existing && !reason) {
@@ -270,7 +270,14 @@ export default function LiveAttendancePage({ role, notify }: Props) {
         reason: existing ? reason : undefined,
       });
       await loadRoster(selected.session_id);
-      notify(existing ? "Attendance correction saved and recorded in the audit history." : "Attendance marked and recorded in the audit history.");
+      setAttendanceNotice({
+        kind: "success",
+        title: existing ? "Attendance correction saved" : "Attendance marked successfully",
+        student: row.full_name,
+        status: labels[status],
+        detail: selected.course_title + " · " + selected.section_name + " · " + formatDate(selected.session_date) + ". " + (existing ? "The correction was added to the audit history." : "Recorded manually by staff."),
+      });
+      notify(row.full_name + ": " + labels[status] + ".");
     } catch (cause) {
       notify(cause instanceof Error ? cause.message : "Unable to save this attendance record.");
     } finally {
