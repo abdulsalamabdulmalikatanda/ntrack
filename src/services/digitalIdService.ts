@@ -67,7 +67,7 @@ export async function getMyStudentIdQrSvg(): Promise<string> {
   });
   if (error) throw error;
   const svg = (data as { svg?: string } | null)?.svg;
-  if (!svg || !svg.startsWith("<svg")) {
+  if (!svg || !svg.trimStart().startsWith("<svg")) {
     throw new Error("The secure student ID QR could not be generated.");
   }
   return svg;
