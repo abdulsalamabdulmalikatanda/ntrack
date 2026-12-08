@@ -286,7 +286,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
                 <input className="field__control" value={query} onChange={event => setQuery(event.target.value)} placeholder="Student name or ID" />
               </label>
               <span className="attendance-roster-count">{visible.length} of {roster.length} students</span>
-              <Action compact icon="camera" disabled={selected.status !== "open" || scannerBusy} onClick={() => { setScannerError(""); setScannerOpen(true); }}>Scan student ID</Action>
+              <Action compact icon="scan" disabled={selected.status !== "open" || scannerBusy} onClick={() => { setScannerError(""); setScannerOpen(true); }}>Scan student ID</Action>
             </div>
             {scannerOpen && <section className="attendance-qr-scanner">
               <div className="attendance-qr-scanner__header">
