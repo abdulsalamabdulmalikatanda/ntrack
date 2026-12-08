@@ -8,7 +8,7 @@ import {
   type AttendanceSessionOption,
 } from "../src/services/attendanceService";
 
-type Props = { role: "Admin" | "Super Admin"; notify: (message: string) => void };
+type Props = { role: "Admin" | "Super Admin" | "Instructor"; notify: (message: string) => void };
 type MarkStatus = "present" | "late" | "absent" | "excused";
 const labels: Record<MarkStatus, string> = { present: "Present", late: "Late", absent: "Absent", excused: "Excused" };
 
