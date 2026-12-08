@@ -1,0 +1,57 @@
+import { getSupabaseClient } from "../lib/supabase";
+
+export type AttendanceSessionOption = {
+  session_id: string;
+  batch_id: string;
+  session_date: string;
+  starts_at: string;
+  ends_at: string;
+  status: "scheduled" | "open" | "closed" | "finalized" | "cancelled";
+  attendance_finalized_at: string | null;
+  course_code: string;
+  course_title: string;
+  section_name: string;
+  instructor_name: string | null;
+};
+
+export type AttendanceRosterRow = {
+  student_profile_id: string;
+  student_number: string;
+  full_name: string;
+  attendance_record_id: string | null;
+  attendance_status: "present" | "late" | "absent" | "excused" | null;
+  check_in_at: string | null;
+  check_out_at: string | null;
+  check_in_method: string | null;
+  correction_reason: string | null;
+  finalized_at: string | null;
+};
+
+export async function listAttendanceSessions(): Promise<AttendanceSessionOption[]> {
+  const { data, error } = await getSupabaseClient().rpc("list_attendance_session_options");
+  if (error) throw error;
+  return (data ?? []) as AttendanceSessionOption[];
+}
+
+export async function listAttendanceRoster(sessionId: string): Promise<AttendanceRosterRow[]> {
+  const { data, error } = await getSupabaseClient().rpc("list_attendance_session_roster", {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return (data ?? []) as AttendanceRosterRow[];
+}
+
+export async function recordManualAttendance(input: {
+  sessionId: string;
+  studentProfileId: string;
+  status: "present" | "late" | "absent" | "excused";
+  reason?: string;
+}): Promise<void> {
+  const { error } = await getSupabaseClient().rpc("record_manual_attendance", {
+    p_session_id: input.sessionId,
+    p_student_profile_id: input.studentProfileId,
+    p_status: input.status,
+    p_reason: input.reason?.trim() || null,
+  });
+  if (error) throw error;
+}
