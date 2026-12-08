@@ -12,6 +12,7 @@ import {
 
 type Props = { role: "Admin" | "Super Admin" | "Instructor"; notify: (message: string) => void };
 type MarkStatus = "present" | "late" | "absent" | "excused";
+type AttendanceNotice = { kind: "success" | "info"; title: string; student: string; status: string; detail: string };
 const labels: Record<MarkStatus, string> = { present: "Present", late: "Late", absent: "Absent", excused: "Excused" };
 
 function formatDate(value: string) {
@@ -36,6 +37,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
   const [scannerError, setScannerError] = useState("");
   const [scannerBusy, setScannerBusy] = useState(false);
   const [manualQrToken, setManualQrToken] = useState("");
+  const [attendanceNotice, setAttendanceNotice] = useState<AttendanceNotice | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const loadSessions = useCallback(async () => {
@@ -61,8 +63,8 @@ export default function LiveAttendancePage({ role, notify }: Props) {
     }
   }, []);
 
-  const loadRoster = useCallback(async (sessionId: string) => {
-    if (!sessionId) { setRoster([]); return; }
+  const loadRoster = useCallback(async (sessionId: string): Promise<AttendanceRosterRow[]> => {
+    if (!sessionId) { setRoster([]); return []; }
     setRosterLoading(true);
     setError("");
     try {
@@ -70,9 +72,11 @@ export default function LiveAttendancePage({ role, notify }: Props) {
       setRoster(rows);
       setStatuses(Object.fromEntries(rows.map(row => [row.student_profile_id, row.attendance_status ?? "present"])));
       setReasons({});
+      return rows;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load the enrolled student roster.");
       setRoster([]);
+      return [];
     } finally {
       setRosterLoading(false);
     }
@@ -261,8 +265,8 @@ export default function LiveAttendancePage({ role, notify }: Props) {
     <>
       <div className="hero-row">
         <div>
-          <span className="page-title">{role === "Instructor" ? "Manual Attendance" : "Attendance Management"}</span>
-          <span className="page-subtitle">Review each class roster, record attendance manually and correct existing records with an audit reason.</span>
+          <span className="page-title">{role === "Instructor" ? "My Class Attendance" : "Attendance Management"}</span>
+          <span className="page-subtitle">Your active class is selected automatically. Scan student IDs or mark the class roster manually.</span>
         </div>
         <Action variant="secondary" icon="clock" disabled={loading} onClick={() => void loadSessions()}>
           {loading ? "Refreshing…" : "Refresh"}
@@ -288,7 +292,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
       <div className="card attendance-workspace">
         <div className="attendance-session-picker">
           <label className="field">
-            <span>Select class session</span>
+            <span>{role === "Instructor" ? "Current / assigned class" : "Class session"}</span>
             <select className="field__control" value={selectedId} onChange={event => { setSelectedId(event.target.value); setScannerOpen(false); }} disabled={loading || sessions.length === 0}>
               <option value="">Choose a class session</option>
               {sessionOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
