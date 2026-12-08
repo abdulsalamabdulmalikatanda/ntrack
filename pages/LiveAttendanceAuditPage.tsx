@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Action, Badge, Icon, StateBlock } from "../components/ui";
 import {
   listAttendanceAuditHistory,
@@ -85,7 +85,7 @@ export default function LiveAttendanceAuditPage() {
     return `${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + rows.length} of ${totalCount}`;
   }, [page, rows.length, totalCount]);
 
-  const applyFilters = (event: React.FormEvent<HTMLFormElement>) => {
+  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (filters.fromDate && filters.throughDate && filters.fromDate > filters.throughDate) {
       setError("The start date must be on or before the end date.");
@@ -130,7 +130,7 @@ export default function LiveAttendanceAuditPage() {
           <input className="field__control" type="date" value={filters.throughDate} min={filters.fromDate || undefined} onChange={event => setFilters(current => ({ ...current, throughDate: event.target.value }))} />
         </label>
         <div className="attendance-audit-filter-actions">
-          <Action type="submit" icon="search">Apply filters</Action>
+          <button className="action action--primary" type="submit"><Icon name="search" size={17}/><span>Apply filters</span></button>
           <Action variant="secondary" disabled={loading || rows.length === 0} icon="download" onClick={() => exportCsv(rows)}>Export current page</Action>
         </div>
       </form>
