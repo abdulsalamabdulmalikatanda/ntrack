@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Action, Badge, Icon, Kpi, StateBlock, toneFor } from "../components/ui";
 import {
   listAttendanceRoster,
   listAttendanceSessions,
   recordManualAttendance,
+  staffCheckInWithStudentQr,
   type AttendanceRosterRow,
   type AttendanceSessionOption,
 } from "../src/services/attendanceService";
@@ -30,6 +31,11 @@ export default function LiveAttendancePage({ role, notify }: Props) {
   const [rosterLoading, setRosterLoading] = useState(false);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannerError, setScannerError] = useState("");
+  const [scannerBusy, setScannerBusy] = useState(false);
+  const [manualQrToken, setManualQrToken] = useState("");
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const loadSessions = useCallback(async () => {
     setLoading(true);
@@ -66,6 +72,116 @@ export default function LiveAttendancePage({ role, notify }: Props) {
   useEffect(() => { void loadRoster(selectedId); }, [selectedId, loadRoster]);
 
   const selected = sessions.find(item => item.session_id === selectedId) ?? null;
+
+  const handleQrToken = useCallback(async (rawValue: string) => {
+    const token = rawValue.trim();
+    const parts = token.split("|");
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (
+      parts.length !== 4 ||
+      parts[0] !== "NTID1" ||
+      !uuidPattern.test(parts[1]) ||
+      !uuidPattern.test(parts[2]) ||
+      !/^[0-9a-f]{64}$/i.test(parts[3])
+    ) {
+      setScannerError("This QR code is not a valid N-Tels student identity credential.");
+      return;
+    }
+    if (!selected || selected.status !== "open") {
+      setScannerError("Choose an open class session before scanning a student ID.");
+      return;
+    }
+
+    setScannerBusy(true);
+    setScannerError("");
+    try {
+      await staffCheckInWithStudentQr({
+        sessionId: selected.session_id,
+        studentProfileId: parts[1],
+        qrToken: token,
+      });
+      await loadRoster(selected.session_id);
+      setManualQrToken("");
+      setScannerOpen(false);
+      notify("Student identity verified and attendance recorded.");
+    } catch (cause) {
+      setScannerError(cause instanceof Error ? cause.message : "Unable to verify this student QR.");
+    } finally {
+      setScannerBusy(false);
+    }
+  }, [selected, loadRoster, notify]);
+
+  useEffect(() => {
+    if (!scannerOpen) return;
+    let cancelled = false;
+    let animationFrame = 0;
+    let stream: MediaStream | null = null;
+    const video = videoRef.current;
+    type DetectedCode = { rawValue: string };
+    type Detector = { detect: (source: HTMLVideoElement) => Promise<DetectedCode[]> };
+    type DetectorConstructor = new (options: { formats: string[] }) => Detector;
+    const BarcodeDetectorCtor = (window as unknown as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector;
+
+    if (!BarcodeDetectorCtor) {
+      setScannerError("Camera QR scanning is not supported by this browser. Try an up-to-date Chrome browser.");
+      return () => { cancelled = true; };
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setScannerError("Camera access is unavailable. Open the app over HTTPS and allow camera permission.");
+      return () => { cancelled = true; };
+    }
+
+    const detector = new BarcodeDetectorCtor({ formats: ["qr_code"] });
+    const startCamera = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: "environment" } },
+        });
+        if (cancelled) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        if (!video) {
+          setScannerError("The camera preview could not be opened.");
+          return;
+        }
+        video.srcObject = stream;
+        await video.play();
+
+        const scanFrame = async () => {
+          if (cancelled || !video) return;
+          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !scannerBusy) {
+            try {
+              const codes = await detector.detect(video);
+              const value = codes.find(code => code.rawValue)?.rawValue;
+              if (value) {
+                cancelled = true;
+                void handleQrToken(value);
+                return;
+              }
+            } catch {
+              // Continue scanning; transient frame decode failures are expected.
+            }
+          }
+          if (!cancelled) {
+            animationFrame = window.requestAnimationFrame(() => { void scanFrame(); });
+          }
+        };
+        animationFrame = window.requestAnimationFrame(() => { void scanFrame(); });
+      } catch (cause) {
+        setScannerError(cause instanceof Error ? cause.message : "Unable to access the camera.");
+      }
+    };
+    void startCamera();
+
+    return () => {
+      cancelled = true;
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+      stream?.getTracks().forEach(track => track.stop());
+      if (video) video.srcObject = null;
+    };
+  }, [scannerOpen, scannerBusy, handleQrToken]);
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
     return roster.filter(row => !term || [row.full_name, row.student_number].join(" ").toLowerCase().includes(term));
@@ -142,7 +258,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
         <div className="attendance-session-picker">
           <label className="field">
             <span>Select class session</span>
-            <select className="field__control" value={selectedId} onChange={event => setSelectedId(event.target.value)} disabled={loading || sessions.length === 0}>
+            <select className="field__control" value={selectedId} onChange={event => { setSelectedId(event.target.value); setScannerOpen(false); }} disabled={loading || sessions.length === 0}>
               <option value="">Choose a class session</option>
               {sessionOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
@@ -170,7 +286,24 @@ export default function LiveAttendancePage({ role, notify }: Props) {
                 <input className="field__control" value={query} onChange={event => setQuery(event.target.value)} placeholder="Student name or ID" />
               </label>
               <span className="attendance-roster-count">{visible.length} of {roster.length} students</span>
+              <Action compact icon="camera" disabled={selected.status !== "open" || scannerBusy} onClick={() => { setScannerError(""); setScannerOpen(true); }}>Scan student ID</Action>
             </div>
+            {scannerOpen && <section className="attendance-qr-scanner">
+              <div className="attendance-qr-scanner__header">
+                <div><strong>Scan student digital ID</strong><span>Scan the student's N-Tels ID QR. Supabase will verify the credential, enrolment and session permissions.</span></div>
+                <Action compact variant="secondary" disabled={scannerBusy} onClick={() => setScannerOpen(false)}>Close</Action>
+              </div>
+              <video ref={videoRef} className="attendance-qr-scanner__video" autoPlay muted playsInline />
+              {scannerError && <div className="form-message info">{scannerError}</div>}
+              <div className="attendance-qr-scanner__manual">
+                <label className="field">
+                  <span>QR payload fallback</span>
+                  <input className="field__control" value={manualQrToken} onChange={event => setManualQrToken(event.target.value)} placeholder="Paste a decoded N-Tels QR payload" autoComplete="off" />
+                </label>
+                <Action compact disabled={scannerBusy || !manualQrToken.trim()} onClick={() => void handleQrToken(manualQrToken)}>{scannerBusy ? "Verifying…" : "Verify QR"}</Action>
+              </div>
+              <p className="data-note">A valid QR alone does not prove who is holding the card. Compare the card photograph with the student before confirming identity.</p>
+            </section>}
             <div className="attendance-roster-list">
               {visible.map(row => {
                 const status = statuses[row.student_profile_id] ?? "present";
