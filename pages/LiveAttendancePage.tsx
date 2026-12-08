@@ -132,10 +132,10 @@ export default function LiveAttendancePage({ role, notify }: Props) {
       </div>
 
       <div className="kpi-grid attendance-kpi-grid">
-        <Kpi label="Enrolled students" value={String(roster.length)} icon="users" tone="blue" />
-        <Kpi label="Present" value={String(counts.present)} icon="check" tone="green" />
-        <Kpi label="Late" value={String(counts.late)} icon="clock" tone="amber" />
-        <Kpi label="Absent / excused" value={String(counts.absent + counts.excused)} icon="file" tone="coral" />
+        <Kpi label="Enrolled students" value={String(roster.length)} change="Active approved enrolments" icon="users" tone="blue" />
+        <Kpi label="Present" value={String(counts.present)} change="Marked present" icon="check" tone="green" />
+        <Kpi label="Late" value={String(counts.late)} change="Marked late" icon="clock" tone="amber" />
+        <Kpi label="Absent / excused" value={String(counts.absent + counts.excused)} change="Combined totals" icon="file" tone="coral" />
       </div>
 
       <div className="card attendance-workspace">
