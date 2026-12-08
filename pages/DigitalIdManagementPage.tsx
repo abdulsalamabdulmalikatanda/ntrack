@@ -3,6 +3,7 @@ import { Action, Badge, Icon, SelectControl, StateBlock } from "../components/ui
 import {
   generateMissingDigitalIdRequests,
   getMyDigitalIdCard,
+  getMyStudentIdQrSvg,
   listDigitalIdCards,
   requestMyDigitalIdCard,
   reviewDigitalIdCard,
@@ -31,6 +32,8 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [side, setSide] = useState<"front" | "back">("front");
+  const [qrSvg, setQrSvg] = useState("");
+  const [qrError, setQrError] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -39,7 +42,17 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
       if (mode === "management") {
         setCards(await listDigitalIdCards());
       } else {
-        setMyCard(await getMyDigitalIdCard());
+        const card = await getMyDigitalIdCard();
+        setMyCard(card);
+        setQrSvg("");
+        setQrError("");
+        if (card?.status === "approved" && card.person_role === "student") {
+          try {
+            setQrSvg(await getMyStudentIdQrSvg());
+          } catch (cause) {
+            setQrError(cause instanceof Error ? cause.message : "Secure QR is temporarily unavailable.");
+          }
+        }
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load digital ID records.");
@@ -116,7 +129,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
     const cardName = myCard?.profile?.full_name ?? "Your name";
     const cardRole = role ?? (myCard?.person_role === "instructor" ? "Instructor" : "Student");
     const cardDepartment = myCard?.profile?.department ?? "OnTels Academy";
-    const qrCode = myCard ? "https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=" + encodeURIComponent("NTELLS|IDENTITY|" + myCard.id_number) : "";
+    const qrCode = qrSvg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qrSvg) : "";
     const printBothSides = () => {
       if (!myCard || myCard.status !== "approved") return;
       document.body.classList.add("id-print-mode");
@@ -153,7 +166,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
                 </div>
                 <div className={"student-id student-id--light id-face " + (side === "back" ? "id-face--selected" : "")}>
                   <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="N-Tels logo"/><span>IDENTITY VERIFICATION</span></div>
-                  <div className="id-back-content"><img src={qrCode} alt={"Identity QR preview for " + myCard.id_number}/><div><strong>SCAN TO VERIFY IDENTITY</strong><span>Present this card to an authorised N-Tels staff member for identity verification.</span><b>{myCard.id_number}</b></div></div>
+                  <div className="id-back-content">{myCard.person_role === "student" ? qrCode ? <img src={qrCode} alt={"Secure student identity QR for " + myCard.id_number}/> : <div className="id-qr-placeholder">{qrError || "Preparing secure identity QR…"}</div> : <div className="id-qr-placeholder">Staff QR verification will be enabled in a later phase.</div>}<div><strong>{myCard.person_role === "student" ? "SCAN TO VERIFY IDENTITY" : "IDENTITY VERIFICATION"}</strong><span>Present this card and its photograph to an authorised N-Tels staff member.</span><b>{myCard.id_number}</b></div></div>
                   <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>Powered by N-Tels</strong></div>
                 </div>
               </div>
@@ -171,7 +184,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
               {myCard.status === "pending" && <div className="security-note"><Icon name="clock"/><div><strong>Awaiting approval</strong><span>Your ID card will become downloadable after an authorised administrator approves it.</span></div></div>}
               {myCard.status === "rejected" && <div className="id-approval-reason"><strong>Review feedback</strong><span>{myCard.rejection_reason}</span><Action disabled={busy} onClick={() => void requestCard()}>Resubmit request</Action></div>}
               {myCard.status === "approved" && <div className="security-note"><Icon name="shield"/><div><strong>Approved ID</strong><span>Use the Front and Back controls to view both sides. Download ID card opens the print dialog; choose Save as PDF if you want a PDF copy.</span></div></div>}
-              <div className="security-note"><Icon name="alert"/><div><strong>QR verification note</strong><span>The displayed QR is currently an ID-reference preview. Secure server-side QR verification will be connected separately.</span></div></div>
+              {myCard.status === "approved" && myCard.person_role === "student" && <div className="security-note"><Icon name="shield"/><div><strong>Secure QR credential</strong><span>This QR uses a revocable server-issued credential. Staff scanning is being connected to the existing attendance verification workflow. Keep your photo visible so staff can compare it with the person presenting the card.</span></div></div>}
             </div>
           </div>
         </section>}
