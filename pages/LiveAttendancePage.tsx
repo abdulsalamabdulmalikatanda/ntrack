@@ -43,8 +43,17 @@ export default function LiveAttendancePage({ role, notify }: Props) {
     setError("");
     try {
       const rows = await listAttendanceSessions();
-      setSessions(rows);
-      setSelectedId(current => rows.some(row => row.session_id === current) ? current : rows[0]?.session_id ?? "");
+      const prioritised = [...rows].sort((a, b) =>
+        Number(b.status === "open") - Number(a.status === "open") ||
+        new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime()
+      );
+      setSessions(prioritised);
+      setSelectedId(current => {
+        const currentRow = prioritised.find(row => row.session_id === current);
+        if (currentRow?.status === "open") return current;
+        return prioritised.find(row => row.status === "open")?.session_id
+          ?? (currentRow ? current : prioritised[0]?.session_id ?? "");
+      });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load attendance sessions.");
     } finally {
