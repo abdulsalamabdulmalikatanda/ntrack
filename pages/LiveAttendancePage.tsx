@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import jsQR from "jsqr";
 import { Action, Badge, Icon, Kpi, StateBlock, toneFor } from "../components/ui";
 import {
   listAttendanceRoster,
@@ -116,24 +117,32 @@ export default function LiveAttendancePage({ role, notify }: Props) {
     let cancelled = false;
     let animationFrame = 0;
     let stream: MediaStream | null = null;
+    let lastScanAt = 0;
     const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d", { willReadFrequently: true });
     type DetectedCode = { rawValue: string };
     type Detector = { detect: (source: HTMLVideoElement) => Promise<DetectedCode[]> };
     type DetectorConstructor = new (options: { formats: string[] }) => Detector;
     const BarcodeDetectorCtor = (window as unknown as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector;
+    let detector: Detector | null = null;
 
-    if (!BarcodeDetectorCtor) {
-      setScannerError("Camera QR scanning is not supported by this browser. Try an up-to-date Chrome browser.");
-      return () => { cancelled = true; };
+    if (BarcodeDetectorCtor) {
+      try {
+        detector = new BarcodeDetectorCtor({ formats: ["qr_code"] });
+      } catch {
+        // Use the bundled JavaScript decoder when the native detector cannot initialise.
+      }
     }
     if (!navigator.mediaDevices?.getUserMedia) {
       setScannerError("Camera access is unavailable. Open the app over HTTPS and allow camera permission.");
       return () => { cancelled = true; };
     }
+    setScannerError("");
 
-    const detector = new BarcodeDetectorCtor({ formats: ["qr_code"] });
     const startCamera = async () => {
       try {
+        // Request camera permission regardless of native BarcodeDetector support.
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: { facingMode: { ideal: "environment" } },
@@ -151,17 +160,30 @@ export default function LiveAttendancePage({ role, notify }: Props) {
 
         const scanFrame = async () => {
           if (cancelled || !video) return;
-          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-            try {
-              const codes = await detector.detect(video);
-              const value = codes.find(code => code.rawValue)?.rawValue;
-              if (value) {
-                cancelled = true;
-                void handleQrToken(value);
-                return;
+          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0 && video.videoHeight > 0) {
+            const now = window.performance.now();
+            if (now - lastScanAt >= 180) {
+              lastScanAt = now;
+              try {
+                let value = "";
+                if (detector) {
+                  const codes = await detector.detect(video);
+                  value = codes.find(code => code.rawValue)?.rawValue ?? "";
+                } else if (context) {
+                  canvas.width = video.videoWidth;
+                  canvas.height = video.videoHeight;
+                  context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                  const frame = context.getImageData(0, 0, canvas.width, canvas.height);
+                  value = jsQR(frame.data, frame.width, frame.height, { inversionAttempts: "attemptBoth" })?.data ?? "";
+                }
+                if (value) {
+                  cancelled = true;
+                  void handleQrToken(value);
+                  return;
+                }
+              } catch {
+                // Ignore a frame decode failure and continue scanning.
               }
-            } catch {
-              // Continue scanning; transient frame decode failures are expected.
             }
           }
           if (!cancelled) {
@@ -170,7 +192,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
         };
         animationFrame = window.requestAnimationFrame(() => { void scanFrame(); });
       } catch (cause) {
-        setScannerError(cause instanceof Error ? cause.message : "Unable to access the camera.");
+        setScannerError(cause instanceof Error ? cause.message : "Unable to access the camera. Check browser camera permission.");
       }
     };
     void startCamera();
@@ -290,7 +312,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
             </div>
             {scannerOpen && <section className="attendance-qr-scanner">
               <div className="attendance-qr-scanner__header">
-                <div><strong>Scan student digital ID</strong><span>Scan the student's N-Tels ID QR. Supabase will verify the credential, enrolment and session permissions.</span></div>
+                <div><strong>Scan student digital ID</strong><span>The camera will open and read the student's N-Tels ID QR. Works with native browser scanning or the built-in fallback decoder.</span></div>
                 <Action compact variant="secondary" disabled={scannerBusy} onClick={() => setScannerOpen(false)}>Close</Action>
               </div>
               <video ref={videoRef} className="attendance-qr-scanner__video" autoPlay muted playsInline />
