@@ -1473,3 +1473,16 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .attendance-audit-pagination { align-items: stretch; flex-direction: column; }
   .attendance-audit-pagination > div { justify-content: space-between; }
 }
+
+
+/* Staff QR attendance scanner */
+
+.attendance-qr-scanner{display:grid;gap:14px;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface-secondary)}
+.attendance-qr-scanner__header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.attendance-qr-scanner__header>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.attendance-qr-scanner__header strong{font-size:14px;color:var(--text)}
+.attendance-qr-scanner__header span{font-size:12px;line-height:1.5;color:var(--muted)}
+.attendance-qr-scanner__video{display:block;width:100%;max-width:480px;min-height:180px;max-height:360px;margin:0 auto;border-radius:12px;background:#111;object-fit:cover;aspect-ratio:4/3}
+.attendance-qr-scanner__manual{display:flex;align-items:flex-end;gap:10px}
+.attendance-qr-scanner__manual .field{flex:1;min-width:0}
+@media(max-width:600px){.attendance-qr-scanner{padding:12px}.attendance-qr-scanner__manual{align-items:stretch;flex-direction:column}.attendance-qr-scanner__manual .action{width:100%;justify-content:center}}
