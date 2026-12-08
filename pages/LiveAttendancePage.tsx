@@ -156,6 +156,8 @@ export default function LiveAttendancePage({ role, notify }: Props) {
         </div>
 
         {error && <div className="form-message error">{error}</div>}
+        {selected && !["open", "closed", "finalized"].includes(selected.status) && <div className="form-message info">Attendance entry is available when this class session opens. Scheduled and cancelled sessions cannot accept attendance.</div>}
+        {selected?.attendance_finalized_at && role !== "Super Admin" && <div className="form-message info">Attendance has been finalised. Only Super Admin can make an audited override.</div>}
         {loading ? <StateBlock icon="clock" title="Loading attendance sessions" detail="Retrieving sessions from the live timetable." /> :
           sessions.length === 0 ? <StateBlock icon="calendar" title="No class sessions available" detail="Publish a timetable and wait for its class sessions to be generated." /> :
           !selected ? <StateBlock icon="calendar" title="Select a session" detail="Choose a class session to view its enrolled students." /> :
@@ -174,7 +176,8 @@ export default function LiveAttendancePage({ role, notify }: Props) {
                 const status = statuses[row.student_profile_id] ?? "present";
                 const existing = Boolean(row.attendance_record_id);
                 const isFinalized = Boolean(selected.attendance_finalized_at || row.finalized_at);
-                const locked = isFinalized && role !== "Super Admin";
+                const sessionAllowsEntry = ["open", "closed", "finalized"].includes(selected.status);
+                const locked = !sessionAllowsEntry || (isFinalized && role !== "Super Admin");
                 return (
                   <div className="attendance-roster-row" key={row.student_profile_id}>
                     <div className="attendance-student">
