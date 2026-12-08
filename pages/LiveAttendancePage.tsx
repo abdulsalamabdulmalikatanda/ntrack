@@ -1,0 +1,211 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Action, Badge, Icon, Kpi, SectionTitle, SelectControl, StateBlock, toneFor } from "../components/ui";
+import {
+  listAttendanceRoster,
+  listAttendanceSessions,
+  recordManualAttendance,
+  type AttendanceRosterRow,
+  type AttendanceSessionOption,
+} from "../src/services/attendanceService";
+
+type Props = { role: "Admin" | "Super Admin"; notify: (message: string) => void };
+type MarkStatus = "present" | "late" | "absent" | "excused";
+const labels: Record<MarkStatus, string> = { present: "Present", late: "Late", absent: "Absent", excused: "Excused" };
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value + "T12:00:00"));
+}
+function formatTime(value: string | null) {
+  return value ? new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)) : "—";
+}
+
+export default function LiveAttendancePage({ role, notify }: Props) {
+  const [sessions, setSessions] = useState<AttendanceSessionOption[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [roster, setRoster] = useState<AttendanceRosterRow[]>([]);
+  const [statuses, setStatuses] = useState<Record<string, MarkStatus>>({});
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [rosterLoading, setRosterLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
+
+  const loadSessions = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const rows = await listAttendanceSessions();
+      setSessions(rows);
+      setSelectedId(current => rows.some(row => row.session_id === current) ? current : rows[0]?.session_id ?? "");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load attendance sessions.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadRoster = useCallback(async (sessionId: string) => {
+    if (!sessionId) { setRoster([]); return; }
+    setRosterLoading(true);
+    setError("");
+    try {
+      const rows = await listAttendanceRoster(sessionId);
+      setRoster(rows);
+      setStatuses(Object.fromEntries(rows.map(row => [row.student_profile_id, row.attendance_status ?? "present"])));
+      setReasons({});
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load the enrolled student roster.");
+      setRoster([]);
+    } finally {
+      setRosterLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadSessions(); }, [loadSessions]);
+  useEffect(() => { void loadRoster(selectedId); }, [selectedId, loadRoster]);
+
+  const selected = sessions.find(item => item.session_id === selectedId) ?? null;
+  const visible = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return roster.filter(row => !term || [row.full_name, row.student_number].join(" ").toLowerCase().includes(term));
+  }, [roster, query]);
+
+  const counts = useMemo(() => ({
+    present: roster.filter(row => row.attendance_status === "present").length,
+    late: roster.filter(row => row.attendance_status === "late").length,
+    absent: roster.filter(row => row.attendance_status === "absent").length,
+    excused: roster.filter(row => row.attendance_status === "excused").length,
+    pending: roster.filter(row => !row.attendance_status).length,
+  }), [roster]);
+
+  const saveMark = async (row: AttendanceRosterRow) => {
+    if (!selected) return;
+    const status = statuses[row.student_profile_id] ?? "present";
+    const existing = Boolean(row.attendance_record_id);
+    const reason = reasons[row.student_profile_id]?.trim() ?? "";
+    if (existing && !reason) {
+      notify("Provide a reason before changing an existing attendance record.");
+      return;
+    }
+    setBusyId(row.student_profile_id);
+    try {
+      await recordManualAttendance({
+        sessionId: selected.session_id,
+        studentProfileId: row.student_profile_id,
+        status,
+        reason: existing ? reason : undefined,
+      });
+      await loadRoster(selected.session_id);
+      notify(existing ? "Attendance correction saved and recorded in the audit history." : "Attendance marked and recorded in the audit history.");
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : "Unable to save this attendance record.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const sessionOptions = sessions.map(item => ({
+    value: item.session_id,
+    label: `${item.course_code} · ${item.section_name} · ${formatDate(item.session_date)} · ${item.status}`,
+  }));
+
+  return (
+    <>
+      <div className="hero-row">
+        <div>
+          <span className="page-title">Attendance Management</span>
+          <span className="page-subtitle">Review each class roster, record attendance manually and correct existing records with an audit reason.</span>
+        </div>
+        <Action variant="secondary" icon="refresh" disabled={loading} onClick={() => void loadSessions()}>
+          {loading ? "Refreshing…" : "Refresh"}
+        </Action>
+      </div>
+
+      <div className="status-banner">
+        <Icon name="shield" />
+        <div>
+          <strong>Attendance is linked to published timetable sessions</strong>
+          <span>Only actively enrolled and approved students appear. Staff actions are permission-checked by Supabase and recorded in the attendance audit history.</span>
+        </div>
+        <Badge tone="success">{role} access</Badge>
+      </div>
+
+      <div className="kpi-grid attendance-kpi-grid">
+        <Kpi label="Enrolled students" value={String(roster.length)} icon="users" tone="blue" />
+        <Kpi label="Present" value={String(counts.present)} icon="check" tone="green" />
+        <Kpi label="Late" value={String(counts.late)} icon="clock" tone="amber" />
+        <Kpi label="Absent / excused" value={String(counts.absent + counts.excused)} icon="file" tone="coral" />
+      </div>
+
+      <div className="card attendance-workspace">
+        <div className="attendance-session-picker">
+          <label className="field">
+            <span>Select class session</span>
+            <select className="field__control" value={selectedId} onChange={event => setSelectedId(event.target.value)} disabled={loading || sessions.length === 0}>
+              <option value="">Choose a class session</option>
+              {sessionOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+          {selected && <div className="attendance-session-summary">
+            <strong>{selected.course_title} · {selected.section_name}</strong>
+            <span>{formatDate(selected.session_date)} · {formatTime(selected.starts_at)}–{formatTime(selected.ends_at)} · {selected.instructor_name || "Instructor not assigned"}</span>
+            <Badge tone={toneFor(selected.status)}>{selected.status.replace("_", " ")}</Badge>
+            {selected.attendance_finalized_at && <Badge tone="warning">Finalised</Badge>}
+          </div>}
+        </div>
+
+        {error && <div className="form-message error">{error}</div>}
+        {loading ? <StateBlock icon="clock" title="Loading attendance sessions" detail="Retrieving sessions from the live timetable." /> :
+          sessions.length === 0 ? <StateBlock icon="calendar" title="No class sessions available" detail="Publish a timetable and wait for its class sessions to be generated." /> :
+          !selected ? <StateBlock icon="calendar" title="Select a session" detail="Choose a class session to view its enrolled students." /> :
+          rosterLoading ? <StateBlock icon="clock" title="Loading student roster" detail="Checking active enrolments for this session." /> :
+          roster.length === 0 ? <StateBlock icon="users" title="No active enrolled students" detail="Students appear here after they are approved and actively enrolled in this Section." /> :
+          <>
+            <div className="toolbar attendance-toolbar">
+              <label className="field attendance-search">
+                <span>Search students</span>
+                <input className="field__control" value={query} onChange={event => setQuery(event.target.value)} placeholder="Student name or ID" />
+              </label>
+              <span className="attendance-roster-count">{visible.length} of {roster.length} students</span>
+            </div>
+            <div className="attendance-roster-list">
+              {visible.map(row => {
+                const status = statuses[row.student_profile_id] ?? "present";
+                const existing = Boolean(row.attendance_record_id);
+                const isFinalized = Boolean(selected.attendance_finalized_at || row.finalized_at);
+                const locked = isFinalized && role !== "Super Admin";
+                return (
+                  <div className="attendance-roster-row" key={row.student_profile_id}>
+                    <div className="attendance-student">
+                      <strong>{row.full_name}</strong>
+                      <span>{row.student_number}</span>
+                      <small>{row.check_in_at ? `Check-in ${formatTime(row.check_in_at)} · ${row.check_in_method || "Recorded"}` : existing ? "No check-in time" : "Not yet marked"}</small>
+                    </div>
+                    <div className="attendance-mark-controls">
+                      <label className="field">
+                        <span>Attendance status</span>
+                        <select className="field__control" value={status} disabled={locked || busyId === row.student_profile_id} onChange={event => setStatuses(current => ({ ...current, [row.student_profile_id]: event.target.value as MarkStatus }))}>
+                          {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </select>
+                      </label>
+                      {existing && <label className="field">
+                        <span>Correction reason</span>
+                        <input className="field__control" value={reasons[row.student_profile_id] ?? ""} disabled={locked || busyId === row.student_profile_id} onChange={event => setReasons(current => ({ ...current, [row.student_profile_id]: event.target.value }))} placeholder="Required for changes" />
+                      </label>}
+                      <Action compact disabled={locked || busyId === row.student_profile_id || (existing && !reasons[row.student_profile_id]?.trim()) || status === row.attendance_status} onClick={() => void saveMark(row)}>
+                        {busyId === row.student_profile_id ? "Saving…" : existing ? "Save correction" : "Mark attendance"}
+                      </Action>
+                    </div>
+                    {isFinalized && role === "Super Admin" && <Badge tone="warning">Super Admin override</Badge>}
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        }
+      </div>
+      <div className="data-note"><Icon name="shield" size={15} />Manual attendance and corrections are saved directly to Supabase. Changing an existing record requires a reason. Super Admin can override finalised records; Admin and Instructor access remains restricted by Section assignment.</div>
+    </>
+  );
+}
