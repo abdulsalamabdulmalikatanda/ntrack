@@ -41,6 +41,20 @@ export async function listAttendanceRoster(sessionId: string): Promise<Attendanc
   return (data ?? []) as AttendanceRosterRow[];
 }
 
+export async function staffCheckInWithStudentQr(input: {
+  sessionId: string;
+  studentProfileId: string;
+  qrToken: string;
+}): Promise<void> {
+  const { error } = await getSupabaseClient().rpc("staff_check_in_student", {
+    p_session_id: input.sessionId,
+    p_student_profile_id: input.studentProfileId,
+    p_method: "student_id_qr",
+    p_student_qr_token: input.qrToken,
+  });
+  if (error) throw error;
+}
+
 export async function recordManualAttendance(input: {
   sessionId: string;
   studentProfileId: string;
