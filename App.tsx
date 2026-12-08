@@ -1605,6 +1605,7 @@ export default function App() {
     if(realAccount && (role==="Admin" || role==="Super Admin") && active==="Digital ID Management") return <DigitalIdManagementPage mode="management"/>;
     if(realAccount && (role==="Student" || role==="Instructor") && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role={role}/>;
     if(realAccount && active==="My Profile") return <ProfilePage role={role} notify={notify} onProfileUpdated={setAccountName}/>;
+    if(realAccount && role==="Instructor" && active==="Manual Attendance") return <LiveAttendancePage role="Instructor" notify={notify}/>;
     if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
