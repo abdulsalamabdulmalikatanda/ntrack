@@ -117,7 +117,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
           <span className="page-title">Attendance Management</span>
           <span className="page-subtitle">Review each class roster, record attendance manually and correct existing records with an audit reason.</span>
         </div>
-        <Action variant="secondary" icon="refresh" disabled={loading} onClick={() => void loadSessions()}>
+        <Action variant="secondary" icon="clock" disabled={loading} onClick={() => void loadSessions()}>
           {loading ? "Refreshing…" : "Refresh"}
         </Action>
       </div>
