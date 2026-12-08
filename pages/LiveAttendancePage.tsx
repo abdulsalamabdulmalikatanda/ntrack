@@ -424,7 +424,17 @@ export default function LiveAttendancePage({ role, notify }: Props) {
           </>
         }
       </div>
-      <div className="data-note"><Icon name="shield" size={15} />Manual attendance and corrections are saved directly to Supabase. Changing an existing record requires a reason. Super Admin can override finalised records; Admin and Instructor access remains restricted by Section assignment.</div>
+      {attendanceNotice && <div className="attendance-confirmation-backdrop" role="presentation" onClick={() => setAttendanceNotice(null)}>
+        <section className="attendance-confirmation" role="dialog" aria-modal="true" aria-labelledby="attendance-confirmation-title" onClick={event => event.stopPropagation()}>
+          <div className={`attendance-confirmation__icon attendance-confirmation__icon--${attendanceNotice.kind}`}><Icon name={attendanceNotice.kind === "success" ? "check" : "info"} size={24} /></div>
+          <h2 id="attendance-confirmation-title">{attendanceNotice.title}</h2>
+          <strong>{attendanceNotice.student}</strong>
+          <span className="attendance-confirmation__status">{attendanceNotice.status}</span>
+          <p>{attendanceNotice.detail}</p>
+          <Action onClick={() => setAttendanceNotice(null)}>Continue</Action>
+        </section>
+      </div>}
+      <div className="data-note"><Icon name="shield" size={15} />Manual attendance and corrections are saved directly to Supabase. Existing records show their current status; duplicate scans do not create duplicate attendance. Changing an existing record requires a reason.</div>
     </>
   );
 }
