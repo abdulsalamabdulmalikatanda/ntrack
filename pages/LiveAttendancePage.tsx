@@ -380,22 +380,41 @@ export default function LiveAttendancePage({ role, notify }: Props) {
                     <div className="attendance-student">
                       <strong>{row.full_name}</strong>
                       <span>{row.student_number}</span>
-                      <small>{row.check_in_at ? `Check-in ${formatTime(row.check_in_at)} · ${row.check_in_method || "Recorded"}` : existing ? "No check-in time" : "Not yet marked"}</small>
+                      <small className={existing ? "attendance-marked-label" : "attendance-pending-label"}>
+                        {existing
+                          ? `Marked ${labels[row.attendance_status ?? "present"]} · ${row.check_in_at ? formatTime(row.check_in_at) : "recorded"} · ${row.check_in_method === "student_id_qr" ? "QR scan" : row.check_in_method === "manual" ? "Manual" : "Attendance"}`
+                          : "Not yet marked"}
+                      </small>
                     </div>
                     <div className="attendance-mark-controls">
-                      <label className="field">
-                        <span>Attendance status</span>
-                        <select className="field__control" value={status} disabled={locked || busyId === row.student_profile_id} onChange={event => setStatuses(current => ({ ...current, [row.student_profile_id]: event.target.value as MarkStatus }))}>
-                          {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                        </select>
-                      </label>
-                      {existing && <label className="field">
-                        <span>Correction reason</span>
-                        <input className="field__control" value={reasons[row.student_profile_id] ?? ""} disabled={locked || busyId === row.student_profile_id} onChange={event => setReasons(current => ({ ...current, [row.student_profile_id]: event.target.value }))} placeholder="Required for changes" />
-                      </label>}
-                      <Action compact disabled={locked || busyId === row.student_profile_id || (existing && !reasons[row.student_profile_id]?.trim()) || status === row.attendance_status} onClick={() => void saveMark(row)}>
-                        {busyId === row.student_profile_id ? "Saving…" : existing ? "Save correction" : "Mark attendance"}
-                      </Action>
+                      {!existing ? (
+                        <div className="attendance-quick-marks">
+                          <span>Manual attendance</span>
+                          <div>
+                            {(["present", "late", "absent", "excused"] as MarkStatus[]).map(value => (
+                              <Action key={value} compact disabled={locked || busyId === row.student_profile_id} onClick={() => void saveMark(row, value)}>
+                                {busyId === row.student_profile_id ? "Saving…" : labels[value]}
+                              </Action>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <label className="field">
+                            <span>Change recorded status</span>
+                            <select className="field__control" value={status} disabled={locked || busyId === row.student_profile_id} onChange={event => setStatuses(current => ({ ...current, [row.student_profile_id]: event.target.value as MarkStatus }))}>
+                              {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                          </label>
+                          <label className="field">
+                            <span>Reason for correction</span>
+                            <input className="field__control" value={reasons[row.student_profile_id] ?? ""} disabled={locked || busyId === row.student_profile_id} onChange={event => setReasons(current => ({ ...current, [row.student_profile_id]: event.target.value }))} placeholder="Required to change a saved record" />
+                          </label>
+                          <Action compact disabled={locked || busyId === row.student_profile_id || !reasons[row.student_profile_id]?.trim() || status === row.attendance_status} onClick={() => void saveMark(row)}>
+                            {busyId === row.student_profile_id ? "Saving…" : "Save correction"}
+                          </Action>
+                        </>
+                      )}
                     </div>
                     {isFinalized && role === "Super Admin" && <Badge tone="warning">Super Admin override</Badge>}
                   </div>
