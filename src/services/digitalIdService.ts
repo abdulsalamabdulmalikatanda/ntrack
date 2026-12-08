@@ -61,6 +61,18 @@ export async function getMyDigitalIdCard(): Promise<DigitalIdCard | null> {
   return { ...(data as Omit<DigitalIdCard, "profile">), profile } as DigitalIdCard;
 }
 
+export async function getMyStudentIdQrSvg(): Promise<string> {
+  const { data, error } = await getSupabaseClient().functions.invoke("student-id-qr", {
+    body: {},
+  });
+  if (error) throw error;
+  const svg = (data as { svg?: string } | null)?.svg;
+  if (!svg || !svg.startsWith("<svg")) {
+    throw new Error("The secure student ID QR could not be generated.");
+  }
+  return svg;
+}
+
 export async function requestMyDigitalIdCard(): Promise<DigitalIdCard> {
   const supabase = getSupabaseClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
