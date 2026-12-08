@@ -151,7 +151,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
 
         const scanFrame = async () => {
           if (cancelled || !video) return;
-          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !scannerBusy) {
+          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
             try {
               const codes = await detector.detect(video);
               const value = codes.find(code => code.rawValue)?.rawValue;
@@ -181,7 +181,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
       stream?.getTracks().forEach(track => track.stop());
       if (video) video.srcObject = null;
     };
-  }, [scannerOpen, scannerBusy, handleQrToken]);
+  }, [scannerOpen, handleQrToken]);
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
     return roster.filter(row => !term || [row.full_name, row.student_number].join(" ").toLowerCase().includes(term));
