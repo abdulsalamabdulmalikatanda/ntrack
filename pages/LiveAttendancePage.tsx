@@ -114,12 +114,34 @@ export default function LiveAttendancePage({ role, notify }: Props) {
         studentProfileId: parts[1],
         qrToken: token,
       });
-      await loadRoster(selected.session_id);
+      const refreshed = await loadRoster(selected.session_id);
+      const student = refreshed.find(row => row.student_profile_id === parts[1]);
       setManualQrToken("");
       setScannerOpen(false);
-      notify("Student identity verified and attendance recorded.");
+      setAttendanceNotice({
+        kind: "success",
+        title: "Attendance marked successfully",
+        student: student?.full_name ?? "Student verified",
+        status: "Present",
+        detail: selected.course_title + " · " + selected.section_name + " · " + formatDate(selected.session_date) + ". Recorded using the student ID QR.",
+      });
+      notify((student?.full_name ?? "Student") + " marked Present.");
     } catch (cause) {
-      setScannerError(cause instanceof Error ? cause.message : "Unable to verify this student QR.");
+      const message = cause instanceof Error ? cause.message : "Unable to verify this student QR.";
+      if (/already been recorded|already marked|duplicate key/i.test(message)) {
+        const refreshed = await loadRoster(selected.session_id);
+        const student = refreshed.find(row => row.student_profile_id === parts[1]);
+        setScannerOpen(false);
+        setAttendanceNotice({
+          kind: "info",
+          title: "This student was already marked",
+          student: student?.full_name ?? "Student",
+          status: labels[student?.attendance_status ?? "present"],
+          detail: "The existing attendance record was kept. No duplicate record was created.",
+        });
+      } else {
+        setScannerError(message);
+      }
     } finally {
       setScannerBusy(false);
     }
