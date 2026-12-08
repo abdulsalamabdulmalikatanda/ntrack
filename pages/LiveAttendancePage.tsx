@@ -114,7 +114,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
     <>
       <div className="hero-row">
         <div>
-          <span className="page-title">Attendance Management</span>
+          <span className="page-title">{role === "Instructor" ? "Manual Attendance" : "Attendance Management"}</span>
           <span className="page-subtitle">Review each class roster, record attendance manually and correct existing records with an audit reason.</span>
         </div>
         <Action variant="secondary" icon="clock" disabled={loading} onClick={() => void loadSessions()}>
