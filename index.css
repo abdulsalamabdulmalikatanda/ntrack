@@ -1398,3 +1398,37 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .session-detail-meta { grid-template-columns: 1fr; }
   .session-actions .action { width: 100%; }
 }
+
+
+/* Live attendance workspace */
+.attendance-workspace { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.attendance-session-picker { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr); gap: 16px; align-items: end; }
+.attendance-session-summary { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.attendance-session-summary strong { color: var(--text); font-size: 12px; }
+.attendance-session-summary > span { color: var(--muted); font-size: 10px; }
+.attendance-toolbar { display: flex; align-items: end; gap: 14px; flex-wrap: wrap; }
+.attendance-search { flex: 1 1 260px; }
+.attendance-roster-count { color: var(--muted); font-size: 10px; padding: 10px 0; }
+.attendance-roster-list { display: flex; flex-direction: column; gap: 8px; }
+.attendance-roster-row { display: grid; grid-template-columns: minmax(160px, .85fr) minmax(340px, 1.6fr) auto; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.attendance-student { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.attendance-student strong { color: var(--text); font-size: 11px; overflow-wrap: anywhere; }
+.attendance-student span, .attendance-student small { color: var(--muted); font-size: 9px; }
+.attendance-mark-controls { display: grid; grid-template-columns: minmax(125px, .8fr) minmax(150px, 1fr) auto; align-items: end; gap: 10px; min-width: 0; }
+.attendance-mark-controls .field { min-width: 0; }
+.attendance-mark-controls .field > span { font-size: 9px; }
+.attendance-mark-controls .field__control { min-width: 0; }
+.attendance-kpi-grid { margin-bottom: 16px; }
+@media(max-width: 900px) {
+  .attendance-roster-row { grid-template-columns: 1fr; align-items: stretch; }
+  .attendance-mark-controls { grid-template-columns: minmax(130px, .8fr) minmax(160px, 1fr); }
+  .attendance-mark-controls .action { grid-column: 1 / -1; width: 100%; }
+}
+@media(max-width: 600px) {
+  .attendance-workspace { padding: 12px; }
+  .attendance-session-picker { grid-template-columns: 1fr; }
+  .attendance-mark-controls { grid-template-columns: 1fr; }
+  .attendance-mark-controls .action { grid-column: auto; }
+  .attendance-toolbar { align-items: stretch; }
+  .attendance-search { min-width: 100%; }
+}
