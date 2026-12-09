@@ -1515,3 +1515,35 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .certificate-print-overlay .modal__actions { display: none !important; }
   .live-workspace > *:not(.certificate-print-overlay) { display: none !important; }
 }
+
+.live-timetable-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+.live-timetable-card { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.live-timetable-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.live-timetable-card__top h3 { margin: 10px 0 4px; font-size: 18px; }
+.live-timetable-card__top p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
+.live-timetable-time { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 12px; background: var(--surface-subtle, #f4f6fa); }
+.live-timetable-time strong { font-size: 21px; letter-spacing: -0.02em; }
+.live-timetable-time span { color: var(--muted-foreground); font-size: 13px; }
+.live-timetable-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.live-timetable-details > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.live-timetable-details span { color: var(--muted-foreground); font-size: 11px; }
+.live-timetable-details strong { font-size: 13px; overflow-wrap: anywhere; }
+.live-timetable-meeting-link { display: inline-flex; align-self: flex-start; color: var(--primary); font-weight: 650; font-size: 13px; text-decoration: underline; }
+.live-timetable-sessions { border-top: 1px solid var(--border); padding-top: 12px; }
+.live-timetable-sessions .section-heading { margin-bottom: 10px; }
+.live-timetable-sessions .section-heading h4 { margin: 0; font-size: 14px; }
+.live-timetable-sessions .section-heading p { margin: 3px 0 0; color: var(--muted-foreground); font-size: 12px; }
+.live-timetable-session { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.live-timetable-session > div { display: flex; flex-direction: column; gap: 3px; }
+.live-timetable-session strong { font-size: 13px; }
+.live-timetable-session small, .live-timetable-no-sessions { color: var(--muted-foreground); font-size: 12px; }
+.live-timetable-no-sessions { margin: 0; }
+@media (max-width: 600px) {
+  .live-timetable-details { grid-template-columns: 1fr; }
+  .live-timetable-card__top { flex-wrap: wrap; }
+}
+@media print {
+  .live-timetable-grid { display: block; }
+  .live-timetable-card { break-inside: avoid; margin-bottom: 14px; box-shadow: none !important; }
+  .live-timetable-meeting-link { color: #111 !important; }
+}
