@@ -39,6 +39,22 @@ function emailContent(item: Notification): { subject: string; html: string; text
       html: '<div style="margin:0;background:#f4f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:32px"><p style="font-size:13px;font-weight:700;letter-spacing:1px;color:#3157a4">ONTELS ACADEMY</p><h1 style="font-size:24px">Application update</h1><p>Hello ' + name + ',</p><p>Thank you for applying to OnTels Academy. We are unable to approve your application at this time.</p><p style="padding:16px;background:#f7f8fa;border-radius:8px"><strong>Review note</strong><br>' + reason + '</p><p>If you need clarification, please contact the academy.</p><p style="font-size:12px;color:#667085;margin-top:32px">OnTels Academy · Powered by N-Tels</p></div></div>',
     };
   }
+  if (item.event_type === "student_absence") {
+    const studentNumber = escapeHtml(item.payload.student_number || "");
+    const courseTitle = escapeHtml(item.payload.course_title || "your scheduled class");
+    const sectionName = escapeHtml(item.payload.section_name || "");
+    const sessionDate = escapeHtml(item.payload.session_date || "");
+    const sessionStart = escapeHtml(item.payload.session_start || "");
+    const sessionEnd = escapeHtml(item.payload.session_end || "");
+    const dateText = sessionDate ? " on " + sessionDate : "";
+    const sectionText = sectionName ? " (" + sectionName + ")" : "";
+    const timeText = sessionStart ? " from " + sessionStart + (sessionEnd ? " to " + sessionEnd : "") : "";
+    return {
+      subject: "Attendance notice from OnTels Academy",
+      text: "Hello " + name + ", an absence has been recorded for your " + courseTitle + sectionText + dateText + timeText + ". Student ID: " + studentNumber + ". If you believe this record is incorrect, please contact your instructor or the academy office.",
+      html: '<div style="margin:0;background:#f4f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:32px"><p style="font-size:13px;font-weight:700;letter-spacing:1px;color:#3157a4">ONTELS ACADEMY</p><h1 style="font-size:24px">Attendance notice</h1><p>Hello ' + name + ',</p><p>An absence has been recorded for one of your scheduled class sessions.</p><p style="margin:24px 0;padding:16px;background:#eef3ff;border-radius:8px"><strong>' + courseTitle + '</strong><br>' + sectionName + '<br>' + sessionDate + '<br>' + sessionStart + (sessionEnd ? ' – ' + sessionEnd : '') + '</p><p>Student ID: <strong>' + studentNumber + '</strong></p><p>If you believe this record is incorrect, please contact your instructor or the academy office.</p><p style="font-size:12px;color:#667085;margin-top:32px">OnTels Academy · Powered by N-Tels</p></div></div>',
+    };
+  }
   throw new Error("UNSUPPORTED_NOTIFICATION_EVENT");
 }
 const encoder = new TextEncoder();
