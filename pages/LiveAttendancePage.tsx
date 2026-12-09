@@ -354,6 +354,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
               <label className="field attendance-search">
                 <span>Manual lookup — student name or ID</span>
                 <input className="field__control" value={query} onChange={event => setQuery(event.target.value)} placeholder="Enter student name or student ID" />
+                <small className="attendance-manual-help">Type a student ID such as ONT-26-005. The matching enrolled student appears below with direct attendance buttons.</small>
               </label>
               <span className="attendance-roster-count">Showing {visible.length} of {roster.length} enrolled · {roster.filter(row => Boolean(row.attendance_record_id)).length} marked</span>
               <Action compact icon="scan" disabled={selected.status !== "open" || scannerBusy} onClick={() => { setScannerError(""); setScannerOpen(true); }}>Scan student ID</Action>
