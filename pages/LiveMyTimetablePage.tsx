@@ -19,7 +19,8 @@ function effectiveRange(entry: MyTimetableEntry) {
 function nextSessions(entry: MyTimetableEntry): MyTimetableSession[] {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: entry.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const today = parts.find(part => part.type === "year")!.value + "-" + parts.find(part => part.type === "month")!.value + "-" + parts.find(part => part.type === "day")!.value;
-  return entry.sessions.filter(session => session.session_date >= today && session.status !== "cancelled").slice(0, 3);
+  const now = Date.now();
+  return entry.sessions.filter(session => session.session_date >= today && session.status !== "cancelled" && session.status !== "finalized" && new Date(session.ends_at).getTime() >= now).slice(0, 3);
 }
 
 export default function LiveMyTimetablePage({ role }: Props) {
