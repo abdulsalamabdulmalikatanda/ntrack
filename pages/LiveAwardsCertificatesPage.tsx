@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, Kpi, StateBlock } from "../components/ui";
 import {
-  calculateAwardEligibility, createAwardCriteria, getAwardWorkspace, listAwardEligibility, listMyCertificates,
+  calculateAwardEligibility, createAwardCriteria, getAwardWorkspace, listAwardEligibility, listMyCertificates, issueAwardCertificate,
   reviewAwardEligibility, type AwardCriteria, type AwardEligibilityRow, type AwardPeriodOption, type AwardCourseOption, type AwardSectionOption,
 } from "../src/services/awardService";
 
 type Props = { role: Role; notify: (message: string) => void };
-type CertificateRow = { id: string; certificate_number: string; status: string; issued_at: string; attendance_percentage: number | null; criteria_snapshot: Record<string, unknown>; storage_path: string | null; course_id: string; batch_id: string };
+type CertificateRow = { id: string; certificate_number: string; status: string; issued_at: string; attendance_percentage: number | null; criteria_snapshot: Record<string, unknown>; storage_path: string | null; course_id: string; batch_id: string; certificate_title: string; signatory_name: string | null; signatory_designation: string | null };
 const numberValue = (value: string) => value.trim() === "" ? null : Number(value);
 
 export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
@@ -17,6 +17,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [periods, setPeriods] = useState<AwardPeriodOption[]>([]);
   const [criteria, setCriteria] = useState<AwardCriteria[]>([]);
   const [certificates, setCertificates] = useState<CertificateRow[]>([]);
+  const [selectedCertificate, setSelectedCertificate] = useState<CertificateRow | null>(null);
   const [rows, setRows] = useState<AwardEligibilityRow[]>([]);
   const [selectedRun, setSelectedRun] = useState("");
   const [loading, setLoading] = useState(true);
@@ -35,10 +36,13 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [maximumAbsence, setMaximumAbsence] = useState("");
   const [excusedCounts, setExcusedCounts] = useState(false);
   const [reviewReason, setReviewReason] = useState("");
+  const [signatoryName, setSignatoryName] = useState("");
+  const [signatoryDesignation, setSignatoryDesignation] = useState("");
 
   const activeSections = useMemo(() => sections.filter(item => item.course_id === courseId && item.status === "active"), [sections, courseId]);
   const eligibleRows = useMemo(() => rows.filter(row => row.is_eligible), [rows]);
-  const approvedCount = useMemo(() => rows.filter(row => row.review_status === "approved").length, [rows]);
+  const approvedCount = useMemo(() => rows.filter(row => row.review_status === "approved" && !row.certificate_number).length, [rows]);
+  const issuedCount = useMemo(() => rows.filter(row => row.certificate_number).length, [rows]);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -103,6 +107,17 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     finally { setSaving(false); }
   };
 
+  const issue = async (row: AwardEligibilityRow) => {
+    if (!signatoryName.trim() || !signatoryDesignation.trim()) { setError("Enter the authorised signatory name and designation before issuing."); return; }
+    setSaving(true); setError("");
+    try {
+      const result = await issueAwardCertificate({ eligibilityId: row.eligibility_id, signatoryName, signatoryDesignation });
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      notify("Certificate " + result.certificate_number + " issued for " + row.student_name + ".");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to issue certificate."); }
+    finally { setSaving(false); }
+  };
+
   const review = async (row: AwardEligibilityRow, status: "approved" | "excluded") => {
     if (status === "excluded" && !reviewReason.trim()) { setError("Enter a reason before excluding a student."); return; }
     setSaving(true); setError("");
@@ -128,9 +143,23 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           <Badge tone={cert.status === "issued" ? "success" : "danger"}>{cert.status === "issued" ? "Verified record" : "Revoked"}</Badge>
           <span>Issued {new Date(cert.issued_at).toLocaleDateString("en-NG")}</span>
           {cert.attendance_percentage !== null && <span>Attendance: {Number(cert.attendance_percentage).toFixed(1)}%</span>}
-          <Action variant="secondary" disabled>Certificate PDF not yet available</Action>
+          <Action variant="secondary" disabled={cert.status !== "issued"} onClick={() => setSelectedCertificate(cert)}>View &amp; print certificate</Action>
         </div>)}</div>}
-    </div>;
+      {selectedCertificate && <div className="modal-backdrop"><div className="certificate-modal">
+        <div className="certificate">
+          <span className="cert-kicker">N-Tels · OnTells Academy</span>
+          <span className="cert-title">Certificate of Achievement</span>
+          <span className="cert-copy">This certificate is proudly presented to</span>
+          <strong>{String(selectedCertificate.criteria_snapshot?.student_name ?? "Student")}</strong>
+          <span className="cert-award">{selectedCertificate.certificate_title}</span>
+          <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.description ?? "In recognition of meeting the Academy's award criteria.")}</span>
+          <span className="cert-copy">Student ID: {String(selectedCertificate.criteria_snapshot?.student_number ?? "—")} · {String(selectedCertificate.criteria_snapshot?.course_title ?? "Course")}</span>
+          <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.academic_period_name ?? "Custom award period")} · Attendance: {selectedCertificate.attendance_percentage === null ? "—" : Number(selectedCertificate.attendance_percentage).toFixed(1) + "%"}</span>
+          <div className="cert-meta"><span>{selectedCertificate.signatory_name ?? String(selectedCertificate.criteria_snapshot?.signatory_name ?? "Authorised signatory")}<br/>{selectedCertificate.signatory_designation ?? String(selectedCertificate.criteria_snapshot?.signatory_designation ?? "")}</span><span>{selectedCertificate.certificate_number}<br/>Issued {new Date(selectedCertificate.issued_at).toLocaleDateString("en-NG")}<br/>Issued by N-Tels</span></div>
+        </div>
+        <div className="modal__actions"><Action variant="secondary" onClick={() => setSelectedCertificate(null)}>Close</Action><Action icon="download" onClick={() => window.print()}>Print / save PDF</Action></div>
+      </div></div>}
+    </div>; 
   }
 
   return <div className="live-workspace">
@@ -140,7 +169,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       <Kpi label="Award criteria" value={String(criteria.length)} change="Configured rules" icon="award" tone="blue"/>
       <Kpi label="Eligible in current review" value={String(eligibleRows.length)} change="Based on latest calculation" icon="check" tone="green"/>
       <Kpi label="Approved for issuance" value={String(approvedCount)} change="Administrator-reviewed students" icon="shield" tone="amber"/>
-      <Kpi label="Certificates issued" value="—" change="Issuance workflow is the next stage" icon="file" tone="blue"/>
+      <Kpi label="Certificates issued" value={String(issuedCount)} change="Issued in this calculation run" icon="file" tone="blue"/>
     </div>
     <div className="card report-filters">
       <div className="section-heading"><div><h3>Create award criteria</h3><p>Use an academic period or a custom date range. At least one eligibility rule is required.</p></div><Badge tone="neutral">Draft criteria</Badge></div>
@@ -168,12 +197,13 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     </div>
     {selectedRun && <div className="card">
       <div className="section-heading"><div><h3>Eligibility review</h3><p>Only finalised attendance records count. Cancelled sessions are excluded; excused records count only when configured.</p></div><Badge tone="success">{eligibleRows.length} eligible</Badge></div>
+      <div className="form-grid"><label>Authorised signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name"/></label><label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director"/></label></div>
       {rows.length === 0 ? <StateBlock icon="users" title="No enrolled students found" detail="This Section has no active enrolments for the selected period, or no students with an eligible enrolment window."/> :
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Student</th><th>Attendance</th><th>Present / Late / Absent / Excused</th><th>Eligibility</th><th>Review</th></tr></thead><tbody>
-        {rows.map(row => <tr key={row.eligibility_id}><td><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td>{row.attendance_percentage.toFixed(1)}%<small>{row.attendance_total} finalised records</small></td><td>{row.present_count} / {row.late_count} / {row.absent_count} / {row.excused_count}</td><td><Badge tone={row.is_eligible ? "success" : "danger"}>{row.is_eligible ? "Eligible" : "Not eligible"}</Badge></td><td>{!row.is_eligible ? "—" : row.review_status === "pending" ? <div className="hero-actions"><Action compact onClick={() => void review(row,"approved")} disabled={saving}>Approve</Action><Action compact variant="danger" onClick={() => void review(row,"excluded")} disabled={saving || !reviewReason.trim()}>Exclude</Action></div> : <Badge tone={row.review_status === "approved" ? "success" : "neutral"}>{row.review_status}</Badge>}</td></tr>)}
+        {rows.map(row => <tr key={row.eligibility_id}><td><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td>{row.attendance_percentage.toFixed(1)}%<small>{row.attendance_total} finalised records</small></td><td>{row.present_count} / {row.late_count} / {row.absent_count} / {row.excused_count}</td><td><Badge tone={row.is_eligible ? "success" : "danger"}>{row.is_eligible ? "Eligible" : "Not eligible"}</Badge></td><td>{row.certificate_number ? <><Badge tone="success">Issued</Badge><small>{row.certificate_number}</small></> : !row.is_eligible ? "—" : row.review_status === "pending" ? <div className="hero-actions"><Action compact onClick={() => void review(row,"approved")} disabled={saving}>Approve</Action><Action compact variant="danger" onClick={() => void review(row,"excluded")} disabled={saving || !reviewReason.trim()}>Exclude</Action></div> : row.review_status === "approved" ? <Action compact onClick={() => void issue(row)} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>Issue certificate</Action> : <Badge tone="neutral">Excluded</Badge>}</td></tr>)}
       </tbody></table></div>}
       <div className="form-grid"><label className="full-width">Exclusion reason<input value={reviewReason} onChange={event => setReviewReason(event.target.value)} placeholder="Required when excluding a student"/></label></div>
     </div>}
-    <p className="page-subtitle">Eligibility is a saved calculation snapshot. Recalculate after attendance corrections to create a fresh review run. Approval here is a review decision, not certificate issuance.</p>
+    <p className="page-subtitle">Eligibility is a saved calculation snapshot. Recalculate after attendance corrections to create a fresh review run. Approved students can be issued a numbered certificate after the authorised signatory is entered. Certificates are immutable after issue except for formal revocation.</p>
   </div>;
 }
