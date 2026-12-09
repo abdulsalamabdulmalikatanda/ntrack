@@ -145,7 +145,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           {cert.attendance_percentage !== null && <span>Attendance: {Number(cert.attendance_percentage).toFixed(1)}%</span>}
           <Action variant="secondary" disabled={cert.status !== "issued"} onClick={() => setSelectedCertificate(cert)}>View &amp; print certificate</Action>
         </div>)}</div>}
-      {selectedCertificate && <div className="modal-backdrop"><div className="certificate-modal">
+      {selectedCertificate && <div className="modal-backdrop certificate-print-overlay"><div className="certificate-modal">
         <div className="certificate">
           <span className="cert-kicker">N-Tels · OnTells Academy</span>
           <span className="cert-title">Certificate of Achievement</span>
@@ -155,7 +155,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.description ?? "In recognition of meeting the Academy's award criteria.")}</span>
           <span className="cert-copy">Student ID: {String(selectedCertificate.criteria_snapshot?.student_number ?? "—")} · {String(selectedCertificate.criteria_snapshot?.course_title ?? "Course")}</span>
           <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.academic_period_name ?? "Custom award period")} · Attendance: {selectedCertificate.attendance_percentage === null ? "—" : Number(selectedCertificate.attendance_percentage).toFixed(1) + "%"}</span>
-          <div className="cert-meta"><span>{selectedCertificate.signatory_name ?? String(selectedCertificate.criteria_snapshot?.signatory_name ?? "Authorised signatory")}<br/>{selectedCertificate.signatory_designation ?? String(selectedCertificate.criteria_snapshot?.signatory_designation ?? "")}</span><span>{selectedCertificate.certificate_number}<br/>Issued {new Date(selectedCertificate.issued_at).toLocaleDateString("en-NG")}<br/>Issued by N-Tels</span></div>
+          <span className="cert-copy">Verify: {window.location.origin}/verify-certificate/{selectedCertificate.certificate_number}</span><div className="cert-meta"><span>{selectedCertificate.signatory_name ?? String(selectedCertificate.criteria_snapshot?.signatory_name ?? "Authorised signatory")}<br/>{selectedCertificate.signatory_designation ?? String(selectedCertificate.criteria_snapshot?.signatory_designation ?? "")}</span><span>{selectedCertificate.certificate_number}<br/>Issued {new Date(selectedCertificate.issued_at).toLocaleDateString("en-NG")}<br/>Issued by N-Tels</span></div>
         </div>
         <div className="modal__actions"><Action variant="secondary" onClick={() => setSelectedCertificate(null)}>Close</Action><Action icon="download" onClick={() => window.print()}>Print / save PDF</Action></div>
       </div></div>}
