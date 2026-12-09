@@ -64,7 +64,7 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
   return <div className="live-workspace">
     <div className="hero-row">
       <div><span className="page-title">Attendance Reports &amp; Analytics</span><span className="page-subtitle">{role === "Instructor" ? "Attendance records for your assigned Sections." : role === "Admin" ? "Attendance records for your organisation." : "Attendance records across authorised institutions."}</span></div>
-      <div className="hero-actions"><Action variant="secondary" icon="refresh" onClick={() => setRefreshKey(value => value + 1)}>Refresh</Action><Action icon="download" disabled={!filtered.length || loading} onClick={() => downloadCsv(filtered)}>Export CSV</Action></div>
+      <div className="hero-actions"><Action variant="secondary" icon="arrow" onClick={() => setRefreshKey(value => value + 1)}>Refresh</Action><Action icon="download" disabled={!filtered.length || loading} onClick={() => downloadCsv(filtered)}>Export CSV</Action></div>
     </div>
     <div className="card report-filters">
       <label>From date<input type="date" value={fromDate} max={throughDate} onChange={event => setFromDate(event.target.value)} /></label>
