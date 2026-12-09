@@ -14,7 +14,7 @@ export type AwardEligibilityRow = {
   eligibility_id: string; student_profile_id: string; student_number: string; student_name: string;
   attendance_total: number; present_count: number; late_count: number; absent_count: number; excused_count: number;
   attendance_percentage: number; is_eligible: boolean; review_status: "pending" | "approved" | "excluded"; review_reason: string | null;
-  certificate_number: string | null; certificate_status: string | null;
+  certificate_id: string | null; certificate_number: string | null; certificate_status: string | null;
 };
 export type AwardRun = { id: string; award_criteria_id: string; from_date: string; through_date: string; calculated_at: string; result_count: number; criteria_snapshot: Record<string, unknown> };
 
@@ -88,6 +88,11 @@ export async function issueAwardCertificate(input: { eligibilityId: string; sign
   });
   if (error) throw error;
   return (Array.isArray(data) ? data[0] : data) as { certificate_id: string; certificate_number: string; certificate_title: string; issued_at: string; attendance_percentage: number };
+}
+
+export async function revokeAwardCertificate(certificateId: string, reason: string) {
+  const { error } = await getSupabaseClient().rpc("revoke_award_certificate", { p_certificate_id: certificateId, p_reason: reason.trim() });
+  if (error) throw error;
 }
 
 export async function verifyCertificate(certificateNumber: string) {
