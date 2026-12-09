@@ -12,7 +12,7 @@ import {
 
 type Props = { role: "Admin" | "Super Admin" | "Instructor"; notify: (message: string) => void };
 type MarkStatus = "present" | "late" | "absent" | "excused";
-type AttendanceNotice = { kind: "success" | "info"; title: string; student: string; status: string; detail: string };
+type AttendanceNotice = { kind: "success" | "info" | "error"; title: string; student: string; status: string; detail: string };
 const labels: Record<MarkStatus, string> = { present: "Present", late: "Late", absent: "Absent", excused: "Excused" };
 
 function formatDate(value: string) {
@@ -279,7 +279,13 @@ export default function LiveAttendancePage({ role, notify }: Props) {
       });
       notify(row.full_name + ": " + labels[status] + ".");
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : "Unable to save this attendance record.");
+      setAttendanceNotice({
+        kind: "error",
+        title: "Attendance could not be saved",
+        student: row.full_name,
+        status: labels[status],
+        detail: cause instanceof Error ? cause.message : "Please check the selected class and try again.",
+      });
     } finally {
       setBusyId("");
     }
@@ -337,7 +343,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
 
         {error && <div className="form-message error">{error}</div>}
         {selected && !["open", "closed", "finalized"].includes(selected.status) && <div className="form-message info">Attendance entry is available when this class session opens. Scheduled and cancelled sessions cannot accept attendance.</div>}
-        {selected?.attendance_finalized_at && role !== "Super Admin" && <div className="form-message info">Attendance has been finalised. Only Super Admin can make an audited override.</div>}
+        {selected?.attendance_finalized_at && role !== "Super Admin" && <div className="form-message info"><strong>This class attendance is finalised.</strong> New manual marks and changes are locked for Admins and Instructors. Only Super Admin can make an audited override. Choose another currently open class to take attendance.</div>}
         {loading ? <StateBlock icon="clock" title="Loading attendance sessions" detail="Retrieving sessions from the live timetable." /> :
           sessions.length === 0 ? <StateBlock icon="calendar" title="No class sessions available" detail="Publish a timetable and wait for its class sessions to be generated." /> :
           !selected ? <StateBlock icon="calendar" title="Select a session" detail="Choose a class session to view its enrolled students." /> :
@@ -346,10 +352,10 @@ export default function LiveAttendancePage({ role, notify }: Props) {
           <>
             <div className="toolbar attendance-toolbar">
               <label className="field attendance-search">
-                <span>Search students</span>
-                <input className="field__control" value={query} onChange={event => setQuery(event.target.value)} placeholder="Student name or ID" />
+                <span>Manual lookup — student name or ID</span>
+                <input className="field__control" value={query} onChange={event => setQuery(event.target.value)} placeholder="Enter student name or student ID" />
               </label>
-              <span className="attendance-roster-count">{visible.length} of {roster.length} students</span>
+              <span className="attendance-roster-count">Showing {visible.length} of {roster.length} enrolled · {roster.filter(row => Boolean(row.attendance_record_id)).length} marked</span>
               <Action compact icon="scan" disabled={selected.status !== "open" || scannerBusy} onClick={() => { setScannerError(""); setScannerOpen(true); }}>Scan student ID</Action>
             </div>
             {scannerOpen && <section className="attendance-qr-scanner">
@@ -426,7 +432,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
       </div>
       {attendanceNotice && <div className="attendance-confirmation-backdrop" role="presentation" onClick={() => setAttendanceNotice(null)}>
         <section className="attendance-confirmation" role="dialog" aria-modal="true" aria-labelledby="attendance-confirmation-title" onClick={event => event.stopPropagation()}>
-          <div className={`attendance-confirmation__icon attendance-confirmation__icon--${attendanceNotice.kind}`}><Icon name={attendanceNotice.kind === "success" ? "check" : "info"} size={24} /></div>
+          <div className={`attendance-confirmation__icon attendance-confirmation__icon--${attendanceNotice.kind}`}><Icon name={attendanceNotice.kind === "success" ? "check" : attendanceNotice.kind === "info" ? "shield" : "alert"} size={24} /></div>
           <h2 id="attendance-confirmation-title">{attendanceNotice.title}</h2>
           <strong>{attendanceNotice.student}</strong>
           <span className="attendance-confirmation__status">{attendanceNotice.status}</span>
