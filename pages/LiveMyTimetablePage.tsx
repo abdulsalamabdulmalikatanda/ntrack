@@ -3,7 +3,6 @@ import { Action, Badge, Kpi, StateBlock } from "../components/ui";
 import { listMyTimetable, type MyTimetableEntry, type MyTimetableSession } from "../src/services/myTimetableService";
 
 type Props = { role: "Student" | "Instructor" };
-const weekdayNames = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const shortWeekdayNames = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const formatDate = (value: string) => new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value + "T12:00:00"));
 const formatTime = (value: string) => value?.slice(0, 5) ?? "—";
@@ -18,7 +17,8 @@ function effectiveRange(entry: MyTimetableEntry) {
   return (entry.starts_on ? formatDate(entry.starts_on) : "Start date not set") + " – " + (entry.ends_on ? formatDate(entry.ends_on) : "Ongoing");
 }
 function nextSessions(entry: MyTimetableEntry): MyTimetableSession[] {
-  const today = new Date().toISOString().slice(0, 10);
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: entry.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const today = parts.find(part => part.type === "year")!.value + "-" + parts.find(part => part.type === "month")!.value + "-" + parts.find(part => part.type === "day")!.value;
   return entry.sessions.filter(session => session.session_date >= today && session.status !== "cancelled").slice(0, 3);
 }
 
