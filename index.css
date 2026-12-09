@@ -1504,3 +1504,6 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .attendance-confirmation p{margin:0 0 5px;color:var(--muted);font-size:12px;line-height:1.6}
 .attendance-confirmation .action{width:100%;justify-content:center}
 @media(max-width:600px){.attendance-quick-marks>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-quick-marks .action{justify-content:center}.attendance-confirmation{padding:22px 18px}}
+
+.attendance-confirmation__icon--error{background:rgba(190,55,55,.12);color:var(--danger,#bd3838)}
+.attendance-manual-help{display:block;margin-top:5px;color:var(--muted);font-size:11px;line-height:1.45}
