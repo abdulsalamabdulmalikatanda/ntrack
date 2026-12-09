@@ -20,7 +20,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [certificates, setCertificates] = useState<CertificateRow[]>([]);
   const [rows, setRows] = useState<AwardEligibilityRow[]>([]);
   const [selectedRun, setSelectedRun] = useState("");
-  const [selectedCriteria, setSelectedCriteria] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -39,7 +38,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [reviewReason, setReviewReason] = useState("");
 
   const activeSections = useMemo(() => sections.filter(item => item.course_id === courseId && item.status === "active"), [sections, courseId]);
-  const selectedSection = useMemo(() => sections.find(item => item.id === batchId) ?? null, [sections, batchId]);
   const eligibleRows = useMemo(() => rows.filter(row => row.is_eligible), [rows]);
   const approvedCount = useMemo(() => rows.filter(row => row.review_status === "approved").length, [rows]);
 
@@ -82,6 +80,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     setSaving(true); setError("");
     try {
       await createAwardCriteria({
+        organisationId: sections.find(item => item.id === batchId)?.organisation_id ?? "",
         courseId, batchId, awardName, description, calculationMode: mode,
         academicPeriodId: periodId, fromDate, throughDate,
         minimumAttendance: min, maximumLate: late, maximumAbsence: absent,
@@ -98,7 +97,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     setSaving(true); setError("");
     try {
       const result = await calculateAwardEligibility(item.id);
-      setSelectedCriteria(item.id);
       await openRun(result.calculation_run_id);
       notify("Eligibility calculated for " + result.result_count + " enrolled students; " + result.eligible_count + " currently meet the criteria.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to calculate eligibility."); }
