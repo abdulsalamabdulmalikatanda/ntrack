@@ -3,12 +3,11 @@ import type { Role } from "../types";
 import { Action, Badge, Kpi, SelectControl, StateBlock } from "../components/ui";
 import {
   calculateAwardEligibility, createAwardCriteria, getAwardWorkspace, listAwardEligibility, listMyCertificates,
-  reviewAwardEligibility, type AwardCriteria, type AwardEligibilityRow, type AwardPeriodOption, type AwardSectionOption, type AwardCourseOption,
+  reviewAwardEligibility, type AwardCriteria, type AwardEligibilityRow, type AwardPeriodOption, type AwardCourseOption,
 } from "../src/services/awardService";
 
 type Props = { role: Role; notify: (message: string) => void };
 type CertificateRow = { id: string; certificate_number: string; status: string; issued_at: string; attendance_percentage: number | null; criteria_snapshot: Record<string, unknown>; storage_path: string | null; course_id: string; batch_id: string };
-const dateLabel = (value: string) => new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value + "T12:00:00"));
 const numberValue = (value: string) => value.trim() === "" ? null : Number(value);
 
 export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
@@ -68,7 +67,8 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 
   const createCriteria = async () => {
     const min = numberValue(minimumAttendance), late = numberValue(maximumLate), absent = numberValue(maximumAbsence);
-    if (!courseId || !batchId || !awardName.trim() || (mode === "academic_period" && !periodId) ||
+    const organisationId = sections.find(item => item.id === batchId)?.organisation_id ?? "";
+    if (!organisationId || !courseId || !batchId || !awardName.trim() || (mode === "academic_period" && !periodId) ||
         (mode === "custom_range" && (!fromDate || !throughDate || fromDate > throughDate)) ||
         (min === null && late === null && absent === null) ||
         (min !== null && (!Number.isFinite(min) || min < 0 || min > 100)) ||
@@ -80,7 +80,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     setSaving(true); setError("");
     try {
       await createAwardCriteria({
-        organisationId: sections.find(item => item.id === batchId)?.organisation_id ?? "",
+        organisationId,
         courseId, batchId, awardName, description, calculationMode: mode,
         academicPeriodId: periodId, fromDate, throughDate,
         minimumAttendance: min, maximumLate: late, maximumAbsence: absent,
@@ -128,7 +128,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           <Badge tone={cert.status === "issued" ? "success" : "danger"}>{cert.status === "issued" ? "Verified record" : "Revoked"}</Badge>
           <span>Issued {new Date(cert.issued_at).toLocaleDateString("en-NG")}</span>
           {cert.attendance_percentage !== null && <span>Attendance: {Number(cert.attendance_percentage).toFixed(1)}%</span>}
-          <Action variant="secondary" disabled={!cert.storage_path || cert.status !== "issued"} onClick={() => notify("The certificate PDF file has not been attached to this record yet.")}>Download certificate</Action>
+          <Action variant="secondary" disabled>Certificate PDF not yet available</Action>
         </div>)}</div>}
     </div>;
   }
