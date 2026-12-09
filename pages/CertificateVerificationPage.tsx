@@ -24,12 +24,12 @@ export default function CertificateVerificationPage({ certificateNumber = "" }: 
   useEffect(() => { if (certificateNumber) void verify(certificateNumber); }, [certificateNumber]);
 
   return <div className="auth-shell certificate-verification-shell">
-    <div className="auth-brand"><div className="brand"><span className="brand__wordmark">N-Tels</span></div><span>OnTells Academy · Certificate verification</span></div>
+    <div className="auth-brand"><div className="brand"><strong>N-Tels</strong></div><span>OnTells Academy · Certificate verification</span></div>
     <div className="auth-panel"><div className="auth-card card">
       <span className="page-title">Verify a certificate</span>
       <span className="page-subtitle">Check whether an OnTells Academy certificate was officially issued and remains valid.</span>
       <label>Certificate verification number<input value={value} onChange={event => setValue(event.target.value)} placeholder="NTL-CERT-2026-XXXXXXXX"/></label>
-      <Action block onClick={() => void verify()} disabled={loading}>{loading ? "Checking…" : "Verify certificate"}</Action>
+      <Action onClick={() => void verify()} disabled={loading}>{loading ? "Checking…" : "Verify certificate"}</Action>
       {error && <StateBlock icon="alert" title="Verification could not be completed" detail={error}/>}
       {result && <div className="verification-result">
         <Badge tone={result.is_valid ? "success" : "danger"}>{result.is_valid ? "Valid certificate" : result.status === "revoked" ? "Certificate revoked" : "No matching certificate"}</Badge>
