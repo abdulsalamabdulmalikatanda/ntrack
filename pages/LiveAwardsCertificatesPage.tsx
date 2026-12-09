@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
-import { Action, Badge, Kpi, SelectControl, StateBlock } from "../components/ui";
+import { Action, Badge, Kpi, StateBlock } from "../components/ui";
 import {
   calculateAwardEligibility, createAwardCriteria, getAwardWorkspace, listAwardEligibility, listMyCertificates,
-  reviewAwardEligibility, type AwardCriteria, type AwardEligibilityRow, type AwardPeriodOption, type AwardCourseOption,
+  reviewAwardEligibility, type AwardCriteria, type AwardEligibilityRow, type AwardPeriodOption, type AwardCourseOption, type AwardSectionOption,
 } from "../src/services/awardService";
 
 type Props = { role: Role; notify: (message: string) => void };
