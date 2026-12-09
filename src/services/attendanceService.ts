@@ -71,3 +71,43 @@ export async function recordManualAttendance(input: {
   });
   if (error) throw error;
 }
+
+
+export type AttendanceReportRow = {
+  attendance_record_id: string;
+  session_id: string;
+  session_date: string;
+  session_status: string;
+  course_id: string;
+  course_code: string;
+  course_title: string;
+  programme_name: string | null;
+  batch_id: string;
+  section_name: string;
+  student_profile_id: string;
+  student_number: string;
+  student_name: string;
+  attendance_status: "present" | "late" | "absent" | "excused";
+  check_in_at: string | null;
+  check_in_method: string | null;
+  recorded_by_name: string | null;
+  finalized_at: string | null;
+};
+
+export async function listAttendanceReportRows(input: {
+  fromDate: string;
+  throughDate: string;
+  batchId?: string;
+  courseId?: string;
+  studentSearch?: string;
+}): Promise<AttendanceReportRow[]> {
+  const { data, error } = await getSupabaseClient().rpc("list_attendance_report_rows", {
+    p_from_date: input.fromDate,
+    p_through_date: input.throughDate,
+    p_batch_id: input.batchId || null,
+    p_course_id: input.courseId || null,
+    p_student_search: input.studentSearch?.trim() || null,
+  });
+  if (error) throw error;
+  return (data ?? []) as AttendanceReportRow[];
+}
