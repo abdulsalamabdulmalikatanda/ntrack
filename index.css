@@ -1507,3 +1507,11 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 
 .attendance-confirmation__icon--error{background:rgba(190,55,55,.12);color:var(--danger,#bd3838)}
 .attendance-manual-help{display:block;margin-top:5px;color:var(--muted);font-size:11px;line-height:1.45}
+
+@media print {
+  .certificate-print-overlay { position: absolute !important; inset: 0 !important; display: block !important; padding: 0 !important; background: white !important; }
+  .certificate-print-overlay .certificate-modal { width: 100% !important; max-width: none !important; }
+  .certificate-print-overlay .certificate { min-height: 92vh; box-shadow: none !important; }
+  .certificate-print-overlay .modal__actions { display: none !important; }
+  .live-workspace > *:not(.certificate-print-overlay) { display: none !important; }
+}
