@@ -3,7 +3,7 @@ import { Action, Badge, Icon, Kpi, StateBlock } from "../components/ui";
 import { listAttendanceReportRows, type AttendanceReportRow } from "../src/services/attendanceService";
 
 type Props = { role: "Admin" | "Super Admin" | "Instructor" };
-const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+const isoDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 const statusLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const csvCell = (value: unknown) => '"' + String(value ?? "").replaceAll('"', '""') + '"';
 function downloadCsv(rows: AttendanceReportRow[]) {
@@ -73,7 +73,7 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
       <label>Status<select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="excused">Excused</option></select></label>
       <Action onClick={() => setRefreshKey(value => value + 1)} disabled={loading || !fromDate || !throughDate}>Apply filters</Action>
     </div>
-    {error && <StateBlock title="Reports could not be loaded" description={error} />}
+    {error && <StateBlock icon="alert" title="Reports could not be loaded" detail={error} />}
     <div className="kpi-grid">
       <Kpi label="Attendance rate" value={rows.length ? rate.toFixed(1) + "%" : "—"} change="Present + late ÷ recorded attendance" icon="chart" tone="blue"/>
       <Kpi label="Present" value={String(totals.present)} change="Recorded present entries" icon="check" tone="green"/>
@@ -82,8 +82,8 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
     </div>
     <div className="card">
       <div className="section-heading"><div><h3>Attendance records</h3><p>{loading ? "Loading records…" : "Showing " + filtered.length + " of " + rows.length + " records. Maximum 5,000 rows per query."}</p></div><Badge tone={loading ? "neutral" : "success"}>{loading ? "Loading" : "Live data"}</Badge></div>
-      {loading ? <StateBlock title="Loading attendance report" description="Fetching authorised attendance records from OnTells Academy."/> :
-       filtered.length === 0 ? <StateBlock title="No attendance records found" description="Try a wider date range or clear the student/status filters. Only recorded attendance entries appear here."/> :
+      {loading ? <StateBlock icon="clock" title="Loading attendance report" detail="Fetching authorised attendance records from OnTells Academy."/> :
+       filtered.length === 0 ? <StateBlock icon="file" title="No attendance records found" detail="Try a wider date range or clear the student/status filters. Only recorded attendance entries appear here."/> :
        <div className="table-wrap"><table className="data-table"><thead><tr><th>Date</th><th>Course / Section</th><th>Student</th><th>Status</th><th>Check-in</th><th>Method</th><th>Recorded by</th></tr></thead><tbody>
         {filtered.map(row => <tr key={row.attendance_record_id}><td>{displayDate(row.session_date)}</td><td><strong>{row.course_code} · {row.course_title}</strong><small>{row.section_name}</small></td><td><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td><Badge tone={row.attendance_status === "present" ? "success" : row.attendance_status === "late" ? "warning" : row.attendance_status === "absent" ? "danger" : "neutral"}>{statusLabel(row.attendance_status)}</Badge></td><td>{displayTime(row.check_in_at)}</td><td>{row.check_in_method?.replaceAll("_", " ") || "—"}</td><td>{row.recorded_by_name || "System / unavailable"}</td></tr>)}
        </tbody></table></div>}
