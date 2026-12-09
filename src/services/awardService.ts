@@ -1,7 +1,7 @@
 import { getSupabaseClient } from "../lib/supabase";
 
 export type AwardCourseOption = { id: string; code: string; title: string; is_active: boolean };
-export type AwardSectionOption = { id: string; course_id: string; display_name: string; academic_period_id: string | null; status: string };
+export type AwardSectionOption = { id: string; organisation_id: string; course_id: string; display_name: string; academic_period_id: string | null; status: string };
 export type AwardPeriodOption = { id: string; name: string; code: string; starts_on: string | null; ends_on: string | null; status: string };
 export type AwardCriteria = {
   id: string; organisation_id: string; course_id: string; batch_id: string; academic_period_id: string | null;
@@ -21,7 +21,7 @@ export async function getAwardWorkspace() {
   const client = getSupabaseClient();
   const [courses, sections, periods, criteria] = await Promise.all([
     client.from("courses").select("id,code,title,is_active").order("title"),
-    client.from("training_batches").select("id,course_id,display_name,academic_period_id,status").in("status", ["active","completed"]).order("display_name"),
+    client.from("training_batches").select("id,organisation_id,course_id,display_name,academic_period_id,status").in("status", ["active","completed"]).order("display_name"),
     client.from("academic_periods").select("id,name,code,starts_on,ends_on,status").order("starts_on", { ascending: false }),
     client.from("award_criteria").select("*").order("created_at", { ascending: false }),
   ]);
@@ -35,7 +35,7 @@ export async function getAwardWorkspace() {
 }
 
 export async function createAwardCriteria(input: {
-  courseId: string; batchId: string; academicPeriodId?: string; awardName: string; description?: string;
+  organisationId: string; courseId: string; batchId: string; academicPeriodId?: string; awardName: string; description?: string;
   calculationMode: "academic_period" | "custom_range"; fromDate?: string; throughDate?: string;
   minimumAttendance?: number | null; maximumLate?: number | null; maximumAbsence?: number | null;
   excusedCountsAsPresent: boolean;
@@ -44,6 +44,7 @@ export async function createAwardCriteria(input: {
   const { data: auth } = await client.auth.getUser();
   if (!auth.user) throw new Error("Your session has expired. Sign in again.");
   const { error } = await client.from("award_criteria").insert({
+    organisation_id: input.organisationId,
     course_id: input.courseId, batch_id: input.batchId,
     academic_period_id: input.calculationMode === "academic_period" ? input.academicPeriodId : null,
     award_name: input.awardName.trim(), description: input.description?.trim() || null,
