@@ -25,6 +25,7 @@ import LiveTimetablePage from "./pages/LiveTimetablePage";
 import LiveClassSessionsPage from "./pages/LiveClassSessionsPage";
 import LiveAttendancePage from "./pages/LiveAttendancePage";
 import LiveAttendanceAuditPage from "./pages/LiveAttendanceAuditPage";
+import LiveAttendanceReportsPage from "./pages/LiveAttendanceReportsPage";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -1607,6 +1608,7 @@ export default function App() {
     if(realAccount && (role==="Student" || role==="Instructor") && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role={role}/>;
     if(realAccount && active==="My Profile") return <ProfilePage role={role} notify={notify} onProfileUpdated={setAccountName}/>;
     if(realAccount && role==="Instructor" && active==="Manual Attendance") return <LiveAttendancePage role="Instructor" notify={notify}/>;
+    if(realAccount && role!=="Student" && active.includes("Report")) return <LiveAttendanceReportsPage role={role as "Admin" | "Super Admin" | "Instructor"}/>;
     if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
