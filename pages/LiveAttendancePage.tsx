@@ -137,7 +137,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
           title: "This student was already marked",
           student: student?.full_name ?? "Student",
           status: labels[student?.attendance_status ?? "present"],
-          detail: "The existing attendance record was kept. No duplicate record was created.",
+          detail: (student?.full_name ?? "This student") + " is already marked " + labels[student?.attendance_status ?? "present"] + " for " + selected.course_title + " · " + selected.section_name + " · " + formatDate(selected.session_date) + ". " + (student?.recorded_by_name ? "Originally recorded by " + student.recorded_by_name + (student.recorded_by_role ? " (" + student.recorded_by_role.replace("_", " ") + ")" : "") + ". " : "") + "The existing record was kept; no duplicate was created.",
         });
       } else {
         setScannerError(message);
@@ -279,13 +279,26 @@ export default function LiveAttendancePage({ role, notify }: Props) {
       });
       notify(row.full_name + ": " + labels[status] + ".");
     } catch (cause) {
-      setAttendanceNotice({
-        kind: "error",
-        title: "Attendance could not be saved",
-        student: row.full_name,
-        status: labels[status],
-        detail: cause instanceof Error ? cause.message : "Please check the selected class and try again.",
-      });
+      const message = cause instanceof Error ? cause.message : "Please check the selected class and try again.";
+      const refreshed = await loadRoster(selected.session_id);
+      const current = refreshed.find(item => item.student_profile_id === row.student_profile_id);
+      if (current?.attendance_record_id && /reason when changing|already been recorded|already marked|duplicate key/i.test(message)) {
+        setAttendanceNotice({
+          kind: "info",
+          title: "This student was already marked",
+          student: current.full_name,
+          status: labels[current.attendance_status ?? "present"],
+          detail: current.full_name + " is already marked " + labels[current.attendance_status ?? "present"] + " for " + selected.course_title + " · " + selected.section_name + " · " + formatDate(selected.session_date) + ". " + (current.recorded_by_name ? "Originally recorded by " + current.recorded_by_name + (current.recorded_by_role ? " (" + current.recorded_by_role.replace("_", " ") + ")" : "") + ". " : "") + "No new attendance record was created. Use the separate correction controls and provide a reason only if a correction is intended.",
+        });
+      } else {
+        setAttendanceNotice({
+          kind: "error",
+          title: "Attendance could not be saved",
+          student: row.full_name,
+          status: labels[status],
+          detail: message,
+        });
+      }
     } finally {
       setBusyId("");
     }
