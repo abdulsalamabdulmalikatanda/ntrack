@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, Kpi, StateBlock } from "../components/ui";
 import {
-  calculateAwardEligibility, createAwardCriteria, getAwardWorkspace, listAwardEligibility, listMyCertificates, issueAwardCertificate,
+  calculateAwardEligibility, createAwardCriteria, getAwardWorkspace, listAwardEligibility, listMyCertificates, issueAwardCertificate, revokeAwardCertificate,
   reviewAwardEligibility, type AwardCriteria, type AwardEligibilityRow, type AwardPeriodOption, type AwardCourseOption, type AwardSectionOption,
 } from "../src/services/awardService";
 
@@ -118,6 +118,19 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     finally { setSaving(false); }
   };
 
+  const revoke = async (row: AwardEligibilityRow) => {
+    if (!row.certificate_id) return;
+    const reason = window.prompt("Enter the reason for revoking certificate " + row.certificate_number + ":");
+    if (!reason?.trim()) return;
+    setSaving(true); setError("");
+    try {
+      await revokeAwardCertificate(row.certificate_id, reason);
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      notify("Certificate " + row.certificate_number + " has been revoked.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to revoke certificate."); }
+    finally { setSaving(false); }
+  };
+
   const review = async (row: AwardEligibilityRow, status: "approved" | "excluded") => {
     if (status === "excluded" && !reviewReason.trim()) { setError("Enter a reason before excluding a student."); return; }
     setSaving(true); setError("");
@@ -200,7 +213,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       <div className="form-grid"><label>Authorised signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name"/></label><label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director"/></label></div>
       {rows.length === 0 ? <StateBlock icon="users" title="No enrolled students found" detail="This Section has no active enrolments for the selected period, or no students with an eligible enrolment window."/> :
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Student</th><th>Attendance</th><th>Present / Late / Absent / Excused</th><th>Eligibility</th><th>Review</th></tr></thead><tbody>
-        {rows.map(row => <tr key={row.eligibility_id}><td><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td>{row.attendance_percentage.toFixed(1)}%<small>{row.attendance_total} finalised records</small></td><td>{row.present_count} / {row.late_count} / {row.absent_count} / {row.excused_count}</td><td><Badge tone={row.is_eligible ? "success" : "danger"}>{row.is_eligible ? "Eligible" : "Not eligible"}</Badge></td><td>{row.certificate_number ? <><Badge tone="success">Issued</Badge><small>{row.certificate_number}</small></> : !row.is_eligible ? "—" : row.review_status === "pending" ? <div className="hero-actions"><Action compact onClick={() => void review(row,"approved")} disabled={saving}>Approve</Action><Action compact variant="danger" onClick={() => void review(row,"excluded")} disabled={saving || !reviewReason.trim()}>Exclude</Action></div> : row.review_status === "approved" ? <Action compact onClick={() => void issue(row)} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>Issue certificate</Action> : <Badge tone="neutral">Excluded</Badge>}</td></tr>)}
+        {rows.map(row => <tr key={row.eligibility_id}><td><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td>{row.attendance_percentage.toFixed(1)}%<small>{row.attendance_total} finalised records</small></td><td>{row.present_count} / {row.late_count} / {row.absent_count} / {row.excused_count}</td><td><Badge tone={row.is_eligible ? "success" : "danger"}>{row.is_eligible ? "Eligible" : "Not eligible"}</Badge></td><td>{row.certificate_number ? <><Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Issued" : "Revoked"}</Badge><small>{row.certificate_number}</small>{row.certificate_status === "issued" && <Action compact variant="danger" onClick={() => void revoke(row)} disabled={saving}>Revoke</Action>}</> : !row.is_eligible ? "—" : row.review_status === "pending" ? <div className="hero-actions"><Action compact onClick={() => void review(row,"approved")} disabled={saving}>Approve</Action><Action compact variant="danger" onClick={() => void review(row,"excluded")} disabled={saving || !reviewReason.trim()}>Exclude</Action></div> : row.review_status === "approved" ? <Action compact onClick={() => void issue(row)} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>Issue certificate</Action> : <Badge tone="neutral">Excluded</Badge>}</td></tr>)}
       </tbody></table></div>}
       <div className="form-grid"><label className="full-width">Exclusion reason<input value={reviewReason} onChange={event => setReviewReason(event.target.value)} placeholder="Required when excluding a student"/></label></div>
     </div>}
