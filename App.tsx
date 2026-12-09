@@ -29,6 +29,7 @@ import LiveAttendanceReportsPage from "./pages/LiveAttendanceReportsPage";
 import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
 import CertificateVerificationPage from "./pages/CertificateVerificationPage";
 import LiveMyTimetablePage from "./pages/LiveMyTimetablePage";
+import LiveMyAttendanceHistoryPage from "./pages/LiveMyAttendanceHistoryPage";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -1615,6 +1616,8 @@ export default function App() {
     if(realAccount && active==="Awards & Certificates" && (role==="Admin" || role==="Super Admin" || role==="Student")) return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
     if(realAccount && role==="Instructor" && active==="My Timetable") return <LiveMyTimetablePage role="Instructor"/>;
     if(realAccount && role==="Student" && active==="My Timetable") return <LiveMyTimetablePage role="Student"/>;
+    if(realAccount && role==="Instructor" && active==="Attendance History") return <LiveMyAttendanceHistoryPage role="Instructor"/>;
+    if(realAccount && role==="Student" && active==="Attendance History") return <LiveMyAttendanceHistoryPage role="Student"/>;
     if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
