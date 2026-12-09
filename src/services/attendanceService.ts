@@ -25,6 +25,8 @@ export type AttendanceRosterRow = {
   check_in_method: string | null;
   correction_reason: string | null;
   finalized_at: string | null;
+  recorded_by_name: string | null;
+  recorded_by_role: string | null;
 };
 
 export async function listAttendanceSessions(): Promise<AttendanceSessionOption[]> {
