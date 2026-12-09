@@ -28,7 +28,6 @@ export async function listMyTimetable(): Promise<MyTimetableEntry[]> {
   if (!timetables.length) return [];
 
   const batchIds = [...new Set(timetables.map(row => row.batch_id))];
-  const courseIds = [...new Set(timetables.map(row => row.batch_id))];
   const organisationIds = [...new Set(timetables.map(row => row.organisation_id))];
   const instructorIds = [...new Set(timetables.map(row => row.instructor_profile_id).filter((id): id is string => Boolean(id)))];
   const timetableIds = timetables.map(row => row.id);
