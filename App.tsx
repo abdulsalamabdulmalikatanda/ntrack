@@ -27,6 +27,7 @@ import LiveAttendancePage from "./pages/LiveAttendancePage";
 import LiveAttendanceAuditPage from "./pages/LiveAttendanceAuditPage";
 import LiveAttendanceReportsPage from "./pages/LiveAttendanceReportsPage";
 import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
+import CertificateVerificationPage from "./pages/CertificateVerificationPage";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -1651,7 +1652,7 @@ export default function App() {
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
   },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches,realAccount,liveOverview,liveStudents,liveInstructors,accountName]);
-  if(realAccount && !passwordRecovery && (accountStatus !== "approved")) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
+  const certificateVerificationPath = window.location.pathname.match(/^\\/verify-certificate\\/([^/]+)\\/?$/);\n  if(certificateVerificationPath) return <CertificateVerificationPage certificateNumber={decodeURIComponent(certificateVerificationPath[1])}/>;\n  if(realAccount && !passwordRecovery && (accountStatus !== "approved")) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
     <span className="page-title">{accountStatus === "pending" ? "Application awaiting approval" : accountStatus === "error" ? "Account access needs attention" : "Signed in to OnTells Academy"}</span>
     <span className="page-subtitle">{accountStatus === "pending" ? "Your student account is awaiting administrator review. Protected academic records and attendance remain restricted until approval." : accountStatus === "error" ? accountMessage : "Your email and password were verified successfully. The original dashboard is being connected to live institutional records in the next implementation stage. Sample records are intentionally not shown to real accounts."}</span>
     <button className="action action--primary auth-submit" type="button" onClick={() => void signOut()}>Sign out</button>
