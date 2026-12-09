@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Action, Badge, Icon, Kpi, StateBlock } from "../components/ui";
+import { Action, Badge, Kpi, StateBlock } from "../components/ui";
 import { listAttendanceReportRows, type AttendanceReportRow } from "../src/services/attendanceService";
 
 type Props = { role: "Admin" | "Super Admin" | "Instructor" };
@@ -34,6 +34,8 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
   const [throughDate, setThroughDate] = useState(() => isoDate(today));
   const [studentSearch, setStudentSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [courseFilter, setCourseFilter] = useState("all");
+  const [batchFilter, setBatchFilter] = useState("all");
   const [rows, setRows] = useState<AttendanceReportRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,14 +54,20 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
 
   useEffect(() => { void load(); }, [load]);
 
-  const filtered = useMemo(() => statusFilter === "all" ? rows : rows.filter(row => row.attendance_status === statusFilter), [rows, statusFilter]);
+  const courses = useMemo(() => Array.from(new Map(rows.map(row => [row.course_id, row.course_title])).entries()), [rows]);
+  const sections = useMemo(() => Array.from(new Map(rows.filter(row => courseFilter === "all" || row.course_id === courseFilter).map(row => [row.batch_id, row.section_name])).entries()), [rows, courseFilter]);
+  const filtered = useMemo(() => rows.filter(row =>
+    (statusFilter === "all" || row.attendance_status === statusFilter) &&
+    (courseFilter === "all" || row.course_id === courseFilter) &&
+    (batchFilter === "all" || row.batch_id === batchFilter)
+  ), [rows, statusFilter, courseFilter, batchFilter]);
   const totals = useMemo(() => ({
-    present: rows.filter(row => row.attendance_status === "present").length,
-    late: rows.filter(row => row.attendance_status === "late").length,
-    absent: rows.filter(row => row.attendance_status === "absent").length,
-    excused: rows.filter(row => row.attendance_status === "excused").length,
-  }), [rows]);
-  const rate = rows.length ? Math.round(((totals.present + totals.late) / rows.length) * 1000) / 10 : 0;
+    present: filtered.filter(row => row.attendance_status === "present").length,
+    late: filtered.filter(row => row.attendance_status === "late").length,
+    absent: filtered.filter(row => row.attendance_status === "absent").length,
+    excused: filtered.filter(row => row.attendance_status === "excused").length,
+  }), [filtered]);
+  const rate = filtered.length ? Math.round(((totals.present + totals.late) / filtered.length) * 1000) / 10 : 0;
 
   return <div className="live-workspace">
     <div className="hero-row">
@@ -70,6 +78,8 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
       <label>From date<input type="date" value={fromDate} max={throughDate} onChange={event => setFromDate(event.target.value)} /></label>
       <label>Through date<input type="date" value={throughDate} min={fromDate} onChange={event => setThroughDate(event.target.value)} /></label>
       <label>Find student<input type="search" value={studentSearch} placeholder="Name or student number" onChange={event => setStudentSearch(event.target.value)} /></label>
+      <label>Course<select value={courseFilter} onChange={event => { setCourseFilter(event.target.value); setBatchFilter("all"); }}><option value="all">All courses</option>{courses.map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
+      <label>Section<select value={batchFilter} onChange={event => setBatchFilter(event.target.value)}><option value="all">All Sections</option>{sections.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       <label>Status<select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="excused">Excused</option></select></label>
       <Action onClick={() => setRefreshKey(value => value + 1)} disabled={loading || !fromDate || !throughDate}>Apply filters</Action>
     </div>
