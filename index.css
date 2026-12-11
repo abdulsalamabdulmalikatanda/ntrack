@@ -1668,3 +1668,70 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .reports-page .data-table tbody td[data-label="Course / Section"] > *, .reports-page .data-table tbody td[data-label="Student"] > * { max-width:calc(100% - 100px); text-align:right; }
   .award-next-step { padding:14px; }
 }
+
+
+/* Focused Awards workspace: category selection first, student performance second. */
+.awards-workspace { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.award-category-picker,.award-category-management,.award-performance-panel { min-width:0; padding:18px; }
+.award-category-picker__heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; min-width:0; }
+.award-category-picker__heading h3 { margin:0; color:var(--text); font-size:15px; line-height:1.35; }
+.award-category-picker__heading p { margin:4px 0 0; color:var(--muted); font-size:11px; line-height:1.5; }
+.award-category-picker__controls { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px; margin-top:15px; }
+.award-category-select { display:flex; flex-direction:column; gap:6px; min-width:0; color:var(--muted); font-size:10px; font-weight:650; }
+.award-category-select select { width:100%; min-width:0; min-height:42px; padding:9px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface,#fff); color:var(--text); font:inherit; font-size:12px; }
+.award-category-context { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 0 0; color:var(--muted); font-size:10px; }
+.award-category-management { display:flex; flex-direction:column; gap:14px; }
+.award-category-list { display:flex; flex-direction:column; gap:8px; }
+.award-category-list__row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; padding:10px 12px; border:1px solid var(--border); border-radius:10px; }
+.award-category-list__row>div { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.award-category-list__row strong { color:var(--text); font-size:11px; overflow-wrap:anywhere; }
+.award-category-list__row span { color:var(--muted); font-size:10px; }
+.award-editor-divider { height:1px; background:var(--border); }
+.award-category-management .section-heading { margin:0; }
+.award-category-management .form-grid { margin-top:0; }
+.award-criteria-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.award-performance-panel { display:flex; flex-direction:column; gap:13px; }
+.award-performance-summary { display:flex; flex-wrap:wrap; gap:8px 18px; padding:10px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); color:var(--muted); font-size:10px; }
+.award-review-toolbar { margin:0; }
+.award-review-toolbar .hero-actions { justify-content:flex-end; }
+.award-signatory-fields { padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-secondary); }
+.award-signatory-fields>p { margin:0 0 9px; color:var(--muted); font-size:10px; font-weight:650; }
+.award-signatory-fields .form-grid { margin:0; }
+.award-student-list { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.award-student-list__tools { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 2px 3px; color:var(--muted); font-size:10px; }
+.award-student-list__tools>div { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.award-student-row { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(90px,.45fr) minmax(190px,1fr) minmax(130px,.7fr); align-items:center; gap:14px; min-width:0; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface,#fff); }
+.award-student-row__identity { display:flex; align-items:center; gap:10px; min-width:0; }
+.award-student-row__identity input { flex:0 0 auto; width:16px; height:16px; }
+.award-student-row__identity>div,.award-student-row__attendance { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.award-student-row__identity strong { color:var(--text); font-size:11px; overflow-wrap:anywhere; }
+.award-student-row__identity span,.award-student-row__attendance span { color:var(--muted); font-size:10px; }
+.award-student-row__attendance strong { color:var(--text); font-size:15px; font-variant-numeric:tabular-nums; }
+.award-student-row__breakdown { display:flex; flex-wrap:wrap; gap:5px 10px; color:var(--muted); font-size:10px; }
+.award-student-row__status { display:flex; align-items:center; justify-content:flex-start; gap:8px; flex-wrap:wrap; min-width:0; }
+@media(max-width:900px) {
+  .award-student-row { grid-template-columns:minmax(0,1fr) minmax(90px,.4fr); gap:9px 12px; }
+  .award-student-row__breakdown,.award-student-row__status { grid-column:1 / -1; }
+  .award-student-row__status { justify-content:space-between; }
+}
+@media(max-width:600px) {
+  .award-category-picker,.award-category-management,.award-performance-panel { padding:13px; }
+  .award-category-picker__heading { align-items:stretch; flex-direction:column; }
+  .award-category-picker__heading>.action { align-self:flex-start; }
+  .award-category-picker__controls { grid-template-columns:minmax(0,1fr); }
+  .award-category-picker__controls>.action { width:100%; justify-content:center; }
+  .award-category-management .form-grid,.award-signatory-fields .form-grid { grid-template-columns:minmax(0,1fr); }
+  .award-criteria-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+  .award-criteria-actions .action { width:100%; justify-content:center; }
+  .award-performance-summary { gap:7px 12px; }
+  .award-review-toolbar { align-items:stretch; }
+  .award-review-toolbar .hero-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .award-review-toolbar .action { min-width:0; justify-content:center; }
+  .award-student-list__tools { align-items:flex-start; flex-direction:column; }
+  .award-student-list__tools>div { width:100%; }
+  .award-student-row { grid-template-columns:minmax(0,1fr) auto; gap:9px; padding:11px; }
+  .award-student-row__identity { grid-column:1 / -1; }
+  .award-student-row__attendance { grid-column:1; }
+  .award-student-row__breakdown { grid-column:1 / -1; padding-top:7px; border-top:1px solid var(--border); }
+  .award-student-row__status { grid-column:1 / -1; justify-content:space-between; padding-top:7px; border-top:1px solid var(--border); }
+}
