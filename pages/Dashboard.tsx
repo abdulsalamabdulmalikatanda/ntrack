@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Role, IconName } from "../types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle } from "../components/ui";
 import { users } from "../data/demoData";
 import type { InstitutionOverview } from "../src/services/institutionWorkspaceService";
+import { listMyCertificates } from "../src/services/awardService";
 
 const sessionRows = [
   ["CSC-201", "Computer Studies", "Today · 09:00", "34 / 42", "In progress"],
@@ -24,7 +25,26 @@ const roleMetrics: Record<Role, [string, string, string, IconName, string][]> = 
 };
 
 
+type StudentDashboardCertificate = { id: string; certificate_number: string; status: string; issued_at: string; certificate_title: string; criteria_snapshot: Record<string, unknown> };
+
 export default function Dashboard({ role, navigate, openModal, liveOverview, displayName, isLiveAccount = false }: { role: Role; navigate: (page: string) => void; openModal: (type: string) => void; liveOverview?: InstitutionOverview | null; displayName?: string; isLiveAccount?: boolean }) {
+  const [studentCertificates, setStudentCertificates] = useState<StudentDashboardCertificate[]>([]);
+  const [studentCertificatesLoading, setStudentCertificatesLoading] = useState(false);
+  const [studentCertificatesError, setStudentCertificatesError] = useState("");
+  useEffect(() => {
+    if (!isLiveAccount || role !== "Student") return;
+    let active = true;
+    setStudentCertificatesLoading(true);
+    setStudentCertificatesError("");
+    void listMyCertificates().then(records => {
+      if (active) setStudentCertificates(records as StudentDashboardCertificate[]);
+    }).catch(error => {
+      if (active) setStudentCertificatesError(error instanceof Error ? error.message : "Unable to load your awards.");
+    }).finally(() => {
+      if (active) setStudentCertificatesLoading(false);
+    });
+    return () => { active = false; };
+  }, [isLiveAccount, role]);
   const firstName = (displayName || users[role].name).split(" ")[0].replace("Dr.", "").trim();
   if (liveOverview && role === "Super Admin") return <>
     <div className="hero-row"><div><span className="page-title">Institutional oversight</span><span className="page-subtitle">Live institutional overview for {liveOverview.organisation.name}.</span></div></div>
@@ -62,6 +82,26 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       </div>
     </div>
   </>;
+  if (isLiveAccount && role === "Student") {
+    const issued = studentCertificates.filter(certificate => certificate.status === "issued");
+    return <>
+      <div className="hero-row"><div><span className="page-title">Welcome, {firstName}</span><span className="page-subtitle">Your OnTells Academy learning and achievement overview.</span></div><Action variant="secondary" icon="award" onClick={() => navigate("Awards & Certificates")}>My awards</Action></div>
+      <div className="kpi-grid">
+        <Kpi label="Awards earned" value={String(issued.length)} change="Approved certificates" icon="award" tone="amber"/>
+      </div>
+      <div className="card quick-card">
+        <SectionTitle title="My awards & certificates" subtitle="Awards approved by your administrator appear here." action={<Action variant="ghost" compact onClick={() => navigate("Awards & Certificates")}>View all <Icon name="arrow" size={15}/></Action>}/>
+        {studentCertificatesLoading ? <div className="data-note">Loading your approved awards…</div> :
+          studentCertificatesError ? <div className="data-note">{studentCertificatesError}</div> :
+          issued.length === 0 ? <div className="data-note">You do not have an issued attendance award yet. When your Section results are approved, your certificate will appear here.</div> :
+          <div className="award-issued-register">{issued.slice(0,3).map(certificate => <div className="award-issued-row" key={certificate.id}>
+            <div><strong>{certificate.certificate_title || String(certificate.criteria_snapshot?.award_name ?? "Attendance Award")}</strong><span>{certificate.certificate_number} · Issued {new Date(certificate.issued_at).toLocaleDateString("en-NG")}</span></div>
+            <Badge tone="success">Issued</Badge>
+            <Action compact variant="secondary" onClick={() => navigate("Awards & Certificates")}>View certificate</Action>
+          </div>)}</div>}
+      </div>
+    </>;
+  }
   if (isLiveAccount) return <div className="card directory-card"><SectionTitle title="Live workspace setup" subtitle="This role is authenticated, but its live dashboard data has not been connected yet."/><div className="data-note">Your live course, timetable and attendance workspace will appear here once those services are connected to OnTells records.</div></div>;
 
   const action = role === "Student" ? ["Check in now","Check In","scan"] : role === "Instructor" ? ["Open scanner","QR Attendance Scanner","scan"] : ["Open attendance", role === "Admin" ? "Attendance Management" : "Attendance","plus"];
