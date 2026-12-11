@@ -1,0 +1,192 @@
+import { requireAdmin } from "../_shared/auth.ts";
+import { errorResponse, handlePreflight, jsonResponse, rejectDisallowedOrigin } from "../_shared/http.ts";
+
+const ORGANISATION_SLUG = "ontels-academy";
+
+function localDate(timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+Deno.serve(async (req: Request) => {
+  const preflight = handlePreflight(req);
+  if (preflight) return preflight;
+  const origin = req.headers.get("Origin");
+  const originError = rejectDisallowedOrigin(req);
+  if (originError) return originError;
+  if (req.method !== "GET") return errorResponse("METHOD_NOT_ALLOWED", "Use GET for this endpoint.", 405, origin);
+
+  try {
+    const auth = await requireAdmin(req, origin);
+    if (auth.response) return auth.response;
+    const { supabaseAdmin, reviewer } = auth.value;
+    if (reviewer.role === "instructor") {
+      return errorResponse("FORBIDDEN", "Institution-wide workspace data is not available to instructors.", 403, origin);
+    }
+
+    const { data: organisation, error: organisationError } = await supabaseAdmin
+      .from("organisations")
+      .select("id, name, timezone")
+      .eq("slug", ORGANISATION_SLUG)
+      .maybeSingle();
+
+    if (organisationError || !organisation) {
+      console.error("Institution workspace organisation lookup failed", organisationError?.code);
+      return errorResponse("ORGANISATION_NOT_FOUND", "The institution workspace is not configured.", 404, origin);
+    }
+    if (reviewer.role === "admin" && reviewer.organisation_id !== organisation.id) {
+      return errorResponse("FORBIDDEN", "You are not assigned to this institution.", 403, origin);
+    }
+
+    const url = new URL(req.url);
+    const resource = url.searchParams.get("resource") ?? "overview";
+
+    if (resource === "overview") {
+      const today = localDate(organisation.timezone ?? "Africa/Lagos");
+      const [students, instructors, batches, sessions] = await Promise.all([
+        supabaseAdmin.from("student_profiles").select("profile_id", { count: "exact", head: true })
+          .eq("organisation_id", organisation.id).eq("status", "active"),
+        supabaseAdmin.from("profiles").select("id", { count: "exact", head: true })
+          .eq("organisation_id", organisation.id).eq("role", "instructor").eq("is_active", true),
+        supabaseAdmin.from("training_batches").select("id", { count: "exact", head: true })
+          .eq("organisation_id", organisation.id).in("status", ["planned", "active"]),
+        supabaseAdmin.from("batch_sessions").select("id", { count: "exact", head: true })
+          .eq("organisation_id", organisation.id).eq("session_date", today),
+      ]);
+      const failed = [students, instructors, batches, sessions].find((result) => result.error);
+      if (failed?.error) {
+        console.error("Institution workspace overview query failed", failed.error.code);
+        return errorResponse("OVERVIEW_LOAD_FAILED", "Unable to load institutional overview.", 500, origin);
+      }
+      return jsonResponse({
+        success: true,
+        data: {
+          organisation: { id: organisation.id, name: organisation.name },
+          active_students: students.count ?? 0,
+          active_instructors: instructors.count ?? 0,
+          active_classes: batches.count ?? 0,
+          sessions_today: sessions.count ?? 0,
+        },
+      }, 200, origin);
+    }
+
+    if (resource === "students") {
+      const { data: students, error } = await supabaseAdmin.from("student_profiles")
+        .select("profile_id, student_number, admission_date, status, created_at")
+        .eq("organisation_id", organisation.id)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) {
+        console.error("Institution student directory query failed", error.code);
+        return errorResponse("STUDENT_DIRECTORY_FAILED", "Unable to load student records.", 500, origin);
+      }
+      const profileIds = (students ?? []).map((student: { profile_id: string }) => student.profile_id);
+      const [profilesResult, registrationsResult, enrolmentsResult] = await Promise.all([
+        profileIds.length
+          ? supabaseAdmin.from("profiles").select("id, full_name, email, phone, avatar_url, is_active, approval_status").in("id", profileIds)
+          : Promise.resolve({ data: [], error: null }),
+        profileIds.length
+          ? supabaseAdmin.from("student_registrations").select("profile_id, programme_name, programme_id, selected_course_names, status, submitted_at").eq("organisation_id", organisation.id).in("profile_id", profileIds).order("submitted_at", { ascending: false })
+          : Promise.resolve({ data: [], error: null }),
+        profileIds.length
+          ? supabaseAdmin.from("batch_enrolments").select("student_profile_id, course_id, batch_id, status").eq("organisation_id", organisation.id).in("student_profile_id", profileIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      const profileError = profilesResult.error;
+      const registrationError = registrationsResult.error;
+      const enrolmentError = enrolmentsResult.error;
+      if (profileError || registrationError || enrolmentError) {
+        console.error("Institution student detail query failed", profileError?.code ?? registrationError?.code ?? enrolmentError?.code);
+        return errorResponse("STUDENT_DIRECTORY_FAILED", "Unable to load complete student records.", 500, origin);
+      }
+      const registrations = registrationsResult.data ?? [];
+      const enrolments = enrolmentsResult.data ?? [];
+      const programmeIds = [...new Set(registrations.map((item: { programme_id: string | null }) => item.programme_id).filter(Boolean))] as string[];
+      const courseIds = [...new Set(enrolments.map((item: { course_id: string }) => item.course_id))];
+      const batchIds = [...new Set(enrolments.map((item: { batch_id: string }) => item.batch_id))];
+      const [programmesResult, coursesResult, batchesResult] = await Promise.all([
+        programmeIds.length ? supabaseAdmin.from("programmes").select("id, name").eq("organisation_id", organisation.id).in("id", programmeIds) : Promise.resolve({ data: [], error: null }),
+        courseIds.length ? supabaseAdmin.from("courses").select("id, code, title").eq("organisation_id", organisation.id).in("id", courseIds) : Promise.resolve({ data: [], error: null }),
+        batchIds.length ? supabaseAdmin.from("training_batches").select("id, batch_code, display_name").eq("organisation_id", organisation.id).in("id", batchIds) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (programmesResult.error || coursesResult.error || batchesResult.error) {
+        console.error("Institution student academic detail query failed", programmesResult.error?.code ?? coursesResult.error?.code ?? batchesResult.error?.code);
+        return errorResponse("STUDENT_DIRECTORY_FAILED", "Unable to load student academic details.", 500, origin);
+      }
+      const profileById = new Map((profilesResult.data ?? []).map((profile: {
+        id: string; full_name: string; email: string; phone: string | null; avatar_url: string | null; is_active: boolean; approval_status: string;
+      }) => [profile.id, profile]));
+      const registrationById = new Map<string, { programme_name: string | null; programme_id: string | null; selected_course_names: string[]; status: string }>();
+      for (const registration of registrations as Array<{ profile_id: string; programme_name: string | null; programme_id: string | null; selected_course_names: string[]; status: string }>) {
+        if (!registrationById.has(registration.profile_id)) registrationById.set(registration.profile_id, registration);
+      }
+      const programmeById = new Map((programmesResult.data ?? []).map((item: { id: string; name: string }) => [item.id, item.name]));
+      const courseById = new Map((coursesResult.data ?? []).map((item: { id: string; code: string; title: string }) => [item.id, item]));
+      const batchById = new Map((batchesResult.data ?? []).map((item: { id: string; batch_code: string; display_name: string }) => [item.id, item]));
+      return jsonResponse({
+        success: true,
+        data: (students ?? []).flatMap((student: {
+          profile_id: string; student_number: string; admission_date: string | null; status: string;
+        }) => {
+          const profile = profileById.get(student.profile_id);
+          if (!profile) return [];
+          const registration = registrationById.get(student.profile_id);
+          const studentEnrolments = enrolments.filter((item: { student_profile_id: string; status: string }) => item.student_profile_id === student.profile_id && item.status === "active");
+          const enrolledCourses = studentEnrolments.map((item: { course_id: string }) => courseById.get(item.course_id)).filter(Boolean);
+          const enrolledBatches = studentEnrolments.map((item: { batch_id: string }) => batchById.get(item.batch_id)).filter(Boolean);
+          const courses = [...new Set([...(registration?.selected_course_names ?? []), ...enrolledCourses.map((item: { code: string; title: string }) => item.title ? `${item.code} · ${item.title}` : item.code)])];
+          return [{
+            id: student.profile_id,
+            student_number: student.student_number,
+            full_name: profile.full_name,
+            email: profile.email,
+            phone: profile.phone,
+            avatar_url: profile.avatar_url,
+            is_active: student.status === "active" && profile.is_active === true,
+            status: student.status,
+            approval_status: profile.approval_status,
+            admission_date: student.admission_date,
+            programme: registration?.programme_name ?? (registration?.programme_id ? programmeById.get(registration.programme_id) : null) ?? "Not recorded",
+            courses,
+            batches: [...new Set(enrolledBatches.map((item: { batch_code: string; display_name: string }) => item.display_name || item.batch_code))],
+          }];
+        }),
+      }, 200, origin);
+    }
+
+    if (resource === "instructors") {
+      const { data: profiles, error } = await supabaseAdmin.from("profiles")
+        .select("id, full_name, email, avatar_url, is_active, created_at")
+        .eq("organisation_id", organisation.id)
+        .eq("role", "instructor")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) {
+        console.error("Institution instructor directory query failed", error.code);
+        return errorResponse("INSTRUCTOR_DIRECTORY_FAILED", "Unable to load instructor records.", 500, origin);
+      }
+      return jsonResponse({
+        success: true,
+        data: (profiles ?? []).map((profile: {
+          id: string; full_name: string; email: string; avatar_url: string | null; is_active: boolean;
+        }) => ({
+          id: profile.id,
+          employee_number: null,
+          full_name: profile.full_name,
+          email: profile.email,
+          department: "",
+          avatar_url: profile.avatar_url,
+          is_active: profile.is_active,
+        })),
+      }, 200, origin);
+    }
+
+    return errorResponse("UNKNOWN_RESOURCE", "Supported resources are overview, students and instructors.", 400, origin);
+  } catch (error) {
+    console.error("Unexpected institution workspace error", error instanceof Error ? error.name : "unknown");
+    return errorResponse("INTERNAL_ERROR", "An unexpected error occurred.", 500, origin);
+  }
+});

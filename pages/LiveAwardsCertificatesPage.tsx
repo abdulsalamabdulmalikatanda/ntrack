@@ -1,0 +1,280 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Role } from "../types";
+import { Action, Badge, StateBlock } from "../components/ui";
+import {
+  getAwardWorkspace, listAwardEligibility, listMyCertificates,
+  calculateSectionAttendanceAwards, approveAndIssueSectionAward, revokeAwardCertificate,
+  type AwardSectionOption, type AwardPeriodOption, type AwardEligibilityRow,
+} from "../src/services/awardService";
+
+type Props = { role: Role; notify: (message: string) => void };
+type CertificateRow = {
+  id: string; certificate_number: string; status: string; issued_at: string;
+  attendance_percentage: number | null; criteria_snapshot: Record<string, unknown>;
+  storage_path: string | null; course_id: string; batch_id: string;
+  certificate_title: string; signatory_name: string | null; signatory_designation: string | null;
+};
+
+type ModalSelectOption = { value: string; label: string; description?: string };
+function ModalSelect({ label, value, options, placeholder, onChange, searchable = true }: {
+  label: string; value: string; options: ModalSelectOption[]; placeholder: string;
+  onChange: (value: string) => void; searchable?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const selected = options.find(option => option.value === value);
+  const filtered = options.filter(option => (option.label + " " + (option.description ?? "")).toLowerCase().includes(query.trim().toLowerCase()));
+  return <div className="award-modal-select">
+    <span className="award-modal-select__label">{label}</span>
+    <button type="button" className="award-modal-select__trigger" onClick={() => { setQuery(""); setOpen(true); }} aria-haspopup="dialog" aria-expanded={open}>
+      <span className={selected ? "" : "is-placeholder"}>{selected?.label ?? placeholder}</span>
+      <span className="award-modal-select__chevron" aria-hidden="true">⌄</span>
+    </button>
+    {open && <div className="award-picker-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section className="award-picker-modal" role="dialog" aria-modal="true" aria-label={label + " options"}>
+        <div className="award-picker-modal__header">
+          <div><span className="award-picker-modal__eyebrow">Select an option</span><h3>{label}</h3></div>
+          <button type="button" className="award-picker-modal__close" onClick={() => setOpen(false)} aria-label="Close">×</button>
+        </div>
+        {searchable && <input autoFocus className="award-picker-modal__search" value={query} onChange={event => setQuery(event.target.value)} placeholder={"Search " + label.toLowerCase() + "…"} />}
+        <div className="award-picker-modal__options">
+          {filtered.length ? filtered.map(option => <button type="button" key={option.value} className={"award-picker-modal__option" + (option.value === value ? " is-selected" : "")} onClick={() => { onChange(option.value); setOpen(false); }}>
+            <span><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
+            {option.value === value && <span className="award-picker-modal__check">✓</span>}
+          </button>) : <p className="award-picker-modal__empty">No matching options found.</p>}
+        </div>
+        <div className="award-picker-modal__footer"><span>{filtered.length} option{filtered.length === 1 ? "" : "s"}</span><button type="button" onClick={() => setOpen(false)}>Close</button></div>
+      </section>
+    </div>}
+  </div>;
+}
+
+const awardTitle = (rank: number) => rank === 1 ? "Outstanding Attendance Award" : rank === 2 ? "Excellent Attendance Award" : "Consistent Attendance Award";
+
+export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
+  const isStudent = role === "Student";
+  const [sections, setSections] = useState<AwardSectionOption[]>([]);
+  const [periods, setPeriods] = useState<AwardPeriodOption[]>([]);
+  const [certificates, setCertificates] = useState<CertificateRow[]>([]);
+  const [selectedCertificate, setSelectedCertificate] = useState<CertificateRow | null>(null);
+  const [rows, setRows] = useState<AwardEligibilityRow[]>([]);
+  const [selectedSectionId, setSelectedSectionId] = useState("");
+  const [selectedPeriodId, setSelectedPeriodId] = useState("");
+  const [selectedRun, setSelectedRun] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [approvalOpen, setApprovalOpen] = useState(false);
+  const [signatoryName, setSignatoryName] = useState("");
+  const [signatoryDesignation, setSignatoryDesignation] = useState("");
+
+  const selectedSection = useMemo(() => sections.find(item => item.id === selectedSectionId) ?? null, [sections, selectedSectionId]);
+  const rankedWinners = useMemo(
+    () => rows.filter(row => row.is_eligible && row.rank_position !== null).sort((a, b) => (a.rank_position ?? 99) - (b.rank_position ?? 99)),
+    [rows],
+  );
+  const pendingWinners = rankedWinners.filter(row => row.review_status !== "approved" && !row.certificate_number);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      if (isStudent) {
+        setCertificates(await listMyCertificates() as CertificateRow[]);
+      } else {
+        const data = await getAwardWorkspace();
+        const availableSections = data.sections.filter(item => item.status === "active" || item.status === "completed");
+        setSections(availableSections);
+        setPeriods(data.periods);
+        setSelectedSectionId(current => current && availableSections.some(item => item.id === current)
+          ? current : (availableSections.find(item => item.status === "active")?.id ?? availableSections[0]?.id ?? ""));
+        setSelectedPeriodId(current => current || availableSections.find(item => item.id === selectedSectionId)?.academic_period_id || "");
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load Awards & Certificates.");
+    } finally {
+      setLoading(false);
+    }
+  }, [isStudent, selectedSectionId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (selectedSection?.academic_period_id) setSelectedPeriodId(selectedSection.academic_period_id);
+  }, [selectedSection?.academic_period_id]);
+
+  const calculate = async () => {
+    if (!selectedSectionId || !selectedPeriodId) {
+      setError("Select a Section and its academic period first.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    setRows([]);
+    setSelectedRun("");
+    try {
+      const result = await calculateSectionAttendanceAwards(selectedSectionId, selectedPeriodId);
+      setSelectedRun(result.calculation_run_id);
+      setRows(await listAwardEligibility(result.calculation_run_id));
+      notify("Attendance ranking calculated for " + result.result_count + " students in this Section. " + result.eligible_count + " award position(s) are available for review.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to calculate Section awards.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const approveWinners = async () => {
+    if (!signatoryName.trim() || !signatoryDesignation.trim()) {
+      setError("Enter the authorised signatory name and designation.");
+      return;
+    }
+    if (!pendingWinners.length) return;
+    setSaving(true);
+    setError("");
+    try {
+      for (const row of pendingWinners) {
+        await approveAndIssueSectionAward({
+          eligibilityId: row.eligibility_id,
+          signatoryName,
+          signatoryDesignation,
+        });
+      }
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      setApprovalOpen(false);
+      setSignatoryName("");
+      setSignatoryDesignation("");
+      notify(pendingWinners.length + " approved attendance award certificate(s) issued and added to student dashboards.");
+    } catch (cause) {
+      if (selectedRun) {
+        try { setRows(await listAwardEligibility(selectedRun)); } catch { /* keep the original action error */ }
+      }
+      setError(cause instanceof Error ? cause.message : "Unable to approve and issue the selected awards.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const revoke = async (row: AwardEligibilityRow) => {
+    if (!row.certificate_id) return;
+    const reason = window.prompt("Enter the reason for revoking certificate " + row.certificate_number + ":");
+    if (!reason?.trim()) return;
+    setSaving(true);
+    setError("");
+    try {
+      await revokeAwardCertificate(row.certificate_id, reason);
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      notify("Certificate " + row.certificate_number + " has been revoked.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to revoke certificate.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (isStudent) {
+    return <div className="live-workspace">
+      <div className="hero-row"><div><span className="page-title">My Awards &amp; Certificates</span><span className="page-subtitle">Your officially approved OnTells Academy awards and certificates.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>
+      {error && <StateBlock icon="alert" title="Certificates could not be loaded" detail={error}/>}
+      {loading ? <StateBlock icon="clock" title="Loading certificates" detail="Checking your issued certificate records."/> :
+        certificates.length === 0 ? <StateBlock icon="award" title="No awards issued yet" detail="When an administrator approves an attendance award for your Section, your certificate will appear here."/> :
+        <div className="award-gallery">{certificates.map(cert => <div className="card award-card" key={cert.id}>
+          <div className="award-seal"><span className="icon-placeholder">N</span></div>
+          <strong>{String(cert.criteria_snapshot?.award_name ?? cert.certificate_title ?? "Attendance Award")}</strong>
+          <span>{cert.certificate_number}</span>
+          <Badge tone={cert.status === "issued" ? "success" : "danger"}>{cert.status === "issued" ? "Verified record" : "Revoked"}</Badge>
+          <span>Issued {new Date(cert.issued_at).toLocaleDateString("en-NG")}</span>
+          <Action variant="secondary" disabled={cert.status !== "issued"} onClick={() => setSelectedCertificate(cert)}>View &amp; print certificate</Action>
+        </div>)}</div>}
+      {selectedCertificate && <div className="modal-backdrop certificate-print-overlay"><div className="certificate-modal">
+        <div className="certificate">
+          <img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/>
+          <span className="cert-kicker">Issued by Ntells · OnTells Academy</span>
+          <span className="cert-title">Certificate of Attendance Recognition</span>
+          <span className="cert-copy">This certificate is proudly presented to</span>
+          <strong>{String(selectedCertificate.criteria_snapshot?.student_name ?? "Student")}</strong>
+          <span className="cert-award">{selectedCertificate.certificate_title}</span>
+          <span className="cert-copy">Student ID: {String(selectedCertificate.criteria_snapshot?.student_number ?? "—")}</span>
+          <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.course_title ?? "Course")} · {String(selectedCertificate.criteria_snapshot?.section_name ?? "Section")}</span>
+          <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.academic_period_name ?? "Academic period")} · Attendance: {selectedCertificate.attendance_percentage === null ? "—" : Number(selectedCertificate.attendance_percentage).toFixed(1) + "%"}</span>
+          <span className="cert-copy">Verify: {window.location.origin}/verify-certificate/{selectedCertificate.certificate_number}</span>
+          <div className="cert-meta"><span>{selectedCertificate.signatory_name ?? String(selectedCertificate.criteria_snapshot?.signatory_name ?? "Authorised signatory")}<br/>{selectedCertificate.signatory_designation ?? String(selectedCertificate.criteria_snapshot?.signatory_designation ?? "")}</span><span>{selectedCertificate.certificate_number}<br/>Issued {new Date(selectedCertificate.issued_at).toLocaleDateString("en-NG")}<br/>Issued by Ntells</span></div>
+        </div>
+        <div className="modal__actions"><Action variant="secondary" onClick={() => setSelectedCertificate(null)}>Close</Action><Action icon="download" onClick={() => window.print()}>Print / save PDF</Action></div>
+      </div></div>}
+    </div>;
+  }
+
+  const sectionOptions = sections.map(item => ({ value: item.id, label: item.display_name, description: periods.find(period => period.id === item.academic_period_id)?.name ?? "Academic period" }));
+  const periodOptions = periods.filter(period => !selectedSection?.academic_period_id || period.id === selectedSection.academic_period_id)
+    .map(item => ({ value: item.id, label: item.name, description: item.code }));
+
+  return <div className="live-workspace awards-workspace">
+    <div className="hero-row">
+      <div><span className="page-title">Awards &amp; Certificates</span><span className="page-subtitle">Review the top three attendance performers in each Section.</span></div>
+      <Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading || saving}>Refresh</Action>
+    </div>
+    {error && <StateBlock icon="alert" title="Awards workspace needs attention" detail={error}/>}
+    <section className="card award-category-picker">
+      <div className="award-category-picker__heading">
+        <div><h3>Calculate Section awards</h3><p>The system ranks finalized attendance automatically. No award categories or attendance rules need to be created.</p></div>
+      </div>
+      {loading ? <StateBlock icon="clock" title="Loading Sections" detail="Reading your available Sections and academic periods."/> :
+        <div className="award-category-picker__controls section-award-filters">
+          <ModalSelect label="Section" value={selectedSectionId} placeholder="Choose a Section" options={sectionOptions}
+            onChange={value => { setSelectedSectionId(value); setSelectedRun(""); setRows([]); }} />
+          <ModalSelect label="Academic period" value={selectedPeriodId} placeholder="Choose an academic period" options={periodOptions}
+            onChange={value => { setSelectedPeriodId(value); setSelectedRun(""); setRows([]); }} />
+          <Action onClick={() => void calculate()} disabled={saving || !selectedSectionId || !selectedPeriodId}>{saving ? "Calculating…" : "Calculate top three"}</Action>
+        </div>}
+      {selectedSection && <p className="award-category-context">{selectedSection.display_name}<span>·</span>{periods.find(item => item.id === selectedPeriodId)?.name ?? "Academic period"}</p>}
+    </section>
+
+    {selectedRun && <section className="card award-performance-panel">
+      <div className="award-category-picker__heading">
+        <div><h3>Attendance award ranking</h3><p>Top three students for {selectedSection?.display_name ?? "the selected Section"}. Review and approve the results to issue certificates.</p></div>
+        <Badge tone={rankedWinners.length ? "success" : "neutral"}>{rankedWinners.length} of 3 positions filled</Badge>
+      </div>
+      {rankedWinners.length === 0 ? <StateBlock icon="award" title="No award positions available" detail="No students in this Section have finalized attendance records for the selected academic period yet."/> : <>
+        <div className="section-award-table-wrap">
+          <table className="section-award-table">
+            <thead><tr><th>Position</th><th>Student</th><th>Student ID</th><th>Decision</th></tr></thead>
+            <tbody>{rankedWinners.map(row => <tr key={row.eligibility_id}>
+              <td><strong>{row.rank_position === 1 ? "1st" : row.rank_position === 2 ? "2nd" : "3rd"}</strong><span>{awardTitle(row.rank_position ?? 0)}</span></td>
+              <td>{row.student_name}</td>
+              <td>{row.student_number}</td>
+              <td>{row.certificate_number
+                ? <Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Approved · certificate issued" : "Certificate revoked"}</Badge>
+                : row.review_status === "approved"
+                  ? <Badge tone="success">Approved</Badge>
+                  : <Badge tone="warning">Awaiting approval</Badge>}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        {pendingWinners.length > 0 && <div className="award-issue-panel">
+          <div><strong>Approve the top three</strong><span>Approval issues each selected student's certificate and makes it available in their dashboard.</span></div>
+          <div className="award-criteria-actions"><Action onClick={() => setApprovalOpen(true)} disabled={saving}>Review and approve awards</Action></div>
+        </div>}
+        {rankedWinners.some(row => row.certificate_number && row.certificate_status === "issued") && <div className="award-issued-register">
+          <h3>Issued attendance awards</h3>
+          {rankedWinners.filter(row => row.certificate_number).map(row => <div className="award-issued-row" key={row.eligibility_id}>
+            <div><strong>{row.student_name}</strong><span>{row.certificate_number}</span></div>
+            <Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Issued" : "Revoked"}</Badge>
+            {row.certificate_status === "issued" && <Action compact variant="danger" onClick={() => void revoke(row)} disabled={saving}>Revoke</Action>}
+          </div>)}
+        </div>}
+      </>}
+    </section>}
+
+    {approvalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setApprovalOpen(false); }}>
+      <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="section-award-approval-title">
+        <div className="modal__head"><div><span className="section-title__main" id="section-award-approval-title">Approve attendance awards</span><span>{pendingWinners.length} certificate(s) will be issued to the ranked students.</span></div><button className="icon-action" type="button" onClick={() => setApprovalOpen(false)} aria-label="Close">×</button></div>
+        <div className="form-grid">
+          <label>Authorised signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name"/></label>
+          <label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director"/></label>
+        </div>
+        <div className="modal__actions"><Action variant="secondary" onClick={() => setApprovalOpen(false)}>Cancel</Action><Action onClick={() => void approveWinners()} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>{saving ? "Approving…" : "Approve and issue certificates"}</Action></div>
+      </section>
+    </div>}
+  </div>;
+}

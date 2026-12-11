@@ -1,34 +1,57 @@
 import { useEffect, useMemo, useState, useRef, type ChangeEvent, type KeyboardEvent, type Dispatch, type SetStateAction } from "react";
 import type { Role, IconName } from "./types";
+import type { Session } from "@supabase/supabase-js";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle, SelectControl, StateBlock, Field, toneFor } from "./components/ui";
 import AuthScreen from "./pages/AuthScreen";
 import Dashboard from "./pages/Dashboard";
 import { users } from "./data/demoData";
+import { getSupabaseClient } from "./src/lib/supabase";
 import { initialTrainingShifts, initialTrainingBatches, initialBatchInstructorAssignments, type TrainingShift, type TrainingBatch, type TrainingBatchInstructorAssignment } from "./data/trainingBatches";
 import TrainingBatchesPage from "./pages/TrainingBatchesPage";
+import LiveTrainingBatchesPage from "./pages/LiveTrainingBatchesPage";
 import InstructorAssignmentsPage from "./pages/InstructorAssignmentsPage";
+import LiveInstructorAssignmentsPage from "./pages/LiveInstructorAssignmentsPage";
 import { initialAcademicCourses, initialAcademicStudents, initialAcademicInstructors, type AcademicInstructor } from "./data/academicData";
+import { getInstitutionOverview, listInstitutionStudents, listInstitutionInstructors, type InstitutionOverview, type InstitutionStudent, type InstitutionInstructor } from "./src/services/institutionWorkspaceService";
+import { updateStudentDetails, setStudentAccountStatus } from "./src/services/studentManagementService";
+import { listStudentRegistrations, reviewStudentRegistration, type StudentRegistration } from "./src/services/studentRegistrationService";
+import { listStaffAccounts, createStaffInvitation, updateAdminAccount, setAdminAccountStatus, updateInstructorAccount, setInstructorAccountStatus, resendStaffInvitation, cancelStaffInvitation, type StaffAccount } from "./src/services/staffManagementService";
+import { getInstructorWorkspace, type InstructorWorkspaceData, type InstructorBatch } from "./src/services/instructorWorkspaceService";
+import ProfilePage from "./pages/ProfilePage";
+import AcademicPeriodsPage from "./pages/AcademicPeriodsPage"; // Live Super Admin academic-period workspace
+import AcademicCataloguePage from "./pages/AcademicCataloguePage";
+import DigitalIdManagementPage from "./pages/DigitalIdManagementPage";
+import LiveTimetablePage from "./pages/LiveTimetablePage";
+import LiveClassSessionsPage from "./pages/LiveClassSessionsPage";
+import LiveAttendancePage from "./pages/LiveAttendancePage";
+import LiveAttendanceAuditPage from "./pages/LiveAttendanceAuditPage";
+import LiveAttendanceReportsPage from "./pages/LiveAttendanceReportsPage";
+import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
+import CertificateVerificationPage from "./pages/CertificateVerificationPage";
+import LiveMyTimetablePage from "./pages/LiveMyTimetablePage";
+import LiveMyAttendanceHistoryPage from "./pages/LiveMyAttendanceHistoryPage";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
     { label: "Dashboard", icon: "grid" },
+    { label: "Digital ID Management", icon: "id" },
     { label: "Admin Management", icon: "shield" },
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" },
     { label: "Instructors", icon: "users" },
-    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" },
+    { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" },
     { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
-    { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" },
+    { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Attendance Audit History", icon: "file" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
     { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Training Shifts", icon: "clock" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
-    { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
-    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Training Batches", icon: "calendar" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
+    { label: "Dashboard", icon: "grid" }, { label: "Digital ID Management", icon: "id" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
+    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" }, { label: "Reports", icon: "chart" },
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Settings", icon: "settings" },
   ],
   Instructor: [
-    { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
+    { label: "Dashboard", icon: "grid" }, { label: "Student Approvals", icon: "users" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
     { label: "Class Sessions", icon: "calendar" }, { label: "QR Attendance Scanner", icon: "scan" }, { label: "Manual Attendance", icon: "person" }, { label: "My Digital ID", icon: "id" },
     { label: "Attendance History", icon: "clock" }, { label: "Institution QR Poster", icon: "scan" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
@@ -66,6 +89,39 @@ const initialDeviceRecords:DeviceRecord[] = [
   {id:"DEV-005",owner:"Executive Office",ownerId:"STF-26-003",role:"Super Admin",device:"iPhone · Safari",platform:"iOS",lastSeen:"Today · 08:05",status:"Active"}
 ];
 
+function mapSupabaseRole(value: string): Role | null {
+  const roles: Record<string, Role> = { super_admin: "Super Admin", admin: "Admin", teacher: "Instructor", instructor: "Instructor", student: "Student" };
+  return roles[value] ?? null;
+}
+async function loadSupabaseAccount(userId: string): Promise<{ role: Role; status: "approved" | "pending"; full_name: string | null; email: string | null; avatar_url: string | null }> {
+  const supabase = getSupabaseClient();
+
+  // The clean-project foundation stores approval state directly on the
+  // trusted profile row. Do not query the legacy students table here.
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("role,is_active,full_name,email,avatar_url,organisation_id,approval_status")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) throw new Error("Your sign-in succeeded, but your OnTells profile was not found. Please contact the administrator.");
+  if (data.is_active === false) throw new Error("This account is inactive. Please contact OnTells Academy.");
+
+  // The database role is the sole source of workspace access.
+  const role = mapSupabaseRole(data.role ?? "");
+  if (!role) throw new Error("Your account role is not recognised. Please contact the administrator.");
+  if (role !== "Student" && !data.organisation_id) {
+    throw new Error("Your staff account is not yet linked to the OnTells organisation. Please contact the Super Admin.");
+  }
+
+  // Student approval is controlled by the server-maintained profile field.
+  // Any non-approved student state stays outside protected workspaces.
+  const status: "approved" | "pending" =
+    role === "Student" && data.approval_status !== "approved" ? "pending" : "approved";
+
+  return { role, status, full_name: data.full_name, email: data.email, avatar_url: data.avatar_url };
+}
 function activate(event: KeyboardEvent<HTMLElement>, action?: () => void) {
   if (event.key === "Enter" || event.key === " ") { event.preventDefault(); action?.(); }
 }
@@ -97,6 +153,134 @@ function DirectoryPage({ page, notify, role, idApprovals, setIdApprovals, profil
   </>;
 }
 
+function LiveDirectoryPage({ title, students, notify }: { title: string; students: InstitutionStudent[]; notify: (message: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("All students");
+  const [selected, setSelected] = useState<InstitutionStudent | null>(null);
+  const [editing, setEditing] = useState<InstitutionStudent | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editError, setEditError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [statusTarget, setStatusTarget] = useState<InstitutionStudent | null>(null);
+  const [statusReason, setStatusReason] = useState("");
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  const getStatus = (student: InstitutionStudent) => student.status === "suspended" ? "Suspended" : student.is_active ? "Active" : student.approval_status !== "approved" ? "Pending approval" : "Inactive";
+  const refreshStudents = async () => {
+    const { data: { session } } = await getSupabaseClient().auth.getSession();
+    if (!session?.access_token) throw new Error("Your sign-in session has expired. Please sign in again.");
+    return listInstitutionStudents(session.access_token);
+  };
+  const startEdit = (student: InstitutionStudent) => {
+    setEditing(student); setEditName(student.full_name); setEditPhone(student.phone ?? ""); setEditError(""); setSelected(null);
+  };
+  const saveStudent = async () => {
+    if (!editing) return;
+    if (editName.trim().length < 2 || editName.trim().length > 160) { setEditError("Enter a full name between 2 and 160 characters."); return; }
+    if (editPhone.trim().length > 30) { setEditError("Phone number must be 30 characters or fewer."); return; }
+    setSaving(true); setEditError("");
+    try {
+      const { data: { session } } = await getSupabaseClient().auth.getSession();
+      if (!session?.access_token) throw new Error("Your sign-in session has expired. Please sign in again.");
+      await updateStudentDetails({ accessToken: session.access_token, studentId: editing.id, fullName: editName.trim(), phone: editPhone.trim() });
+      const updated = await refreshStudents();
+      const fresh = updated.find(item => item.id === editing.id) ?? null;
+      setEditing(null);
+      if (fresh) setSelected(fresh);
+      notify("Student details saved to OnTels Academy and recorded in Audit Logs.");
+      // The parent reloads the live directory when this component is remounted.
+      window.dispatchEvent(new CustomEvent("ontells:student-directory-refresh"));
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : "Unable to save student details.");
+    } finally { setSaving(false); }
+  };
+  const confirmStatusChange = async () => {
+    if (!statusTarget) return;
+    setStatusBusy(true); setActionError("");
+    try {
+      const { data: { session } } = await getSupabaseClient().auth.getSession();
+      if (!session?.access_token) throw new Error("Your sign-in session has expired. Please sign in again.");
+      const nextStatus = getStatus(statusTarget) === "Suspended" ? "active" : "suspended";
+      await setStudentAccountStatus({ accessToken: session.access_token, studentId: statusTarget.id, status: nextStatus, reason: statusReason.trim() });
+      setStatusTarget(null); setSelected(null); setStatusReason("");
+      notify(statusTarget.full_name + (nextStatus === "suspended" ? " has been suspended. Sign-in access is blocked." : " has been reactivated."));
+      window.dispatchEvent(new CustomEvent("ontells:student-directory-refresh"));
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Unable to change student account status.");
+    } finally { setStatusBusy(false); }
+  };
+  const filtered = students.filter((student) => {
+    const haystack = [student.student_number, student.full_name, student.email, student.phone ?? "", student.programme, ...student.courses, ...student.batches].join(" ").toLowerCase();
+    const status = getStatus(student);
+    return haystack.includes(query.trim().toLowerCase()) && (filter === "All students" || status === filter);
+  });
+  const headers = ["Student ID", "Student", "Email", "Programme", "Courses", "Status"];
+  const exportRows = filtered.map((student) => [student.student_number, student.full_name, student.email, student.programme || "Not recorded", student.courses.join("; "), getStatus(student)]);
+  const csv = [headers, ...exportRows].map((row) => row.map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\n");
+  const activeCount = students.filter((student) => getStatus(student) === "Active").length;
+  const inactiveCount = students.filter((student) => getStatus(student) === "Inactive").length;
+  const suspendedCount = students.filter((student) => getStatus(student) === "Suspended").length;
+  const statusTone = (student: InstitutionStudent) => getStatus(student) === "Active" ? "success" : getStatus(student) === "Suspended" ? "danger" : "warning";
+  return <>
+    <div className="hero-row"><div><span className="page-title">{title}</span><span className="page-subtitle">Find and manage approved student records. Open a profile to see the full academic and contact details.</span></div><Action variant="secondary" icon="download" onClick={() => downloadFile("students.csv", csv)}>Export CSV</Action></div>
+    <div className="kpi-grid">
+      <Kpi label="Total students" value={students.length.toString()} change="Registered records" icon="users" tone="blue"/>
+      <Kpi label="Active students" value={activeCount.toString()} change="Currently active" icon="check" tone="green"/>
+      <Kpi label="Inactive students" value={(inactiveCount + suspendedCount).toString()} change="Inactive or suspended" icon="clock" tone="amber"/>
+    </div>
+    <div className="toolbar card student-directory-toolbar">
+      <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search students" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, ID, email, programme or course…"/></div>
+      <SelectControl options={["All students", "Active", "Inactive", "Suspended"]} value={filter} onChange={setFilter}/>
+    </div>
+    <div className="student-directory-list" aria-label="Student directory">
+      {filtered.map((student) => <article className="card student-directory-item" key={student.student_number}>
+        <div className="student-directory-identity">
+          {student.avatar_url ? <img className="avatar" src={student.avatar_url} alt=""/> : <span className="avatar">{student.full_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}
+          <div><strong>{student.full_name}</strong><span>{student.student_number}</span></div>
+        </div>
+        <div className="student-directory-programme"><span>Programme</span><strong>{student.programme || "Not recorded"}</strong></div>
+        <div className="student-directory-status"><Badge tone={statusTone(student)}>{getStatus(student)}</Badge></div>
+        <div className="student-directory-actions">
+          <Action compact variant="secondary" icon="person" onClick={() => setSelected(student)}>View</Action>
+          <Action compact variant="secondary" icon="file" onClick={() => startEdit(student)}>Edit</Action>
+          {student.status !== "graduated" && student.status !== "withdrawn" && student.approval_status === "approved" && <Action compact variant={getStatus(student) === "Suspended" ? "primary" : "secondary"} icon={getStatus(student) === "Suspended" ? "check" : "shield"} onClick={() => { setStatusTarget(student); setStatusReason(""); setActionError(""); }}>{getStatus(student) === "Suspended" ? "Reactivate" : "Suspend"}</Action>}
+        </div>
+      </article>)}
+      {filtered.length === 0 && <div className="card student-directory-empty"><StateBlock icon="search" title="No matching students" detail="Try another search term or status filter."/></div>}
+    </div>
+    {selected && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
+      <div className="modal compact-modal student-profile-modal" role="dialog" aria-modal="true" aria-labelledby="student-profile-title">
+        <div className="modal__head"><div><span className="section-title__main" id="student-profile-title">Student profile</span><span>Full student and academic information</span></div><button className="icon-action" type="button" onClick={() => setSelected(null)} aria-label="Close student profile"><Icon name="close"/></button></div>
+        <div className="profile-summary">{selected.avatar_url ? <img className="avatar" src={selected.avatar_url} alt=""/> : <span className="avatar">{selected.full_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>}<div><strong>{selected.full_name}</strong><span>{selected.student_number}</span></div><Badge tone={statusTone(selected)}>{getStatus(selected)}</Badge></div>
+        <div className="audit-detail-grid">
+          <div><span>Full name</span><strong>{selected.full_name}</strong></div><div><span>Student ID</span><strong>{selected.student_number}</strong></div>
+          <div><span>Email</span><strong>{selected.email}</strong></div><div><span>Phone</span><strong>{selected.phone || "Not provided"}</strong></div>
+          <div><span>Programme</span><strong>{selected.programme || "Not recorded"}</strong></div><div><span>Admission date</span><strong>{selected.admission_date || "Not recorded"}</strong></div>
+          <div><span>Approval</span><strong>{selected.approval_status || "Not recorded"}</strong></div><div><span>Account status</span><strong>{getStatus(selected)}</strong></div>
+          <div className="audit-detail-reason"><span>Courses</span><strong>{selected.courses.length ? selected.courses.join(", ") : "No course records yet"}</strong></div>
+          <div className="audit-detail-reason"><span>Training batches</span><strong>{selected.batches.length ? selected.batches.join(", ") : "No batch enrolments yet"}</strong></div>
+        </div>
+        <div className="modal__actions"><Action variant="secondary" onClick={() => setSelected(null)}>Close</Action><Action onClick={() => startEdit(selected)}>Edit student</Action>{selected.approval_status === "approved" && selected.status !== "graduated" && selected.status !== "withdrawn" && <Action variant={getStatus(selected) === "Suspended" ? "primary" : "secondary"} onClick={() => { setStatusTarget(selected); setStatusReason(""); setActionError(""); }}> {getStatus(selected) === "Suspended" ? "Reactivate" : "Suspend"} </Action>}</div>
+      </div>
+    </div>}
+    {editing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setEditing(null); }}><div className="modal compact-modal staff-edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-student-title">
+      <div className="modal__head"><div><span className="section-title__main" id="edit-student-title">Edit student information</span><span>{editing.student_number} · Email changes require a separate verification process.</span></div><button className="icon-action" type="button" onClick={() => setEditing(null)} disabled={saving} aria-label="Close edit form"><Icon name="close"/></button></div>
+      <Field label="Full name" value={editName} onChange={setEditName}/><Field label="Phone number" value={editPhone} inputType="tel" onChange={setEditPhone}/>
+      <div className="security-note"><Icon name="shield"/><div><strong>Protected account information</strong><span>Student ID, email, programme, courses and admission date are not editable in this form.</span></div></div>
+      {editError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{editError}</div>}
+      <div className="modal__actions"><Action variant="secondary" onClick={() => setEditing(null)} disabled={saving}>Cancel</Action><Action onClick={() => void saveStudent()} disabled={saving}>{saving ? "Saving…" : "Save changes"}</Action></div>
+    </div></div>}
+    {statusTarget && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !statusBusy) setStatusTarget(null); }}><div className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="student-status-title">
+      <div className="modal__head"><div><span className="section-title__main" id="student-status-title">{getStatus(statusTarget) === "Suspended" ? "Reactivate student account?" : "Suspend student account?"}</span><span>{statusTarget.full_name} · {statusTarget.student_number}</span></div><button className="icon-action" type="button" onClick={() => setStatusTarget(null)} disabled={statusBusy} aria-label="Close confirmation"><Icon name="close"/></button></div>
+      <div className="security-note"><Icon name="shield"/><div><strong>{getStatus(statusTarget) === "Suspended" ? "Restore student access" : "Student sign-in will be blocked"}</strong><span>{getStatus(statusTarget) === "Suspended" ? "The student will be able to sign in again and access their approved workspace." : "The account will be suspended in the database and Supabase sign-in access will be blocked. Existing academic records are retained."}</span></div></div>
+      <Field label="Reason (optional)" value={statusReason} onChange={setStatusReason} placeholder="Add a short administrative reason"/>
+      {actionError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{actionError}</div>}
+      <div className="modal__actions"><Action variant="secondary" onClick={() => setStatusTarget(null)} disabled={statusBusy}>Cancel</Action><Action variant={getStatus(statusTarget) === "Suspended" ? "primary" : "danger"} onClick={() => void confirmStatusChange()} disabled={statusBusy}>{statusBusy ? "Updating…" : getStatus(statusTarget) === "Suspended" ? "Confirm reactivation" : "Confirm suspension"}</Action></div>
+    </div></div>}
+  </>;
+}
 function RecordModal({ title, page, onClose, onSave }: { title: string; page: string; onClose:()=>void; onSave:()=>void }) {
   const [name,setName]=useState(""); const [code,setCode]=useState(""); const [error,setError]=useState("");
   const save=()=>{if(!name.trim()||!code.trim()) setError("Complete both required fields."); else onSave();};
@@ -105,7 +289,7 @@ function RecordModal({ title, page, onClose, onSave }: { title: string; page: st
 
 
 
-type StaffRecord = { id:string; name:string; email:string; department:string; assignments:string; status:"Invited"|"Active"|"Suspended"|"Cancelled" };
+type StaffRecord = { id:string; profileId?:string; name:string; email:string; phone?:string; department:string; assignments:string; invitationId?:string|null; createdAt?:string; status:"Invited"|"Active"|"Suspended"|"Cancelled"|"Invitation expired" };
 const demoStaff:Record<"Admin"|"Instructor",StaffRecord[]> = {
  Admin:[
   {id:"ADM-001",name:"Olivia West",email:"olivia@northbridge.edu",department:"Administration",assignments:"Institution-wide",status:"Active"},
@@ -120,21 +304,26 @@ const staffCourseOptions=[
  {course:"DES-110 · Design Principles",sections:["Section A"]},
  {course:"MAT-203 · Applied Mathematics",sections:["Section A","Section B"]}
 ];
-function StaffManagementPage({page,role,notify,idApprovals,setIdApprovals,profilePhotos,setAuditEntries,batches,batchAssignments,setBatchAssignments,instructors,setInstructors}:{page:string;role:Role;notify:(message:string)=>void;idApprovals:IdApprovalRecord[];setIdApprovals:Dispatch<SetStateAction<IdApprovalRecord[]>>;profilePhotos:Partial<Record<Role,string>>;setAuditEntries:Dispatch<SetStateAction<AttendanceAuditEntry[]>>;batches:TrainingBatch[];batchAssignments:TrainingBatchInstructorAssignment[];setBatchAssignments:Dispatch<SetStateAction<TrainingBatchInstructorAssignment[]>>;instructors:AcademicInstructor[];setInstructors:Dispatch<SetStateAction<AcademicInstructor[]>>}) {
+function StaffManagementPage({page,role,notify,idApprovals,setIdApprovals,profilePhotos,setAuditEntries,batches,batchAssignments,setBatchAssignments,instructors,setInstructors,liveMode=false}:{page:string;role:Role;notify:(message:string)=>void;idApprovals:IdApprovalRecord[];setIdApprovals:Dispatch<SetStateAction<IdApprovalRecord[]>>;profilePhotos:Partial<Record<Role,string>>;setAuditEntries:Dispatch<SetStateAction<AttendanceAuditEntry[]>>;batches:TrainingBatch[];batchAssignments:TrainingBatchInstructorAssignment[];setBatchAssignments:Dispatch<SetStateAction<TrainingBatchInstructorAssignment[]>>;instructors:AcademicInstructor[];setInstructors:Dispatch<SetStateAction<AcademicInstructor[]>>;liveMode?:boolean}) {
  const kind=page==="Admin Management"?"Admin":"Instructor";
- const [records,setRecords]=useState<StaffRecord[]>(()=>kind==="Instructor"?instructors.map(item=>({id:item.staffId,name:item.name,email:item.email,department:item.department,assignments:batchAssignments.filter(link=>link.instructorId===item.id&&link.status==="Active").map(link=>batches.find(batch=>batch.id===link.batchId)?.name).filter(Boolean).join(", ")||"Not assigned yet",status:item.status})):demoStaff[kind]);
+ const [records,setRecords]=useState<StaffRecord[]>(()=>liveMode?[]:kind==="Instructor"?instructors.map(item=>({id:item.staffId,name:item.name,email:item.email,department:item.department,assignments:batchAssignments.filter(link=>link.instructorId===item.id&&link.status==="Active").map(link=>batches.find(batch=>batch.id===link.batchId)?.name).filter(Boolean).join(", ")||"Not assigned yet",status:item.status})):[]);
+ const [loadingLive,setLoadingLive]=useState(liveMode);
+ const [liveError,setLiveError]=useState("");
  const [filter,setFilter]=useState("All accounts");
  const [query,setQuery]=useState("");
  const [open,setOpen]=useState(false);
  const [name,setName]=useState("");
  const [email,setEmail]=useState("");
+ const [phone,setPhone]=useState("");
  const [department,setDepartment]=useState("");
+ const [viewing,setViewing]=useState<StaffRecord|null>(null);
  const [assignments,setAssignments]=useState<string[]>([]);
  const [error,setError]=useState("");
  const [editing,setEditing]=useState<StaffRecord|null>(null);
  const [editName,setEditName]=useState("");
  const [editEmail,setEditEmail]=useState("");
  const [editDepartment,setEditDepartment]=useState("");
+ const [editPhone,setEditPhone]=useState("");
  const [editAssignments,setEditAssignments]=useState<string[]>([]);
  const [editError,setEditError]=useState("");
  const [activationRecord,setActivationRecord]=useState<StaffRecord|null>(null);
@@ -148,47 +337,52 @@ function StaffManagementPage({page,role,notify,idApprovals,setIdApprovals,profil
  const saveBatchManager=()=>{if(!batchAssignmentRecord)return;const instructorId="INSTRUCTOR-"+batchAssignmentRecord.id;const desired=new Set(selectedBatchIds);setBatchAssignments(previous=>{let next=previous.map(item=>item.instructorId===instructorId&&item.status==="Active"&&!desired.has(item.batchId)?{...item,status:"Inactive" as const}:item);for(const batchId of desired){if(next.some(item=>item.instructorId===instructorId&&item.batchId===batchId&&item.status==="Active"))continue;const batch=activeBatches.find(item=>item.id===batchId);if(!batch)continue;const prior=next.find(item=>item.instructorId===instructorId&&item.batchId===batchId);if(prior){const anotherLead=prior.role==="Lead instructor"&&next.some(item=>item.id!==prior.id&&item.batchId===batchId&&item.role==="Lead instructor"&&item.status==="Active");next=next.map(item=>item.id===prior.id?{...item,status:"Active" as const,role:anotherLead?"Instructor":item.role}:item);}else{const hasLead=next.some(item=>item.batchId===batchId&&item.role==="Lead instructor"&&item.status==="Active");next=[...next,{id:"BIA-"+Date.now().toString(36).toUpperCase()+"-"+batchId.slice(-4),batchId,instructorId,role:hasLead?"Instructor":"Lead instructor",status:"Active" as const}];}}return next;});const summary=selectedBatchIds.map(id=>activeBatches.find(batch=>batch.id===id)?.name).filter(Boolean).join(", ")||"Not assigned yet";setRecords(previous=>previous.map(item=>item.id===batchAssignmentRecord.id?{...item,assignments:summary}:item));recordAudit("Updated instructor batch assignments",batchAssignmentRecord,batchAssignmentRecord.assignments,summary,"Teaching batch assignments updated from Instructor Management.");setBatchAssignmentRecord(null);notify("Batch assignments updated in this preview. Assignment history is retained.");};
  const isAdmin=kind==="Admin";
  const canCreate=isAdmin?role==="Super Admin":role==="Admin"||role==="Super Admin";
+ const refreshLiveDirectory=async()=>{const {data:{session}}=await getSupabaseClient().auth.getSession();if(!session?.access_token)throw new Error("Your signed-in session has expired. Sign in again.");const rows=await listStaffAccounts(session.access_token,isAdmin?"admin":"instructor");setRecords(rows.map((item:StaffAccount)=>({id:isAdmin?item.id:item.staff_id||"Awaiting ID",profileId:item.id,name:item.full_name,email:item.email,phone:item.phone??"",department:item.department,assignments:isAdmin?"Institution-wide":(item.assigned_batches?.join("; ")||"Not assigned yet"),invitationId:item.invitation_id,createdAt:item.created_at,status:item.status})));};
+ useEffect(()=>{if(!liveMode)return;let active=true;(async()=>{try{setLoadingLive(true);setLiveError("");const {data:{session}}=await getSupabaseClient().auth.getSession();if(!session?.access_token)throw new Error("Your signed-in session has expired. Sign in again.");const rows=await listStaffAccounts(session.access_token,isAdmin?"admin":"instructor");if(active)setRecords(rows.map((item:StaffAccount)=>({id:isAdmin?item.id:(item.staff_id||"Awaiting ID"),profileId:item.id,name:item.full_name,email:item.email,phone:item.phone??"",department:item.department,assignments:isAdmin?"Institution-wide":(item.assigned_batches?.join("; ")||"Not assigned yet"),invitationId:item.invitation_id,createdAt:item.created_at,status:item.status})));}catch(error){if(active)setLiveError(error instanceof Error?error.message:"Unable to load staff accounts.");}finally{if(active)setLoadingLive(false);}})();return()=>{active=false;};},[isAdmin,liveMode]);
  const recordAudit=(action:string,record:StaffRecord,before:string,after:string,reason:string)=>setAuditEntries(current=>[{timestamp:new Date().toLocaleString(),actor:users[role].name,action,student:record.name+" · "+record.id,before,after,reason,category:"Staff accounts"},...current]);
  const visible=records.filter(r=>(filter==="All accounts"||r.status===filter)&&[r.id,r.name,r.email,r.department,r.assignments].join(" ").toLowerCase().includes(query.toLowerCase()));
  const toggleAssignment=(value:string)=>setAssignments(current=>current.includes(value)?current.filter(v=>v!==value):[...current,value]);
- const startEdit=(record:StaffRecord)=>{setEditing(record);setEditName(record.name);setEditEmail(record.email);setEditDepartment(record.department);setEditAssignments(isAdmin?[]:record.assignments.split("; ").filter(Boolean));setEditError("");};
- const saveEdit=()=>{if(!editing)return;if(!editName.trim()||!editEmail.trim()||!editDepartment.trim()){setEditError("Complete all required fields.");return;}if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(editEmail.trim())){setEditError("Enter a valid email address.");return;}if(records.some(r=>r.id!==editing.id&&r.email.toLowerCase()===editEmail.trim().toLowerCase())){setEditError("Another account already uses this email.");return;}const updated={...editing,name:editName.trim(),email:editEmail.trim(),department:editDepartment.trim(),assignments:isAdmin?editing.assignments:editAssignments.join("; ")};setRecords(current=>current.map(r=>r.id===editing.id?updated:r));if(!isAdmin)setInstructors(current=>current.map(item=>item.staffId===editing.id?{...item,name:updated.name,email:updated.email,department:updated.department}:item));recordAudit("Updated staff account",updated,editing.name+" · "+editing.email+" · "+editing.department+" · "+editing.assignments,updated.name+" · "+updated.email+" · "+updated.department+" · "+updated.assignments,"Staff profile details edited in the local preview.");setEditing(null);notify(`${isAdmin?"Administrator":"Instructor"} details updated in this preview and added to Audit Logs.`);};
- const toggleStatus=(record:StaffRecord)=>{const next=record.status==="Suspended"?"Active":"Suspended";setRecords(current=>current.map(r=>r.id===record.id?{...r,status:next}:r));if(!isAdmin)setInstructors(current=>current.map(item=>item.staffId===record.id?{...item,status:next==="Active"?"Active":"Suspended"}:item));recordAudit(next==="Active"?"Reactivated staff account":"Suspended staff account",record,record.status,next,"Account status changed by "+users[role].name+".");notify(`${record.name} account marked ${next.toLowerCase()} in this preview and added to Audit Logs.`);};
- const resendInvitation=(record:StaffRecord)=>{recordAudit("Resent staff invitation",record,"Invited","Invited","Resend requested in preview; no email was sent.");notify(`A resend action was recorded for ${record.email} and added to Audit Logs. No email was sent.`);};
- const cancelInvitation=(record:StaffRecord)=>{setRecords(current=>current.map(r=>r.id===record.id?{...r,status:"Cancelled"}:r));if(!isAdmin)setInstructors(current=>current.filter(item=>item.staffId!==record.id));recordAudit("Cancelled staff invitation",record,"Invited","Cancelled","Invitation cancelled in the local preview; no live account was changed.");notify(`${record.name}'s invitation was cancelled in this preview and added to Audit Logs. No live account was changed.`);};
+ const startEdit=(record:StaffRecord)=>{setEditing(record);setEditName(record.name);setEditEmail(record.email);setEditPhone(record.phone||"");setEditDepartment(record.department);setEditAssignments(isAdmin?[]:record.assignments.split("; ").filter(Boolean));setEditError("");};
+ const saveEdit=async()=>{if(!editing)return;if(!editName.trim()||!editEmail.trim()||(isAdmin?!editPhone.trim():!editDepartment.trim())){setEditError("Complete all required fields.");return;}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editEmail.trim())){setEditError("Enter a valid email address.");return;}if(records.some(r=>r.id!==editing.id&&r.email.toLowerCase()===editEmail.trim().toLowerCase())){setEditError("Another account already uses this email.");return;}if(liveMode){try{const {data:{session}}=await getSupabaseClient().auth.getSession();if(!session?.access_token||!editing.profileId)throw new Error("Your signed-in session has expired. Sign in again.");const result=isAdmin?await updateAdminAccount({accessToken:session.access_token,profileId:editing.profileId,fullName:editName.trim(),email:editEmail.trim(),phone:editPhone.trim()}):await updateInstructorAccount({accessToken:session.access_token,profileId:editing.profileId,fullName:editName.trim(),email:editEmail.trim(),phone:editPhone.trim(),department:editDepartment.trim()});await refreshLiveDirectory();setEditing(null);notify(result.email_change_pending?"Details saved. A confirmation email was sent to the new address; the account email will update after confirmation.":(isAdmin?"Admin":"Instructor")+" details saved to OnTels Academy.");}catch(error){setEditError(error instanceof Error?error.message:"Unable to save staff details.");}return;}const updated={...editing,name:editName.trim(),email:editEmail.trim(),phone:editPhone.trim(),department:editDepartment.trim(),assignments:isAdmin?editing.assignments:editAssignments.join("; ")};setRecords(current=>current.map(r=>r.id===editing.id?updated:r));if(!isAdmin)setInstructors(current=>current.map(item=>item.staffId===editing.id?{...item,name:updated.name,email:updated.email,department:updated.department}:item));recordAudit("Updated staff account",updated,editing.name+" · "+editing.email+" · "+editing.department+" · "+editing.assignments,updated.name+" · "+updated.email+" · "+updated.department+" · "+updated.assignments,"Staff profile details edited in the local preview.");setEditing(null);notify((isAdmin?"Administrator":"Instructor")+" details updated in this preview and added to Audit Logs.");};
+ const toggleStatus=async(record:StaffRecord)=>{const next=record.status==="Suspended"?"Active":"Suspended";if(liveMode){try{const {data:{session}}=await getSupabaseClient().auth.getSession();if(!session?.access_token||!record.profileId)throw new Error("Your signed-in session has expired. Sign in again.");if(isAdmin)await setAdminAccountStatus({accessToken:session.access_token,profileId:record.profileId,status:next==="Active"?"active":"suspended"});else await setInstructorAccountStatus({accessToken:session.access_token,profileId:record.profileId,status:next==="Active"?"active":"suspended"});await refreshLiveDirectory();notify(record.name+" is now "+next.toLowerCase()+".");}catch(error){notify(error instanceof Error?error.message:"Unable to update staff account status.");}return;}setRecords(current=>current.map(r=>r.id===record.id?{...r,status:next}:r));if(!isAdmin)setInstructors(current=>current.map(item=>item.staffId===record.id?{...item,status:next==="Active"?"Active":"Suspended"}:item));recordAudit(next==="Active"?"Reactivated staff account":"Suspended staff account",record,record.status,next,"Account status changed by "+users[role].name+".");notify(record.name+" account marked "+next.toLowerCase()+" in this preview and added to Audit Logs.");};
+ const resendInvitation=async(record:StaffRecord)=>{if(liveMode){try{const {data:{session}}=await getSupabaseClient().auth.getSession();if(!session?.access_token||!record.invitationId)throw new Error("A pending invitation could not be found.");await resendStaffInvitation({accessToken:session.access_token,invitationId:record.invitationId,role:isAdmin?"admin":"instructor"});await refreshLiveDirectory();notify("A fresh invitation email was sent to "+record.email+".");}catch(error){notify(error instanceof Error?error.message:"Unable to resend invitation.");}return;}recordAudit("Resent staff invitation",record,"Invited","Invited","Resend requested in preview; no email was sent.");notify("A resend action was recorded for "+record.email+". No email was sent.");};
+ const cancelInvitation=async(record:StaffRecord)=>{if(liveMode){try{const {data:{session}}=await getSupabaseClient().auth.getSession();if(!session?.access_token||!record.invitationId)throw new Error("A pending invitation could not be found.");await cancelStaffInvitation({accessToken:session.access_token,invitationId:record.invitationId,role:isAdmin?"admin":"instructor"});await refreshLiveDirectory();notify("Invitation for "+record.email+" cancelled.");}catch(error){notify(error instanceof Error?error.message:"Unable to cancel invitation.");}return;}setRecords(current=>current.map(r=>r.id===record.id?{...r,status:"Cancelled"}:r));if(!isAdmin)setInstructors(current=>current.filter(item=>item.staffId!==record.id));recordAudit("Cancelled staff invitation",record,"Invited","Cancelled","Invitation cancelled in the local preview; no live account was changed.");notify(record.name+"'s invitation was cancelled in this preview. No live account was changed.");};
  const openActivation=(record:StaffRecord)=>{setActivationRecord(record);setActivationPassword("");setActivationConfirm("");setActivationError("");};
  const completeActivation=()=>{if(!activationRecord)return;if(activationPassword.length<8){setActivationError("Use a password with at least 8 characters.");return;}if(activationPassword!==activationConfirm){setActivationError("The passwords do not match.");return;}setRecords(current=>current.map(r=>r.id===activationRecord.id?{...r,status:"Active"}:r));if(!isAdmin)setInstructors(current=>current.map(item=>item.staffId===activationRecord.id?{...item,status:"Active"}:item));recordAudit("Completed staff activation preview",activationRecord,"Invited","Active","Activation preview completed. Password was validated in the form but was not stored.");setActivationRecord(null);setActivationPassword("");setActivationConfirm("");notify(`${activationRecord.name} account marked Active in this preview. The password was not saved.`);};
- const reset=()=>{setName("");setEmail("");setDepartment("");setAssignments([]);setError("");setOpen(false);};
- const create=()=>{
-  if(!name.trim()||!email.trim()||!department.trim()){setError("Enter the full name, work email and department.");return;}
+ const reset=()=>{setName("");setEmail("");setPhone("");setDepartment("");setAssignments([]);setError("");setOpen(false);};
+ const create=async()=>{
+  if(!name.trim()||!email.trim()||(isAdmin?!phone.trim():!department.trim())){setError(isAdmin?"Enter the full name, work email and phone number.":"Enter the full name, work email and department.");return;}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())){setError("Enter a valid email address.");return;}
   if(records.some(r=>r.email.toLowerCase()===email.trim().toLowerCase())){setError("An account with this email already exists.");return;}
-  
+  if(liveMode){try{const {data:{session}}=await getSupabaseClient().auth.getSession();if(!session?.access_token)throw new Error("Your signed-in session has expired. Sign in again.");const invitation=await createStaffInvitation({accessToken:session.access_token,email:email.trim(),fullName:name.trim(),phone:phone.trim(),department:department.trim(),role:isAdmin?"admin":"instructor"});await refreshLiveDirectory();reset();notify((isAdmin?"Admin":"Instructor")+" invitation email sent successfully."+(!isAdmin&&invitation.staff_id?" Official staff ID: "+invitation.staff_id+".":"")+" The account will be activated after the recipient accepts the invitation.");}catch(error){setError(error instanceof Error?error.message:"Unable to send the invitation.");}return;}
   const prefix=isAdmin?"ADM":"INS";
   const nextNumber=Math.max(0,...records.map(r=>Number(r.id.replace(prefix+"-",""))||0))+1;
-  const record:StaffRecord={id:prefix+"-"+String(nextNumber).padStart(3,"0"),name:name.trim(),email:email.trim(),department:department.trim(),assignments:isAdmin?"Institution-wide":"Not assigned yet",status:"Invited"};
+  const record:StaffRecord={id:prefix+"-"+String(nextNumber).padStart(3,"0"),name:name.trim(),email:email.trim(),phone:phone.trim(),department:department.trim(),assignments:isAdmin?"Institution-wide":"Not assigned yet",status:"Invited"};
   if(!isAdmin)setInstructors(current=>[...current,{id:"INSTRUCTOR-"+record.id,staffId:record.id,name:record.name,email:record.email,department:record.department,status:"Invited"}]);
   setRecords(current=>[record,...current]);recordAudit(isAdmin?"Created administrator invitation":"Created instructor invitation",record,"No account","Invited","Invitation record created locally; no email was sent and no account was activated.");reset();
   notify("Invitation record added to this screen and Audit Logs. No email was sent and no account was activated.");
  };
  if((isAdmin&&role!=="Super Admin")||(!isAdmin&&role==="Instructor")||role==="Student")return <StateBlock icon="shield" title="Access restricted" detail={isAdmin?"Only a Super Admin can manage administrator accounts.":"Only authorised institutional staff can manage instructor accounts."}/>;
  return <>
-  <div className="hero-row"><div><span className="page-title">{isAdmin?"Admin Management":"Instructor Management"}</span><span className="page-subtitle">{isAdmin?"Create and oversee institutional administrator accounts.":"Create instructor accounts, then assign one or more Training Batches when ready."}</span></div>{canCreate&&<Action icon="plus" onClick={()=>setOpen(true)}>{isAdmin?"Invite Admin":"Create Instructor"}</Action>}</div>
-  <div className="status-banner"><Icon name="shield"/><div><strong>{isAdmin?"Super Admin authority":"Instructor account governance"}</strong><span>{isAdmin?"Only Super Admins can create or manage Admin accounts. Admins cannot create Super Admin accounts.":"Instructor access follows active Training Batch assignments. One instructor account can teach multiple batches."} This screen manages invitation states in this preview. Email delivery, secure activation links and password setup require the authentication connection.</span></div><Badge tone="warning">Preview only</Badge></div>
-  <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search staff" placeholder="Search name, email, ID or assignment…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl options={["All accounts","Active","Invited","Suspended","Cancelled"]} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile((isAdmin?"administrators":"instructors")+".csv",[["ID","Name","Email","Department","Assignments","Status"],...visible.map(r=>[r.id,r.name,r.email,r.department,r.assignments,r.status])].map(r=>r.join(",")).join("\n"))}>Export CSV</Action></div>
-  <div className="staff-account-summary"><div><strong>{records.length}</strong><span>Total {isAdmin?"administrator":"instructor"} records</span></div><div><strong>{records.filter(r=>r.status==="Active").length}</strong><span>Active</span></div><div><strong>{records.filter(r=>r.status==="Invited").length}</strong><span>Invitations</span></div><div><strong>{records.filter(r=>r.status==="Suspended").length}</strong><span>Suspended</span></div><div><strong>{records.filter(r=>r.status==="Cancelled").length}</strong><span>Cancelled invitations</span></div></div>
-  <div className="card directory-card"><div className="staff-management-table"><div className="staff-management-row staff-management-row--head"><span>Staff ID</span><span>Name / email</span><span>Department</span><span>Scope</span><span>Status</span><span>Actions</span></div>{visible.map(r=><div className="staff-management-row" key={r.id}><span className="staff-management-id">{r.id}</span><span><strong>{r.name}</strong><small>{r.email}</small></span><span>{r.department}</span><span>{!isAdmin?batchAssignments.filter(item=>item.instructorId==="INSTRUCTOR-"+r.id&&item.status==="Active").map(item=>activeBatches.find(batch=>batch.id===item.batchId)?.name).filter(Boolean).join(", ")||"Not assigned yet":r.assignments}</span><span><Badge tone={r.status==="Active"?"success":r.status==="Suspended"||r.status==="Cancelled"?"danger":"warning"}>{r.status==="Cancelled"?"Invitation cancelled":r.status}</Badge></span><span className="staff-management-actions">{!isAdmin&&r.status!=="Cancelled"&&<Action compact variant="secondary" onClick={()=>openBatchManager(r)}>Manage batches</Action>}<Action compact variant="secondary" onClick={()=>startEdit(r)}>Edit</Action>{r.status==="Invited"?<><Action compact variant="secondary" onClick={()=>openActivation(r)}>Preview activation</Action><Action compact variant="secondary" onClick={()=>resendInvitation(r)}>Resend invite</Action><Action compact variant="secondary" onClick={()=>cancelInvitation(r)}>Cancel invite</Action></>:r.status!=="Cancelled"&&<Action compact variant={r.status==="Suspended"?"primary":"secondary"} onClick={()=>toggleStatus(r)}>{r.status==="Suspended"?"Reactivate":"Suspend"}</Action>}</span></div>)}</div>{visible.length===0&&<StateBlock icon="search" title="No staff accounts found" detail="Try another search or filter."/>}</div>
+  <div className="hero-row"><div><span className="page-title">{isAdmin?"Admin Management":"Instructor Management"}</span><span className="page-subtitle">{isAdmin?"Create and oversee institutional administrator accounts.":liveMode?"Manage instructor profiles, invitations and account access. Teaching assignments are managed separately.":"Create instructor accounts, then assign one or more Training Batches when ready."}</span></div>{canCreate&&<Action icon="plus" onClick={()=>setOpen(true)}>{isAdmin?"Invite Admin":"Create Instructor"}</Action>}</div>
+  <div className="status-banner"><Icon name="shield"/><div><strong>{isAdmin?"Super Admin authority":"Instructor account governance"}</strong><span>{isAdmin?"Only Super Admins can create or manage Admin accounts. Admins cannot create Super Admin accounts. Invitations are sent through Supabase Auth; recipients must verify their email before signing in.":liveMode?"Invite instructors, maintain their profiles and control account access. Use Instructor Assignments to manage teaching responsibilities.":"Instructor access follows active Training Batch assignments. One instructor account can teach multiple batches."} </span></div><Badge tone={liveMode?"success":"warning"}>{liveMode?"Live directory":"Preview only"}</Badge></div>
+  <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search staff" placeholder="Search name, email, ID or assignment…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl options={isAdmin?["All accounts","Active","Invited","Invitation expired","Suspended","Cancelled"]:["All accounts","Active","Invited","Invitation expired","Suspended","Cancelled"]} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile((isAdmin?"administrators":"instructors")+".csv",(isAdmin?[["Name","Email","Phone","Status"],...visible.map(r=>[r.name,r.email,r.phone,r.status])]:[["ID","Name","Email","Department","Assignments","Status"],...visible.map(r=>[r.id,r.name,r.email,r.department,r.assignments,r.status])]).map(r=>r.join(",")).join("\n"))}>Export CSV</Action></div>
+  {loadingLive&&liveMode&&<StateBlock icon="clock" title={`Loading ${isAdmin?"Admin":"Instructor"} accounts`} detail="Retrieving live staff records from OnTels Academy."/>}{liveError&&liveMode&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{liveError}<Action compact variant="secondary" onClick={()=>void refreshLiveDirectory()}>Retry</Action></div>}<div className="staff-account-summary"><div className="staff-summary-card"><span className="staff-summary-label">{isAdmin?"Total administrators":"Total instructors"}</span><strong>{records.length}</strong><small>Accounts in this directory</small></div><div className="staff-summary-card staff-summary-card--active"><span className="staff-summary-label">Active</span><strong>{records.filter(r=>r.status==="Active").length}</strong><small>Can access their workspace</small></div><div className="staff-summary-card staff-summary-card--pending"><span className="staff-summary-label">Pending invitations</span><strong>{records.filter(r=>r.status==="Invited"||r.status==="Invitation expired").length}</strong><small>Awaiting account activation</small></div><div className="staff-summary-card staff-summary-card--suspended"><span className="staff-summary-label">Suspended</span><strong>{records.filter(r=>r.status==="Suspended").length}</strong><small>Sign-in access disabled</small></div></div>
+  <div className="card directory-card"><div className="staff-management-table">{isAdmin?<div className="staff-management-row staff-management-row--head staff-management-row--admin"><span>Name / email</span><span>Phone number</span><span>Status</span><span>Actions</span></div>:<div className="staff-management-row staff-management-row--head"><span>Staff ID</span><span>Name / email</span><span>Department</span><span>Teaching assignments</span><span>Status</span><span>Actions</span></div>}{visible.map(r=><div className={"staff-management-row "+(isAdmin?"staff-management-row--admin":"")} key={r.id}>{isAdmin?<><span><strong role="button" tabIndex={0} onClick={()=>setViewing(r)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setViewing(r);}}} style={{cursor:"pointer"}}>{r.name}</strong><small>{r.email}</small></span><span>{r.phone||"—"}</span><span><Badge tone={r.status==="Active"?"success":r.status==="Suspended"||r.status==="Cancelled"?"danger":"warning"}>{r.status==="Cancelled"?"Invitation cancelled":r.status}</Badge></span><span className="staff-management-actions">{r.status==="Invited"||r.status==="Invitation expired"?<><Action compact variant="secondary" onClick={()=>setViewing(r)}>View</Action><Action compact variant="secondary" onClick={()=>startEdit(r)}>Edit</Action><Action compact variant="secondary" onClick={()=>resendInvitation(r)}>Resend</Action><Action compact variant="secondary" onClick={()=>cancelInvitation(r)}>Cancel</Action></>:<><Action compact variant="secondary" onClick={()=>setViewing(r)}>View</Action><Action compact variant="secondary" onClick={()=>startEdit(r)}>Edit</Action><Action compact variant={r.status==="Suspended"?"primary":"secondary"} onClick={()=>toggleStatus(r)}>{r.status==="Suspended"?"Reactivate":"Suspend"}</Action></>}</span></>:<><span className="staff-management-id">{r.id}</span><span><strong>{r.name}</strong><small>{r.email}</small></span><span>{r.department}</span><span>{liveMode?"Managed in Instructor Assignments":batchAssignments.filter(item=>item.instructorId==="INSTRUCTOR-"+r.id&&item.status==="Active").map(item=>activeBatches.find(batch=>batch.id===item.batchId)?.name).filter(Boolean).join(", ")||"Not assigned yet"}</span><span><Badge tone={r.status==="Active"?"success":r.status==="Suspended"||r.status==="Cancelled"?"danger":"warning"}>{r.status==="Cancelled"?"Invitation cancelled":r.status}</Badge></span><span className="staff-management-actions"><Action compact variant="secondary" onClick={()=>setViewing(r)}>View</Action>{!liveMode&&r.status!=="Cancelled"&&<Action compact variant="secondary" onClick={()=>openBatchManager(r)}>Manage batches</Action>}<Action compact variant="secondary" onClick={()=>startEdit(r)}>Edit</Action>{r.status==="Invited"||r.status==="Invitation expired"?<><Action compact variant="secondary" onClick={()=>resendInvitation(r)}>Resend invite</Action><Action compact variant="secondary" onClick={()=>cancelInvitation(r)}>Cancel invite</Action></>:r.status!=="Cancelled"&&<Action compact variant={r.status==="Suspended"?"primary":"secondary"} onClick={()=>toggleStatus(r)}>{r.status==="Suspended"?"Reactivate":"Suspend"}</Action>}</span></>}</div>)}</div>{visible.length===0&&<StateBlock icon="search" title="No staff accounts found" detail="Try another search or filter."/>}</div>
   {batchAssignmentRecord&&<div className="modal-backdrop"><div className="modal compact-modal"><div className="modal__head"><div><span className="section-title__main">Manage teaching batches</span><span>{batchAssignmentRecord.name} · Select every active batch this instructor should teach.</span></div><button className="icon-action" type="button" onClick={()=>setBatchAssignmentRecord(null)} aria-label="Close batch assignments"><Icon name="close"/></button></div>{activeBatches.length===0?<StateBlock icon="calendar" title="No active batches available" detail="Create an active Training Batch first. The instructor account does not need to be recreated."/>:<div className="course-picker">{activeBatches.map(batch=>{const course=initialAcademicCourses.find(item=>item.code===batch.courseCode);const shift=initialTrainingShifts.find(item=>item.id===batch.shiftId);return <label className="course-option" key={batch.id}><input type="checkbox" checked={selectedBatchIds.includes(batch.id)} onChange={()=>setSelectedBatchIds(current=>current.includes(batch.id)?current.filter(id=>id!==batch.id):[...current,batch.id])}/><span><strong>{batch.name}</strong><small style={{display:"block",opacity:.7}}>{course?.code||batch.courseCode} · {shift?.name||"Shift not found"} · {batch.academicPeriod}</small></span></label>;})}</div>}<div className="staff-selected-count">{selectedBatchIds.length} active batch{selectedBatchIds.length===1?"":"es"} selected</div><div className="security-note"><Icon name="alert"/><div><strong>One account, multiple batches</strong><span>Removing a batch deactivates the assignment but preserves its history.</span></div></div><div className="modal__actions"><Action variant="secondary" onClick={()=>setBatchAssignmentRecord(null)}>Cancel</Action><Action onClick={saveBatchManager} disabled={activeBatches.length===0}>Save batch assignments</Action></div></div></div>}
   {activationRecord&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setActivationRecord(null);}}><div className="modal compact-modal staff-edit-modal" role="dialog" aria-modal="true" aria-labelledby="staff-activation-title"><div className="modal__head"><div><span className="section-title__main" id="staff-activation-title">Activate {isAdmin?"administrator":"instructor"} account</span><span>Invitation for {activationRecord.name} · {activationRecord.email}</span></div><button className="icon-action" type="button" onClick={()=>setActivationRecord(null)} aria-label="Close activation preview"><Icon name="close"/></button></div><div className="security-note"><Icon name="shield"/><div><strong>Activation workflow preview</strong><span>In production, this page must be opened using a verified, single-use invitation link. This preview does not validate a token, create credentials or save the password.</span></div></div><Field label="Create password" value={activationPassword} onChange={setActivationPassword} secret autoComplete="new-password" placeholder="At least 8 characters"/><Field label="Confirm password" value={activationConfirm} onChange={setActivationConfirm} secret autoComplete="new-password" placeholder="Re-enter the password"/>{activationError&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{activationError}</div>}<div className="modal__actions"><Action variant="secondary" onClick={()=>setActivationRecord(null)}>Cancel</Action><Action onClick={completeActivation}>Complete preview activation</Action></div></div></div>}
-  {editing&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setEditing(null);}}><div className="modal compact-modal staff-edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-staff-title"><div className="modal__head"><div><span className="section-title__main" id="edit-staff-title">Edit {isAdmin?"administrator":"instructor"}</span><span>{editing.id} · Update {isAdmin?"institutional administrator":"instructor"} details.</span></div><button className="icon-action" type="button" onClick={()=>setEditing(null)} aria-label="Close edit form"><Icon name="close"/></button></div><Field label="Full name" value={editName} onChange={setEditName}/><Field label="Work email" value={editEmail} inputType="email" onChange={setEditEmail}/><Field label={isAdmin?"Department / unit":"Department"} value={editDepartment} onChange={setEditDepartment}/>{editError&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{editError}</div>}<div className="modal__actions"><Action variant="secondary" onClick={()=>setEditing(null)}>Cancel</Action><Action onClick={saveEdit}>Save changes</Action></div></div></div>}
-  {!isAdmin&&<IdApprovalsPage records={idApprovals} setRecords={setIdApprovals} notify={notify} profilePhotos={profilePhotos} recordRole="Instructor"/>}\n  {open&&<div className="modal-backdrop staff-invite-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)reset();}}><div className="modal compact-modal staff-invite-modal" role="dialog" aria-modal="true" aria-labelledby="staff-invite-title"><div className="modal__head staff-invite-head"><div><span className="section-title__main" id="staff-invite-title">{isAdmin?"Invite administrator":"Invite instructor"}</span><span>{isAdmin?"Add the administrator's details. They will set their own password after activation is connected.":"Add the instructor's details. Batch assignments can be added now or later from the instructor list."}</span></div><button className="icon-action" type="button" onClick={reset} aria-label="Close invitation form"><Icon name="close"/></button></div>
+
+  {viewing&&!isAdmin&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setViewing(null);}}><div className="modal compact-modal staff-edit-modal instructor-detail-modal" role="dialog" aria-modal="true" aria-labelledby="instructor-detail-title"><div className="modal__head"><div><span className="section-title__main" id="instructor-detail-title">Instructor profile</span><span>Account information and teaching identity.</span></div><button className="icon-action" type="button" onClick={()=>setViewing(null)} aria-label="Close instructor details"><Icon name="close"/></button></div><div className="instructor-detail-identity"><div className="instructor-detail-avatar"><Icon name="users" size={24}/></div><div><strong>{viewing.name}</strong><span>{viewing.id}</span></div><Badge tone={viewing.status==="Active"?"success":viewing.status==="Suspended"?"danger":"warning"}>{viewing.status}</Badge></div><div className="audit-detail-grid"><div><span>Email address</span><strong>{viewing.email}</strong></div><div><span>Phone number</span><strong>{viewing.phone||"Not provided"}</strong></div><div><span>Department</span><strong>{viewing.department||"Not provided"}</strong></div><div><span>Account status</span><strong>{viewing.status}</strong></div><div><span>Account created</span><strong>{viewing.createdAt?new Date(viewing.createdAt).toLocaleDateString():"—"}</strong></div><div><span>Active teaching assignments ({viewing.assignments==="Not assigned yet"?0:viewing.assignments.split("; ").length})</span><strong>{viewing.assignments}</strong></div></div><div className="modal__actions"><Action variant="secondary" onClick={()=>setViewing(null)}>Close</Action><Action onClick={()=>{setViewing(null);startEdit(viewing);}}>Edit instructor</Action></div></div></div>}
+  {viewing&&isAdmin&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setViewing(null);}}><div className="modal compact-modal staff-edit-modal" role="dialog" aria-modal="true" aria-labelledby="admin-detail-title"><div className="modal__head"><div><span className="section-title__main" id="admin-detail-title">Admin account details</span><span>Account information for {viewing.name}.</span></div><button className="icon-action" type="button" onClick={()=>setViewing(null)} aria-label="Close account details"><Icon name="close"/></button></div><div className="audit-detail-grid"><div><span>Full name</span><strong>{viewing.name}</strong></div><div><span>Email address</span><strong>{viewing.email}</strong></div><div><span>Phone number</span><strong>{viewing.phone||"Not provided"}</strong></div><div><span>Account status</span><strong>{viewing.status}</strong></div><div><span>Created</span><strong>{viewing.createdAt?new Date(viewing.createdAt).toLocaleDateString():"—"}</strong></div></div><div className="modal__actions"><Action variant="secondary" onClick={()=>setViewing(null)}>Close</Action><Action onClick={()=>{setViewing(null);startEdit(viewing);}}>Edit details</Action></div></div></div>}
+  {editing&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setEditing(null);}}><div className="modal compact-modal staff-edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-staff-title"><div className="modal__head"><div><span className="section-title__main" id="edit-staff-title">Edit {isAdmin?"administrator":"instructor"}</span><span>{isAdmin?"Update administrator contact details.":editing.id+" · Update instructor details."}</span></div><button className="icon-action" type="button" onClick={()=>setEditing(null)} aria-label="Close edit form"><Icon name="close"/></button></div><Field label="Full name" value={editName} onChange={setEditName}/><Field label="Work email" value={editEmail} inputType="email" onChange={setEditEmail}/>{isAdmin?<Field label="Phone number" value={editPhone} inputType="tel" onChange={setEditPhone}/>:<><Field label="Phone number (optional)" value={editPhone} inputType="tel" onChange={setEditPhone}/><Field label="Department" value={editDepartment} onChange={setEditDepartment}/></>} {editError&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{editError}</div>}<div className="modal__actions"><Action variant="secondary" onClick={()=>setEditing(null)}>Cancel</Action><Action onClick={saveEdit}>Save changes</Action></div></div></div>}
+  {!isAdmin&&<IdApprovalsPage records={idApprovals} setRecords={setIdApprovals} notify={notify} profilePhotos={profilePhotos} recordRole="Instructor"/>}\n  {open&&<div className="modal-backdrop staff-invite-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)reset();}}><div className="modal compact-modal staff-invite-modal" role="dialog" aria-modal="true" aria-labelledby="staff-invite-title"><div className="modal__head staff-invite-head"><div><span className="section-title__main" id="staff-invite-title">{isAdmin?"Invite administrator":"Invite instructor"}</span><span>{isAdmin?"Add the administrator's name, email and phone number. They will set their own password through the invitation email.":"Add the instructor's details. Batch assignments can be added now or later from the instructor list."}</span></div><button className="icon-action" type="button" onClick={reset} aria-label="Close invitation form"><Icon name="close"/></button></div>
    <div className="staff-invite-form">
     <Field label="Full name" value={name} placeholder="Enter staff member's full name" onChange={setName}/>
     <Field label="Work email" value={email} placeholder="name@institution.edu" inputType="email" onChange={setEmail}/>
-    <Field label={isAdmin?"Department / unit":"Department"} value={department} placeholder={isAdmin?"e.g. Academic Administration":"e.g. Computer Studies"} onChange={setDepartment}/>
+    {isAdmin?<Field label="Phone number" value={phone} placeholder="Enter phone number" inputType="tel" onChange={setPhone}/>:<><Field label="Phone number (optional)" value={phone} placeholder="Enter phone number" inputType="tel" onChange={setPhone}/><Field label="Department" value={department} placeholder="e.g. Computer Studies" onChange={setDepartment}/></>} 
     
     {error&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
-    <div className="security-note"><Icon name="alert"/><div><strong>Preview only</strong><span>This creates a temporary invitation record only. Resend and cancellation are preview actions; email delivery, secure activation links and account creation require authentication.</span></div></div>
+    <div className="security-note"><Icon name="shield"/><div><strong>Secure staff invitation</strong><span>This sends an email invitation and creates the Admin profile with server-assigned permissions. The recipient verifies their email before account access is enabled.</span></div></div>
    </div>
    <div className="modal__actions staff-invite-actions"><Action variant="secondary" onClick={reset}>Cancel</Action><Action onClick={create}>{isAdmin?"Create Admin invitation":"Create Instructor invitation"}</Action></div>
   </div></div>}
@@ -253,30 +447,143 @@ function MyStudentsPage({notify}:{notify:(text:string)=>void}) {
  </>;
 }
 
-type ApprovalRecord={id:string;name:string;email:string;programme:string;course:string;section:string;submitted:string;status:"Pending"|"Approved"|"Rejected";studentId?:string;reason?:string};
-const initialApplications:ApprovalRecord[]=[
- {id:"APP-1042",name:"Sofia Nguyen",email:"sofia.nguyen@example.edu",programme:"Creative Design",course:"DES-110",section:"Section A",submitted:"Today · 08:42",status:"Pending"},
- {id:"APP-1043",name:"Ava Thompson",email:"ava.thompson@example.edu",programme:"Computer Science",course:"CSC-201",section:"Section A",submitted:"Today · 08:17",status:"Pending"},
- {id:"APP-1044",name:"Ethan Okafor",email:"ethan.okafor@example.edu",programme:"Business Administration",course:"BUS-105",section:"Section A",submitted:"Yesterday · 16:20",status:"Pending"},
- {id:"APP-1045",name:"Mina Bello",email:"mina.bello@example.edu",programme:"Computer Science",course:"CSC-201",section:"Section A",submitted:"Yesterday · 14:05",status:"Approved",studentId:"ONT-26-007"},
- {id:"APP-1046",name:"Daniel Reed",email:"daniel.reed@example.edu",programme:"Creative Design",course:"DES-110",section:"Section A",submitted:"Yesterday · 12:10",status:"Rejected",reason:"Please confirm the selected programme."}
-];
-function StudentApprovalsPage({role,notify}:{role:Role;notify:(t:string)=>void}) {
- const [apps,setApps]=useState(initialApplications);const [filter,setFilter]=useState("Pending");const [query,setQuery]=useState("");
- const assignedSections=["CSC-201|Section A","MAT-203|Section A"];const inInstructorScope=(application:ApprovalRecord)=>assignedSections.includes(`${application.course}|${application.section}`);const visible=apps.filter(a=>(role!=="Instructor"||inInstructorScope(a))&&(filter==="All applications"||a.status===filter)&&[a.name,a.email,a.programme,a.course,a.section].join(" ").toLowerCase().includes(query.toLowerCase()));
- const decide=(id:string,status:"Approved"|"Rejected")=>{const item=apps.find(a=>a.id===id);if(!item||item.status!=="Pending")return;if(role==="Instructor"&&!inInstructorScope(item)){notify("Access denied. This application is outside your assigned course and section.");return;}
-  if(status==="Rejected"){const reason=window.prompt("Enter a short reason for rejecting this application:");if(!reason?.trim()){notify("Rejection cancelled. A reason is required.");return;}setApps(v=>v.map(a=>a.id===id?{...a,status,reason:reason.trim()}:a));notify("Application rejected in the local preview. No email was sent.");return;}
-  const knownIds=[...studentRows.map(row=>row[0]),...attendanceStudents.map(record=>record.id),"ONT-26-007","ONT-26-008","ONT-26-009","ONT-26-010",...apps.map(application=>application.studentId||"")];const highest=knownIds.reduce((max,id)=>{const match=/^ONT-26-(\d{3})$/.exec(id);return match?Math.max(max,Number(match[1])):max;},0);const studentId="ONT-26-"+String(highest+1).padStart(3,"0");setApps(v=>v.map(a=>a.id===id?{...a,status,studentId}:a));notify(item.name+" approved. Preview Student ID: "+studentId+". No email was sent.");
+function LiveFeaturePlaceholder({ page, role }: { page: string; role: Role }) {
+ const descriptions: Record<string, string> = {
+  "Academic Periods": "Create and manage the institution's academic periods before attaching courses and batches.",
+  Programmes: "Programme configuration will be connected to the existing academic catalogue.",
+  Courses: "Create the Academy's real courses here. Course records will drive batches, instructor assignments and student enrolment.",
+  Sections: "Section and batch structure will be connected to the existing training-batch model.",
+  "Training Batches": "Create course batches and assign their training shifts before enrolling students.",
+  "Instructor Assignments": "Assign instructors to the appropriate course batches with the existing lead and supporting roles.",
+  Timetable: "Publish batch timetables to generate the class sessions used by attendance.",
+  Enrolments: "Enrol approved students into active course batches and preserve their enrolment history.",
+  "Class Sessions": "Sessions will be generated from published timetables and managed through the existing session workflow.",
+  "Attendance Management": "Attendance records will appear after live class sessions are scheduled and opened.",
+  "Device Management": "Device registration and management will be connected to the existing device workflow.",
+  "Reports & Analytics": "Reports will use verified attendance, enrolment and academic records.",
+  Reports: "Teaching and attendance reports will appear when your assigned sessions contain live records.",
+  "Awards & Certificates": "Certificate issuance will use course completion and the Academy's configured award criteria.",
+  "Audit Logs": "Institutional actions will appear here from the append-only audit history.",
+  "Institution QR Poster": "The official attendance QR will be connected to the institution's live QR-token workflow.",
+  Notifications: "Account, academic and attendance notifications will appear here when live events are generated.",
+  "Training Shifts": "Configure the Academy's existing Morning, Afternoon and Evening shifts.",
+  "Institution Settings": "Institution-wide settings will use the existing organisation and security configuration.",
+  Settings: "Personal and account preferences are available from My Profile. Institution settings remain role-restricted.",
  };
- if(role==="Student")return <StateBlock icon="shield" title="Access restricted" detail="Student accounts cannot approve applications or view other students' application records."/>;
- return <><div className="hero-row"><div><span className="page-title">Student approvals</span><span className="page-subtitle">{role==="Instructor"?"Review applications only for your assigned course and section combinations.":"Review student applications across the institution."}</span></div><Badge tone="warning">{visible.filter(a=>a.status==="Pending").length} pending in view</Badge></div>
- <div className="status-banner"><Icon name="shield"/><div><strong>{role==="Instructor"?"Instructor approval scope":"Institution-wide approval"}</strong><span>{role==="Instructor"?"Demo assignments: CSC-201 · Section A and MAT-203 · Section A only. Other course sections are not visible.":"Admins and Super Admins can review all student applications."} Actions are local preview state only.</span></div><Badge tone="success">{role}</Badge></div>
- <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search applications" placeholder="Search name, email, programme or course…" value={query} onChange={e=>setQuery(e.target.value)}/></div><SelectControl options={["Pending","Approved","Rejected","All applications"]} value={filter} onChange={setFilter}/><Action variant="secondary" icon="download" onClick={()=>downloadFile("student-applications.csv",[["Application ID","Name","Email","Programme","Course","Section","Status","Student ID"],...visible.map(a=>[a.id,a.name,a.email,a.programme,a.course,a.section,a.status,a.studentId||""])].map(r=>r.join(",")).join("\n"))}>Export CSV</Action></div>
- <div className="approval-list">{visible.map(a=><div className="card approval-card" key={a.id}><div className="approval-card__main"><div className="avatar avatar--blue">{a.name.split(" ").map(n=>n[0]).join("")}</div><div className="approval-card__identity"><strong>{a.name}</strong><span>{a.email}</span><small>{a.id} · Submitted {a.submitted}</small></div><Badge tone={a.status==="Approved"?"success":a.status==="Rejected"?"danger":"warning"}>{a.status}</Badge></div><div className="approval-card__details"><span><small>Programme</small><strong>{a.programme}</strong></span><span><small>Selected course</small><strong>{a.course}</strong></span><span><small>Assigned section</small><strong>{a.section}</strong></span>{a.studentId&&<span><small>Generated Student ID</small><strong>{a.studentId}</strong></span>}{a.reason&&<span><small>Decision note</small><strong>{a.reason}</strong></span>}</div>{a.status==="Pending"&&<div className="approval-card__actions"><Action variant="secondary" onClick={()=>decide(a.id,"Rejected")}>Reject</Action><Action icon="check" onClick={()=>decide(a.id,"Approved")}>Approve & generate ID</Action></div>}</div>)}</div>
- {visible.length===0&&<div className="card"><StateBlock icon="search" title="No applications found" detail="No applications match this filter and role scope."/></div>}
- <div className="security-note"><Icon name="alert"/><div><strong>Production security requirement</strong><span>The instructor assignment restriction shown here is only a frontend demonstration. Supabase RLS and server-side approval functions must independently verify active assignments before accepting a decision.</span></div></div></>;
+ const detail = descriptions[page] || "This section will be connected to the existing OnTells Academy records in the next workflow stage.";
+ return <>
+  <div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">{role} workspace · Existing OnTells Academy architecture.</span></div></div>
+  <div className="card directory-card"><StateBlock icon="book" title={page+" is ready for live integration"} detail={detail}/></div>
+  <div className="security-note"><Icon name="shield"/><div><strong>Existing workflow preserved</strong><span>This page is intentionally not showing demonstration records to a real account. Its existing navigation and data model are retained while the live database connection is completed.</span></div></div>
+ </>;
 }
 
+function StudentLiveWorkspacePage({ page }: { page: string }) {
+ const copy: Record<string, [string, string, string]> = {
+  "My Digital ID": ["Digital ID is being connected", "Your student account is approved. Your official student identity card will appear here once the live ID-card record is connected.", "id"],
+  "Check In": ["No active attendance session", "Check-in becomes available when an authorised class or institution attendance session is open.", "scan"],
+  "My Courses": ["No courses assigned yet", "Your approved course selections will appear here after the Academy creates the relevant course batches and enrolment records.", "book"],
+  "My Timetable": ["No timetable published yet", "Your personal timetable will appear here when your course batch has a published schedule.", "calendar"],
+  "Daily Attendance": ["No attendance records yet", "Your daily attendance summary will appear here after your first verified attendance session.", "calendar"],
+  "Session History": ["No session history yet", "Attendance for your assigned course sessions will appear here after sessions are scheduled and attendance is recorded.", "clock"],
+  "Notifications": ["No new notifications", "Important account, course and attendance updates will appear here.", "bell"],
+  "Awards & Certificates": ["No certificates available yet", "Certificates will appear here when you complete a course and meet its award criteria.", "award"],
+  "My Devices": ["No registered devices", "Your recognised devices will appear here when device registration is connected.", "id"],
+  "My Profile": ["Profile details are being connected", "Your verified account details are stored securely. Profile editing will be enabled in a later integration step.", "person"],
+ };
+ const [title, detail, icon] = copy[page] ?? ["Section not available yet", "This student feature will appear when its live academic records are connected.", "info"];
+ return <>
+  <div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">Your personal OnTells Academy workspace.</span></div></div>
+  <div className="card directory-card"><StateBlock icon={icon as IconName} title={title} detail={detail}/></div>
+  <div className="security-note"><Icon name="shield"/><div><strong>Private student workspace</strong><span>Only records belonging to your signed-in student account will be displayed here. Sample student records are not used.</span></div></div>
+ </>;
+}
+
+type ApprovalRecord = StudentRegistration;
+
+function StudentApprovalsPage({ role, notify }: { role: Role; notify: (t: string) => void }) {
+ const [apps, setApps] = useState<ApprovalRecord[]>([]);
+ const [query, setQuery] = useState("");
+ const [loading, setLoading] = useState(true);
+ const [busyId, setBusyId] = useState<string | null>(null);
+ const [loadError, setLoadError] = useState("");
+
+ const refresh = async () => {
+  setLoading(true);
+  setLoadError("");
+  try {
+   const { data: { session }, error: sessionError } = await getSupabaseClient().auth.getSession();
+   if (sessionError) throw sessionError;
+   if (!session?.access_token) throw new Error("Your session has expired. Sign in again.");
+   const result = await listStudentRegistrations({ accessToken: session.access_token, page: 1, limit: 50 });
+   setApps(result.data);
+  } catch (cause) {
+   setLoadError(cause instanceof Error ? cause.message : "Unable to load student applications.");
+  } finally {
+   setLoading(false);
+  }
+ };
+
+ useEffect(() => { void refresh(); }, []);
+
+ const visible = apps.filter((app) =>
+  [app.full_name, app.email, app.programme ?? "", ...(app.courses ?? [])]
+   .join(" ").toLowerCase().includes(query.toLowerCase())
+ );
+
+ const decide = async (item: ApprovalRecord, decision: "approved" | "rejected") => {
+  let rejectionReason: string | undefined;
+  if (decision === "rejected") {
+   const reason = window.prompt("Enter the reason for rejecting this registration (at least 10 characters):");
+   if (!reason?.trim()) { notify("Rejection cancelled. A reason is required."); return; }
+   if (reason.trim().length < 10 || reason.trim().length > 500) { notify("The rejection reason must be between 10 and 500 characters."); return; }
+   rejectionReason = reason.trim();
+  }
+  setBusyId(item.profile_id);
+  try {
+   const { data: { session }, error: sessionError } = await getSupabaseClient().auth.getSession();
+   if (sessionError) throw sessionError;
+   if (!session?.access_token) throw new Error("Your session has expired. Sign in again.");
+   const result = await reviewStudentRegistration({
+    accessToken: session.access_token,
+    studentProfileId: item.profile_id,
+    decision,
+    rejectionReason,
+   });
+   notify(decision === "approved"
+    ? `${item.full_name} approved. Student ID: ${result.student_id ?? "generated"}.`
+    : `${item.full_name}'s registration was rejected.`);
+   await refresh();
+  } catch (cause) {
+   notify(cause instanceof Error ? cause.message : "Unable to complete the registration review.");
+  } finally {
+   setBusyId(null);
+  }
+ };
+
+ if (role === "Student") return <StateBlock icon="shield" title="Access restricted" detail="Student accounts cannot approve applications or view other students' application records."/>;
+ return <>
+  <div className="hero-row">
+   <div><span className="page-title">Student approvals</span><span className="page-subtitle">{role === "Instructor" ? "Review applications only for courses in your active teaching assignments." : "Review submitted student applications from the live OnTels Academy database."}</span></div>
+   <Badge tone="warning">{apps.length} awaiting review</Badge>
+  </div>
+  <div className="status-banner"><Icon name="shield"/><div><strong>{role === "Instructor" ? "Assigned-course approval scope" : "Institutional approval"}</strong><span>{role === "Instructor" ? "The server checks your active teaching assignments before showing or reviewing applications." : "Review permissions and student ID generation are enforced by the Supabase approval function."}</span></div><Badge tone="success">{role}</Badge></div>
+  <div className="toolbar card">
+   <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search applications" placeholder="Search name, email, programme or course…" value={query} onChange={e => setQuery(e.target.value)}/></div>
+   <Action variant="secondary" icon="arrow" onClick={() => void refresh()} disabled={loading}>Refresh</Action>
+   <Action variant="secondary" icon="download" onClick={() => downloadFile("student-applications.csv",[["Profile ID","Name","Email","Programme","Courses","Status"],...visible.map(a=>[a.profile_id,a.full_name,a.email,a.programme ?? "",(a.courses ?? []).join("; "),a.approval_status])].map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n"))}>Export CSV</Action>
+  </div>
+  {loadError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{loadError}<button type="button" onClick={() => void refresh()}>Try again</button></div>}
+  {loading ? <div className="card"><StateBlock icon="clock" title="Loading applications" detail="Retrieving the live review queue."/></div> :
+   <div className="approval-list">{visible.map(app => <div className="card approval-card" key={app.registration_id ?? app.profile_id}>
+    <div className="approval-card__main"><div className="avatar avatar--blue">{app.full_name.split(" ").map(n => n[0]).join("").slice(0,2)}</div><div className="approval-card__identity"><strong>{app.full_name}</strong><span>{app.email}</span><small>Submitted {app.registered_at ? new Date(app.registered_at).toLocaleString() : "date unavailable"}</small></div><Badge tone="warning">{app.approval_status === "review_required" ? "Needs information" : "Pending"}</Badge></div>
+    <div className="approval-card__details"><span><small>Programme</small><strong>{app.programme || "Not supplied"}</strong></span><span><small>Selected courses</small><strong>{(app.courses ?? []).join(", ") || "Not supplied"}</strong></span></div>
+    {app.approval_status !== "review_required" && <div className="approval-card__actions"><Action variant="secondary" disabled={busyId === app.profile_id} onClick={() => void decide(app,"rejected")}>Reject</Action><Action icon="check" disabled={busyId === app.profile_id} onClick={() => void decide(app,"approved")}>{busyId === app.profile_id ? "Processing…" : "Approve & generate ID"}</Action></div>}
+    {app.approval_status === "review_required" && <div className="security-note"><Icon name="alert"/><div><strong>Registration needs more information</strong><span>The student must complete their phone, programme and course details before approval.</span></div></div>}
+   </div>)}</div>}
+  {!loading && !loadError && visible.length === 0 && <div className="card"><StateBlock icon="search" title="No pending applications" detail="New student registrations will appear here when submitted."/></div>}
+ </>;
+}
 
 type TimetableEntry={id:string;course:string;section:string;instructor:string;day:string;start:string;end:string;room:string;status:"Published"|"Rejected";scheduleType?:"Weekly"|"One-time";effectiveStartDate?:string;effectiveEndDate?:string;occurrenceDate?:string};
 const demoInstructorName="Dr. Maya Chen";
@@ -1008,13 +1315,96 @@ function ShiftConfigurationPage({ shifts, setShifts, notify }:{shifts:TrainingSh
   </div>;
 }
 
+
+function InstructorWorkspacePage({ page, notify }: { page: string; notify: (message: string) => void }) {
+  const [workspace, setWorkspace] = useState<InstructorWorkspaceData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const { data, error: sessionError } = await getSupabaseClient().auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!data.session?.access_token) throw new Error("Your session has expired. Please sign in again.");
+      setWorkspace(await getInstructorWorkspace(data.session.access_token));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load your instructor workspace.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { void load(); }, []);
+  if (loading) return <div className="card"><StateBlock icon="clock" title="Loading your teaching workspace" detail="Checking your active batch assignments and assigned academic records."/></div>;
+  if (error || !workspace) return <div className="card"><StateBlock icon="alert" title="Workspace connection needs attention" detail={error || "Your instructor workspace could not be loaded."}/><Action variant="secondary" icon="arrow" onClick={() => void load()}>Retry connection</Action></div>;
+
+  const batches = workspace.batches;
+  const allStudents = batches.flatMap(batch => batch.students.map(item => item.student).filter((student): student is NonNullable<typeof student> => Boolean(student)));
+  const uniqueStudents = [...new Map(allStudents.map(student => [student.profile_id, student])).values()];
+  const sessions = batches.flatMap(batch => batch.sessions.map(session => ({ ...session, batch })));
+  const attendanceBySession = new Map<string, number>();
+  workspace.attendance.forEach(record => attendanceBySession.set(record.session_id, (attendanceBySession.get(record.session_id) ?? 0) + 1));
+  const noAssignments = batches.length === 0;
+  const empty = (title: string, detail: string) => <div className="card"><StateBlock icon="calendar" title={title} detail={detail}/></div>;
+  const table = (headers: string[], rows: string[][], title: string, detail: string) => rows.length
+    ? <div className="card directory-card"><DataTable headers={headers} rows={rows}/></div>
+    : empty(title, detail);
+
+  let content: React.ReactNode;
+  if (page === "Dashboard") {
+    content = <><div className="card"><div className="hero-row"><div><span className="page-title">Welcome, {workspace.instructor.full_name}</span><span className="page-subtitle">{workspace.instructor.department || "Instructor"} · {workspace.organisation.name}</span></div><Badge tone="success">Verified instructor</Badge></div><div className="form-grid"><div><strong>{batches.length}</strong><span className="page-subtitle">Active teaching batches</span></div><div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div><div><strong>{sessions.length}</strong><span className="page-subtitle">Upcoming and recent sessions</span></div></div></div>{noAssignments ? empty("No teaching assignments yet", "Your Admin will assign one or more active batches to your instructor account. Your courses, students and timetable will appear here automatically.") : table(["Course","Batch","Shift","Students","Status"], batches.map(batch => [batch.course?.code || "—", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length), batch.status]), "No active batches", "Your active teaching assignments do not currently contain any available batches.")}</>;
+  } else if (page === "My Courses") {
+    content = table(["Course code","Course","Batch","Shift","Students"], batches.map(batch => [batch.course?.code || "—", batch.course?.title || "Course details unavailable", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length)]), "No courses assigned", "Courses will appear here when an Admin assigns you to a training batch.");
+  } else if (page === "My Students") {
+    content = table(["Student ID","Student","Email","Batch","Status"], batches.flatMap(batch => batch.students.filter(item => item.student).map(item => [item.student!.student_number, item.student!.full_name || "Name unavailable", item.student!.email || "—", batch.display_name || batch.batch_code, item.student!.status])), "No assigned students", "Students enrolled in your assigned batches will appear here.");
+  } else if (page === "My Timetable") {
+    content = table(["Batch","Class","Days / date","Time","Room"], batches.flatMap(batch => batch.timetable.map(item => [batch.display_name || batch.batch_code, item.title, item.one_time_date || (item.weekday_numbers || []).join(", ") || "—", item.start_time + "–" + item.end_time, item.room || "—"])), "No published timetable", "Your timetable will appear after an Admin publishes a timetable for one of your assigned batches.");
+  } else if (page === "Class Sessions") {
+    content = table(["Date","Course / batch","Start","End","Status","Attendance"], sessions.map(item => [item.session_date, (item.batch.course?.code || "Course") + " · " + (item.batch.display_name || item.batch.batch_code), new Date(item.starts_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}), new Date(item.ends_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}), item.status, String(attendanceBySession.get(item.id) ?? 0)]), "No class sessions", "Sessions will appear here when they are generated from your published timetable.");
+  } else if (page === "Attendance History") {
+    const sessionMap = new Map(sessions.map(item => [item.id, item]));
+    const studentMap = new Map(uniqueStudents.map(student => [student.profile_id, student]));
+    content = table(["Date","Student","Status","Check-in","Check-out"], workspace.attendance.map(record => {
+      const session = sessionMap.get(record.session_id);
+      const student = studentMap.get(record.student_profile_id);
+      return [session?.session_date || "—", student?.full_name || student?.student_number || "Student", record.attendance_status, record.check_in_at ? new Date(record.check_in_at).toLocaleTimeString() : "—", record.check_out_at ? new Date(record.check_out_at).toLocaleTimeString() : "—"];
+    }), "No attendance history", "Attendance records for your assigned class sessions will appear here.");
+  } else if (page === "Student Approvals") {
+    content = <StudentApprovalsPage role="Instructor" notify={notify}/>;
+  } else if (page === "Institution QR Poster") {
+    content = <InstitutionQrPosterPage role="Instructor" notify={notify}/>;
+  } else {
+    const messages: Record<string, [string,string]> = {
+      "QR Attendance Scanner": ["Scanner not ready yet", "The secure instructor attendance scanner will be enabled when your first class session is assigned and the live attendance workflow is connected."],
+      "Manual Attendance": ["Manual attendance is not available yet", "Attendance can only be recorded against a verified, assigned class session. This action will be enabled with the live attendance workflow."],
+      "My Digital ID": ["Instructor ID card connection pending", "Your verified staff identity is available. The digital ID card will appear here when the live staff ID-card workflow is connected."],
+      "My Devices": ["No registered devices", "Your registered instructor devices will appear here after device management is connected."],
+      "Reports": ["No teaching reports yet", "Reports will appear when attendance and class-session records are available."],
+      "Notifications": ["No new notifications", "There are no instructor notifications to display right now."],
+    };
+    const [title, detail] = messages[page] || ["Workspace section not available", "This section will be connected to your assigned academic records."];
+    content = empty(title, detail);
+  }
+
+  return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">Your assigned OnTells Academy records only. Access is checked by the server.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>{content}</>;
+}
+
 export default function App() {
-  const [demoMode,setDemoMode]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
-  const [signedIn,setSignedIn]=useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
-  const [role,setRole]=useState<Role>(()=>new URLSearchParams(window.location.search).get("attendance")==="1"?"Student":"Admin");
-  const [active,setActive]=useState(()=>new URLSearchParams(window.location.search).get("attendance")==="1"?"Check In":"Dashboard");
+  const [realAccount,setRealAccount]=useState(false);
+  const [accountName,setAccountName]=useState("");
+  const [liveOverview,setLiveOverview]=useState<InstitutionOverview|null>(null);
+  const [liveStudents,setLiveStudents]=useState<InstitutionStudent[]>([]);
+  const [liveInstructors,setLiveInstructors]=useState<InstitutionInstructor[]>([]);
+  const [workspaceLoading,setWorkspaceLoading]=useState(false);
+  const [workspaceError,setWorkspaceError]=useState("");
+  const [accountStatus,setAccountStatus]=useState<"approved"|"pending"|"error">("approved");
+  const [accountMessage,setAccountMessage]=useState("");
+  const [authCallbackError,setAuthCallbackError]=useState("");
+  const [passwordRecovery,setPasswordRecovery]=useState(false);
+  const [signedIn,setSignedIn]=useState(false);
+  const [role,setRole]=useState<Role>("Admin");
+  const [active,setActive]=useState("Dashboard");
   const [mobileOpen,setMobileOpen]=useState(false);
-  const [roleOpen,setRoleOpen]=useState(false);
   const [scannerOpen,setScannerOpen]=useState(false);
   const [scannerSessionId,setScannerSessionId]=useState("");
   const [offlineOpen,setOfflineOpen]=useState(false);
@@ -1031,15 +1421,216 @@ export default function App() {
   const [batchInstructorAssignments,setBatchInstructorAssignments]=useState<TrainingBatchInstructorAssignment[]>(initialBatchInstructorAssignments);
   const [academicInstructors,setAcademicInstructors]=useState<AcademicInstructor[]>(initialAcademicInstructors);
   useEffect(()=>{const sync=()=>setSessions(previous=>{const now=new Date();const next=buildTodaySessions(timetableEntries,previous,now);const newlyFinalised=next.filter(session=>session.autoManaged&&session.status==="Finalised"&&previous.some(old=>old.id===session.id&&old.status!=="Finalised"));if(newlyFinalised.length){const ids=new Set(newlyFinalised.flatMap(enrolledDemoIds));setAttendanceRecords(records=>records.map(record=>ids.has(record.id)&&record.status==="Pending"?{...record,status:"Absent"}:record));setAttendanceAudit(audit=>[...newlyFinalised.map(session=>({timestamp:now.toLocaleString(),actor:"NTrack system",action:"Automatic session finalisation",student:session.course+" · "+session.section,before:"Closing",after:"Finalised",reason:"Timetable end time plus 15-minute close-out window elapsed."})),...audit]);}return next;});sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer);},[timetableEntries]);
-  const nav=navByRole[role];
-  const user=users[role];
+  const nav = navByRole[role];
+  const user=realAccount
+    ? { ...users[role], name: accountName || users[role].name, initials: (accountName || users[role].name).split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase() }
+    : users[role];
   const notify=(text:string)=>{setToast(text);window.setTimeout(()=>setToast(""),4200);};
+  const loadWorkspace = async (accessToken: string) => {
+    setWorkspaceLoading(true);
+    setWorkspaceError("");
+    try {
+      const [overview, students, instructors] = await Promise.all([
+        getInstitutionOverview(accessToken),
+        listInstitutionStudents(accessToken),
+        listInstitutionInstructors(accessToken),
+      ]);
+      setLiveOverview(overview);
+      setLiveStudents(students);
+      setLiveInstructors(instructors);
+    } catch (cause) {
+      setLiveOverview(null);
+      setLiveStudents([]);
+      setLiveInstructors([]);
+      setWorkspaceError(cause instanceof Error ? cause.message : "Unable to load the OnTells workspace.");
+    } finally {
+      setWorkspaceLoading(false);
+    }
+  };
+  useEffect(() => {
+    const refreshDirectory = () => {
+      void getSupabaseClient().auth.getSession().then(({ data }) => {
+        if (data.session?.access_token) void loadWorkspace(data.session.access_token);
+      });
+    };
+    window.addEventListener("ontells:student-directory-refresh", refreshDirectory);
+    return () => window.removeEventListener("ontells:student-directory-refresh", refreshDirectory);
+  }, []);
+
+  const handleStudentRegistration = async (registration: { fullName: string; email: string; phone: string; programme: string; courses: string[]; password: string }) => {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.auth.signUp({
+      email: registration.email.trim().toLowerCase(),
+      password: registration.password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: {
+          full_name: registration.fullName.trim(),
+          phone: registration.phone.trim(),
+          program: registration.programme,
+          course: registration.courses.join(", "),
+        },
+      },
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error("Registration could not be completed. Please try again.");
+    if (data.session) {
+      setRole("Student");
+      setAccountStatus("pending");
+      setAccountName(registration.fullName.trim());
+      setAccountMessage("");
+      setRealAccount(true);
+      setSignedIn(true);
+    }
+    return { emailConfirmationRequired: !data.session };
+  };
+  const handleSignIn = async (email: string, password: string) => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) throw error;
+    // The single auth-state listener below resolves the profile role and opens
+    // the matching workspace for password and Google sign-ins alike. Avoid a
+    // second profile lookup here, which could race and sign out a valid user.
+  };
+  const handleGoogleSignIn = async () => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } } });
+    if (error) throw error;
+  };
+  const handlePasswordReset = async (email: string) => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) throw error;
+  };
+  const handleUpdatePassword = async (password: string) => {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    await supabase.auth.signOut();
+    setPasswordRecovery(false); setRealAccount(false); setSignedIn(false);
+  };
+  useEffect(() => {
+    let active = true;
+    let subscription: { unsubscribe: () => void } | undefined;
+    let restoringUserId: string | null = null;
+    let restoredUserId: string | null = null;
+
+    // Supabase returns provider failures to the app as URL parameters. Surface a
+    // safe, actionable message instead of silently leaving the user on login.
+    const callbackParams = new URLSearchParams(
+      window.location.search.slice(1) + "&" + window.location.hash.slice(1),
+    );
+    const callbackError = callbackParams.get("error_description") || callbackParams.get("error");
+    if (callbackError) {
+      const lowerError = callbackError.toLowerCase();
+      setAuthCallbackError(
+        /invalid_client|client secret|unauthorized_client|unable to exchange external code/.test(lowerError)
+          ? "Google sign-in could not be completed because Supabase rejected the configured Google OAuth credential. Your existing OnTells account has not been changed. You can still use password sign-in."
+          : /access_denied/.test(lowerError)
+            ? "Google sign-in was cancelled. You can try again or use password sign-in."
+            : "Google sign-in could not be completed. Please try again later or use password sign-in.",
+      );
+    }
+
+    const restoreSession = async (session: Session) => {
+      const userId = session.user.id;
+      if (restoringUserId === userId || restoredUserId === userId) return;
+      restoringUserId = userId;
+      try {
+        const account = await loadSupabaseAccount(userId);
+        if (!active) return;
+        setRole(account.role);
+        setAccountStatus(account.status);
+        setAccountMessage("");
+        setAccountName(account.full_name || account.email || "OnTells user");
+        if (account.status === "approved" && (account.role === "Admin" || account.role === "Super Admin")) {
+          await loadWorkspace(session.access_token);
+        }
+        if (!active) return;
+        setAuthCallbackError("");
+            setRealAccount(true);
+        setSignedIn(true);
+        restoredUserId = userId;
+      } catch (cause) {
+        if (!active) return;
+        setAccountStatus("error");
+        setAccountMessage(cause instanceof Error ? cause.message : "Unable to restore your OnTells account.");
+        setRealAccount(true);
+        setSignedIn(false);
+      } finally {
+        if (restoringUserId === userId) restoringUserId = null;
+      }
+    };
+
+    try {
+      const supabase = getSupabaseClient();
+      const authListener = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
+        if (event === "SIGNED_OUT") {
+          restoredUserId = null;
+          restoringUserId = null;
+          setAuthCallbackError("");
+          setRealAccount(false);
+          setSignedIn(false);
+          setAccountStatus("approved");
+          setAccountMessage("");
+        }
+        if (session?.user && ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED"].includes(event)) {
+          const currentSession = session;
+          queueMicrotask(() => { if (active) void restoreSession(currentSession); });
+        }
+      });
+      subscription = authListener.data.subscription;
+
+      // getSession covers existing sessions; the auth listener covers OAuth
+      // callbacks and sign-ins that complete while this component is mounted.
+      void supabase.auth.getSession().then(({ data, error }) => {
+        if (error) throw error;
+        if (data.session?.user) return restoreSession(data.session);
+      }).catch(cause => {
+        if (!active) return;
+        setAccountStatus("error");
+        setAccountMessage(cause instanceof Error ? cause.message : "Unable to restore your OnTells account.");
+        setRealAccount(true);
+        setSignedIn(false);
+      });
+    } catch (cause) {
+      setAuthCallbackError(cause instanceof Error ? cause.message : "Supabase Auth is not configured for this preview.");
+    }
+    return () => { active = false; subscription?.unsubscribe(); };
+  }, []);
   const navigate=(page:string)=>{setActive(page);setMobileOpen(false);window.scrollTo(0,0);};
-  const changeRole=(next:Role)=>{setRole(next);setActive("Dashboard");setRoleOpen(false);notify(`Demo role changed to ${next}.`);};
-  const signOut=()=>{setSignedIn(false);setDemoMode(false);setRoleOpen(false);window.history.replaceState(null,"",window.location.pathname);};
+  const signOut=async()=>{
+    try { await getSupabaseClient().auth.signOut(); } catch { /* Return to sign-in even if the network is unavailable. */ }
+    setRealAccount(false); setAccountStatus("approved"); setAccountMessage("");
+    setSignedIn(false);
+    window.history.replaceState(null,"",window.location.pathname);
+  };
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
-    if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)}/>;
+    if(realAccount && (role==="Admin" || role==="Super Admin") && active==="Digital ID Management") return <DigitalIdManagementPage mode="management"/>;
+    if(realAccount && (role==="Student" || role==="Instructor") && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role={role}/>;
+    if(realAccount && active==="My Profile") return <ProfilePage role={role} notify={notify} onProfileUpdated={setAccountName}/>;
+    if(realAccount && role==="Instructor" && active==="Manual Attendance") return <LiveAttendancePage role="Instructor" notify={notify}/>;
+    if(realAccount && role!=="Student" && active.includes("Report")) return <LiveAttendanceReportsPage role={role as "Admin" | "Super Admin" | "Instructor"}/>;
+    if(realAccount && active==="Awards & Certificates" && (role==="Admin" || role==="Super Admin" || role==="Student")) return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
+    if(realAccount && role==="Instructor" && active==="My Timetable") return <LiveMyTimetablePage role="Instructor"/>;
+    if(realAccount && role==="Student" && active==="My Timetable") return <LiveMyTimetablePage role="Student"/>;
+    if(realAccount && role==="Instructor" && active==="Attendance History") return <LiveMyAttendanceHistoryPage role="Instructor"/>;
+    if(realAccount && role==="Student" && active==="Attendance History") return <LiveMyAttendanceHistoryPage role="Student"/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin"||role==="Student") && active==="Awards & Certificates") return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
+    if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
+    if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
+    if(realAccount && role==="Super Admin" && active==="Academic Periods") return <AcademicPeriodsPage role="Super Admin" notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Sections") return <LiveTrainingBatchesPage role={role} notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Instructor Assignments") return <LiveInstructorAssignmentsPage role={role} notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Timetable") return <LiveTimetablePage role={role} notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Class Sessions") return <LiveClassSessionsPage role={role} notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Attendance Management") return <LiveAttendancePage role={role} notify={notify}/>;
+    if(realAccount && role==="Super Admin" && active==="Attendance Audit History") return <LiveAttendanceAuditPage/>;
+    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections","Instructor Assignments"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
@@ -1047,7 +1638,8 @@ export default function App() {
     if(active==="Timetable" || active==="My Timetable") return <TimetablePage role={role} notify={notify} entries={timetableEntries} setEntries={setTimetableEntries}/>;
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
-    if(active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight") return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos} setAuditEntries={setAttendanceAudit} batches={trainingBatches} batchAssignments={batchInstructorAssignments} setBatchAssignments={setBatchInstructorAssignments} instructors={academicInstructors} setInstructors={setAcademicInstructors}/>;
+    if((!realAccount && (active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight")) || (realAccount && active==="Admin Management" && role==="Super Admin") || (realAccount && active==="Instructors" && (role==="Admin"||role==="Super Admin"))) return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos} setAuditEntries={setAttendanceAudit} batches={trainingBatches} batchAssignments={batchInstructorAssignments} setBatchAssignments={setBatchInstructorAssignments} instructors={academicInstructors} setInstructors={setAcademicInstructors} liveMode={realAccount}/>;
+    if(active==="Students" && realAccount) return <LiveDirectoryPage title="Students" students={liveStudents} notify={notify}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify} role={role} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
     
@@ -1055,7 +1647,7 @@ export default function App() {
     if(active==="Attendance History" && role==="Instructor") return <AttendanceHistoryPage role={role} sessions={sessions} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={(sessionId)=>{setScannerSessionId(sessionId);setScannerOpen(true)}} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify} sessions={sessions}/>;
-    if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
+    if(active==="Awards & Certificates") return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
     if(active==="Notifications") return <NotificationsPage role={role}/>;
     if(active==="My Digital ID" && (role==="Student"||role==="Instructor")) {
       const id=role==="Student"?"ONT-26-001":"STF-26-001";
@@ -1066,25 +1658,38 @@ export default function App() {
     if(active==="Training Shifts" && role==="Super Admin") return <ShiftConfigurationPage shifts={trainingShifts} setShifts={setTrainingShifts} notify={notify}/>;
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
     return <SettingsPage role={role} notify={notify}/>;
-  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches]);
-  if(!signedIn) return <AuthScreen
-    onPreview={()=>{setRole("Admin");setActive("Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+"?demo=1");}}
-    onDemoLogin={(nextRole)=>{setRole(nextRole);setActive(nextRole==="Student"?"Check In":"Dashboard");setDemoMode(true);setSignedIn(true);window.history.replaceState(null,"",window.location.pathname+(nextRole==="Student"?"?demo=1&attendance=1":"?demo=1"));}}
+  },[active,role,attendanceAudit,timetableEntries,sessions,attendanceRecords,profilePhotos,deviceRecords,idApprovals,trainingShifts,trainingBatches,realAccount,liveOverview,liveStudents,liveInstructors,accountName]);
+  const certificateVerificationPath = window.location.pathname.match(/^\/verify-certificate\/([^/]+)\/?$/);
+  if(certificateVerificationPath) return <CertificateVerificationPage certificateNumber={decodeURIComponent(certificateVerificationPath[1])}/>;
+  if(realAccount && !passwordRecovery && (accountStatus !== "approved")) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card">
+    <span className="page-title">{accountStatus === "pending" ? "Application awaiting approval" : accountStatus === "error" ? "Account access needs attention" : "Signed in to OnTells Academy"}</span>
+    <span className="page-subtitle">{accountStatus === "pending" ? "Your student account is awaiting administrator review. Protected academic records and attendance remain restricted until approval." : accountStatus === "error" ? accountMessage : "Your email and password were verified successfully. The original dashboard is being connected to live institutional records in the next implementation stage. Sample records are intentionally not shown to real accounts."}</span>
+    <button className="action action--primary auth-submit" type="button" onClick={() => void signOut()}>Sign out</button>
+  </div></div></div>;
+  if(realAccount && !passwordRecovery && (role === "Admin" || role === "Super Admin") && !liveOverview) return <div className="auth-shell"><div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="OnTells Academy logo" /></div><span>Institutional attendance and academic management.</span></div><div className="auth-panel"><div className="auth-card card"><span className="page-title">{workspaceLoading ? "Loading your OnTells workspace" : "Workspace connection needs attention"}</span><span className="page-subtitle">{workspaceLoading ? "Your account is verified. The app is retrieving live institutional records." : workspaceError || "The live workspace could not be loaded."}</span>{!workspaceLoading && <button className="action action--primary auth-submit" type="button" onClick={() => { void getSupabaseClient().auth.getSession().then(({data}) => { if(data.session?.access_token) void loadWorkspace(data.session.access_token); }); }}>Retry connection</button>}<button className="action action--secondary auth-submit" type="button" onClick={() => void signOut()}>Sign out</button></div></div></div>;
+  if(!signedIn || passwordRecovery) return <AuthScreen
+    onSignIn={handleSignIn}
+    onStudentRegistration={handleStudentRegistration}
+    onGoogleSignIn={handleGoogleSignIn}
+    authError={authCallbackError}
+    onPasswordReset={handlePasswordReset}
+    onUpdatePassword={handleUpdatePassword}
+    passwordRecovery={passwordRecovery}
   />;
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
       <div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div>
-      <div className="role-card" role={demoMode ? "button" : undefined} tabIndex={demoMode ? 0 : undefined} onClick={demoMode ? ()=>setRoleOpen(true) : undefined} onKeyDown={demoMode ? (e)=>activate(e,()=>setRoleOpen(true)) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{user.title}</span></div><Icon name="arrow" size={15}/></div>
-      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span>{item.label==="Student Approvals"&&<small>12</small>}</div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className="nav-item" onClick={()=>navigate(role==="Student"?"My Profile":"Settings")}><Icon name="person"/><span>Profile</span></div>}<div className="nav-item" onClick={signOut}><Icon name="logout"/><span>Sign out</span></div></nav>
-      <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>Demo data online</strong><span>No backend connected</span></div></div><span className="version">NTrack frontend preview · v1.1</span></div>
+      <div className="role-card"><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{user.title}</span></div><Icon name="arrow" size={15}/></div>
+      <nav className="nav-list" aria-label={`${role} navigation`}><span className="nav-label">{role} workspace</span>{nav.map(item=><div role="button" tabIndex={0} className={`nav-item ${active===item.label?"nav-item--active":""}`} key={item.label} onClick={()=>navigate(item.label)} onKeyDown={(e)=>activate(e,()=>navigate(item.label))}><Icon name={item.icon}/><span>{item.label}</span></div>)}<span className="nav-label nav-label--lower">Account</span>{!nav.some(i=>i.label.includes("Profile"))&&<div className={`nav-item ${active==="My Profile"?"nav-item--active":""}`} onClick={()=>navigate("My Profile")}><Icon name="person"/><span>My Profile</span></div>}<div className="nav-item" onClick={signOut}><Icon name="logout"/><span>Sign out</span></div></nav>
+      <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>Account authenticated</strong><span>OnTells Academy account</span></div></div><span className="version">OnTells Academy · NTrack</span></div>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>Local demo</span></div><div className="icon-action" onClick={()=>navigate("Notifications")}><Icon name="bell"/><i/></div><div className="profile" onClick={demoMode ? ()=>setRoleOpen(true) : undefined}><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
+      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>OnTells account</span></div><div className="icon-action" onClick={()=>navigate("Notifications")}><Icon name="bell"/><i/></div><div className="profile"><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
       <main className="main-content">{page}</main>
       <div className="mobile-nav">{nav.slice(0,4).map(item=><div className={active===item.label?"active":""} key={item.label} onClick={()=>navigate(item.label)}><Icon name={item.icon}/><span>{item.label.replace(" Management","").replace("Student ","")}</span></div>)}</div>
     </div>
     {mobileOpen&&<div className="sidebar-scrim" onClick={()=>setMobileOpen(false)}/>}
-    {demoMode && roleOpen&&<RoleSwitcher role={role} onChange={changeRole} onClose={()=>setRoleOpen(false)}/>}
+    
     {scannerOpen&&<ScannerPanelModal onClose={()=>setScannerOpen(false)} notify={notify} sessionLabel={sessions.find(s=>s.id===scannerSessionId)?.course||"No selected session"} onIdentify={(raw)=>{const match=raw.toUpperCase().match(/ONT-26-\d{3}/);const id=match?.[0];const student=studentRows.find(row=>row[0]===id&&row[3]==="Active");if(!student){notify("QR not recognised. Scan an active N-Tells student ID.");return;}const enrolments=demoStudentEnrolments[student[0]]||[];const assignments=demoInstructorAssignments;const session=sessions.find(item=>item.id===scannerSessionId&&(item.status==="Open"||item.status==="In progress")&&(role!=="Instructor"||(item.instructor===demoInstructorName&&assignments.some(a=>a.course===item.course&&a.section===item.section)))&&enrolments.some(enrolment=>enrolment.courseCode===item.course.split(" · ")[0].trim()&&enrolment.section===item.section));if(!session){notify("Selected session is no longer open or this student is not enrolled in it. Attendance was not changed.");return;}const existing=attendanceRecords.find(record=>record.id===student[0]&&(record.sessionId===session.id||(!record.sessionId&&session.course.startsWith("CSC-201"))));if(existing&&existing.status!=="Pending"){notify(existing.name+" is already marked "+existing.status+" in this session. Duplicate attendance blocked.");return;}const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});setSessions(prev=>prev.map(item=>item.id===session.id?{...item,checkedIn:item.checkedIn+1,status:"In progress"}:item));setAttendanceRecords(prev=>existing?prev.map(record=>record.id===student[0]&&record.sessionId===session.id?{...record,status:"Present",time,method:"Instructor QR scan"}:record):[...prev,{id:student[0],name:student[1],status:"Present",time,method:"Instructor QR scan",sessionId:session.id}]);setAttendanceAudit(prev=>[{timestamp:new Date().toLocaleString(),actor:users[role].name,action:"Instructor QR scan",student:student[1]+" · "+student[0],before:existing?.status||"No record",after:"Present",reason:"Active student ID scanned for "+session.course+" · "+session.section+"."},...prev]);notify("Attendance recorded for "+student[1]+" in "+session.course+".");}}/>}
     {offlineOpen&&<OfflineModal onClose={()=>setOfflineOpen(false)} notify={notify}/>}
     {toast&&<div className="toast"><Icon name="check" size={18}/><span>{toast}</span><div onClick={()=>setToast("")}><Icon name="close" size={15}/></div></div>}

@@ -1,0 +1,21 @@
+project_id = "knnyitasoeenacazwiqx"
+
+# These endpoints accept authenticated user JWTs. Keep the Supabase gateway
+# JWT verification enabled (the default); createSupabaseContext performs the
+# second, application-level verification and supplies the server-side clients.
+[functions.list-student-registrations]
+verify_jwt = true
+
+[functions.review-student-registration]
+verify_jwt = true
+
+[functions.institution-workspace]
+verify_jwt = true
+
+[functions.staff-management]
+verify_jwt = true
+
+# Server-to-server worker. JWT verification is disabled because this endpoint
+# authenticates with the dedicated NOTIFICATION_WORKER_SECRET header instead.
+[functions.notification-worker]
+verify_jwt = false
