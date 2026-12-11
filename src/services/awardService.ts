@@ -61,6 +61,28 @@ export async function createAwardCriteria(input: {
   if (error) throw error;
 }
 
+export async function updateAwardCriteria(input: {
+  id: string; organisationId: string; courseId: string; batchId: string; academicPeriodId?: string; awardName: string; description?: string;
+  calculationMode: "academic_period" | "custom_range"; fromDate?: string; throughDate?: string;
+  minimumAttendance?: number | null; maximumLate?: number | null; maximumAbsence?: number | null;
+  excusedCountsAsPresent: boolean;
+}) {
+  const { error } = await getSupabaseClient().from("award_criteria").update({
+    organisation_id: input.organisationId,
+    course_id: input.courseId, batch_id: input.batchId,
+    academic_period_id: input.calculationMode === "academic_period" ? input.academicPeriodId : null,
+    award_name: input.awardName.trim(), description: input.description?.trim() || null,
+    calculation_mode: input.calculationMode,
+    custom_from_date: input.calculationMode === "custom_range" ? input.fromDate : null,
+    custom_through_date: input.calculationMode === "custom_range" ? input.throughDate : null,
+    minimum_attendance_percentage: input.minimumAttendance ?? null,
+    maximum_late_count: input.maximumLate ?? null,
+    maximum_absence_count: input.maximumAbsence ?? null,
+    excused_counts_as_present: input.excusedCountsAsPresent,
+  }).eq("id", input.id);
+  if (error) throw error;
+}
+
 export async function calculateAwardEligibility(criteriaId: string) {
   const { data, error } = await getSupabaseClient().rpc("calculate_award_eligibility", { p_award_criteria_id: criteriaId });
   if (error) throw error;
