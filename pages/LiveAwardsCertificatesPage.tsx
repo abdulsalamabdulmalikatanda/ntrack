@@ -3,7 +3,7 @@ import type { Role } from "../types";
 import { Action, Badge, StateBlock } from "../components/ui";
 import {
   calculateAwardEligibility, createAwardCriteria, updateAwardCriteria, getAwardWorkspace, listAwardEligibility, listMyCertificates, issueAwardCertificate, revokeAwardCertificate,
-  reviewAwardEligibility, type AwardCriteria, type AwardEligibilityRow, type AwardPeriodOption, type AwardCourseOption, type AwardSectionOption,
+  type AwardCriteria, type AwardEligibilityRow, type AwardPeriodOption, type AwardCourseOption, type AwardSectionOption,
 } from "../src/services/awardService";
 
 type Props = { role: Role; notify: (message: string) => void };
@@ -45,16 +45,9 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 
   const activeSections = useMemo(() => sections.filter(item => item.course_id === courseId && item.status === "active"), [sections, courseId]);
   const selectedCriteria = useMemo(() => criteria.find(item => item.id === selectedCriteriaId) ?? null, [criteria, selectedCriteriaId]);
-  const eligibleRows = useMemo(() => rows.filter(row => row.is_eligible), [rows]);
-  const issuedCount = useMemo(() => rows.filter(row => row.certificate_number).length, [rows]);
-  const rankedRows = useMemo(() => [...rows].sort((a, b) => {
-    const scoreA = a.present_count * 2 + a.late_count;
-    const scoreB = b.present_count * 2 + b.late_count;
-    return scoreB - scoreA || b.attendance_percentage - a.attendance_percentage || a.late_count - b.late_count || a.absent_count - b.absent_count || a.student_name.localeCompare(b.student_name);
-  }), [rows]);
-  const selectedRows = useMemo(() => rankedRows.filter(row => selectedEligibilityIds.includes(row.eligibility_id)), [rankedRows, selectedEligibilityIds]);
-  const pendingSelected = selectedRows.filter(row => row.is_eligible && row.review_status === "pending" && !row.certificate_number);
-  const approvedSelected = selectedRows.filter(row => row.is_eligible && row.review_status === "approved" && !row.certificate_number);
+  const eligibleRows = useMemo(() => rows.filter(row => row.is_eligible && row.review_status !== "excluded").sort((a, b) => a.student_name.localeCompare(b.student_name)), [rows]);
+  const selectedRows = useMemo(() => eligibleRows.filter(row => selectedEligibilityIds.includes(row.eligibility_id)), [eligibleRows, selectedEligibilityIds]);
+  const issuableSelected = selectedRows.filter(row => !row.certificate_number);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -191,52 +184,21 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     }
   };
 
-  const approveSelected = async () => {
-    if (!pendingSelected.length) return;
-    setSaving(true);
-    setError("");
-    try {
-      for (const row of pendingSelected) await reviewAwardEligibility({ eligibilityId: row.eligibility_id, status: "approved" });
-      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
-      notify(pendingSelected.length + " students approved for certificate review.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to approve the selected students.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const excludeSelected = async () => {
-    if (!pendingSelected.length) return;
-    const reason = window.prompt("Enter a reason for excluding the selected students:");
-    if (!reason?.trim()) return;
-    setSaving(true);
-    setError("");
-    try {
-      for (const row of pendingSelected) await reviewAwardEligibility({ eligibilityId: row.eligibility_id, status: "excluded", reason });
-      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
-      setSelectedEligibilityIds([]);
-      notify(pendingSelected.length + " students excluded from this award review.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to exclude the selected students.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const issueSelected = async () => {
     if (!signatoryName.trim() || !signatoryDesignation.trim()) {
       setError("Enter the authorised signatory name and designation before issuing.");
       return;
     }
-    if (!approvedSelected.length) return;
+    if (!issuableSelected.length) return;
     setSaving(true);
     setError("");
     try {
-      for (const row of approvedSelected) await issueAwardCertificate({ eligibilityId: row.eligibility_id, signatoryName, signatoryDesignation });
+      for (const row of issuableSelected) {
+        await issueAwardCertificate({ eligibilityId: row.eligibility_id, signatoryName, signatoryDesignation });
+      }
       if (selectedRun) setRows(await listAwardEligibility(selectedRun));
       setSelectedEligibilityIds([]);
-      notify(approvedSelected.length + " certificates issued successfully.");
+      notify(issuableSelected.length + " certificates issued successfully.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to issue the selected certificates.");
     } finally {
@@ -279,20 +241,20 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 
   return <div className="live-workspace awards-workspace">
     <div className="hero-row">
-      <div><span className="page-title">Awards &amp; Certificates</span><span className="page-subtitle">Review attendance and manage award recipients.</span></div>
+      <div><span className="page-title">Awards &amp; Certificates</span><span className="page-subtitle">Calculate eligibility, prepare certificates and issue recognition.</span></div>
       <Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading || saving}>Refresh</Action>
     </div>
     {error && <StateBlock icon="alert" title="Awards workspace needs attention" detail={error}/>}
 
     <section className="card award-category-picker">
       <div className="award-category-picker__heading">
-        <div><h3>Award category</h3><p>Choose a category to view student attendance performance.</p></div>
+        <div><h3>Award category</h3><p>Select the award you want the system to calculate.</p></div>
         <Action compact variant="secondary" onClick={() => { setManagementOpen(value => !value); setEditingCriteriaId(null); }}>
-          {managementOpen ? "Close category settings" : "Manage categories"}
+          {managementOpen ? "Close settings" : "Manage categories"}
         </Action>
       </div>
-      {loading ? <StateBlock icon="clock" title="Loading award categories" detail="Reading your configured award categories."/> :
-        criteria.length === 0 ? <StateBlock icon="award" title="No award categories yet" detail="Create an award category to begin reviewing student attendance."/> :
+      {loading ? <StateBlock icon="clock" title="Loading award categories" detail="Reading configured award categories."/> :
+        criteria.length === 0 ? <StateBlock icon="award" title="No award categories yet" detail="Create an award category in settings to begin."/> :
         <div className="award-category-picker__controls">
           <label className="award-category-select">Select category
             <select value={selectedCriteriaId} onChange={event => { setSelectedCriteriaId(event.target.value); setSelectedRun(""); setRows([]); setSelectedEligibilityIds([]); }}>
@@ -300,7 +262,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
             </select>
           </label>
           <Action onClick={() => selectedCriteria && void calculate(selectedCriteria)} disabled={!selectedCriteria || saving || !selectedCriteria.is_active}>
-            {saving ? "Calculating…" : "View attendance performance"}
+            {saving ? "Calculating…" : "Calculate eligibility"}
           </Action>
         </div>}
       {selectedCriteria && <p className="award-category-context">
@@ -314,7 +276,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 
     {managementOpen && <section className="card award-category-management" id="award-criteria-editor">
       <div className="award-category-picker__heading">
-        <div><h3>{editingCriteriaId ? "Edit award category" : "Award category settings"}</h3><p>Category rules are kept here so they do not crowd the student performance screen.</p></div>
+        <div><h3>{editingCriteriaId ? "Edit award category" : "Award settings"}</h3><p>Set the award title, certificate description and eligibility rules here.</p></div>
         <Action compact variant="secondary" onClick={() => { setManagementOpen(false); setEditingCriteriaId(null); }}>Done</Action>
       </div>
       {criteria.length > 0 && <div className="award-category-list">
@@ -324,9 +286,8 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         </div>)}
       </div>}
       <div className="award-editor-divider"/>
-      <div className="section-heading"><div><h3>{editingCriteriaId ? "Update category rules" : "Create a category"}</h3></div></div>
       <div className="form-grid">
-        <label>Award title<input value={awardName} onChange={event => setAwardName(event.target.value)} placeholder="e.g. Outstanding Attendance"/></label>
+        <label>Certificate / award title<input value={awardName} onChange={event => setAwardName(event.target.value)} placeholder="e.g. Certificate of Completion"/></label>
         <label>Course<select value={courseId} onChange={event => { setCourseId(event.target.value); setBatchId(""); }}><option value="">Choose course</option>{courses.filter(item => item.is_active).map(item => <option key={item.id} value={item.id}>{item.code} · {item.title}</option>)}</select></label>
         <label>Section<select value={batchId} onChange={event => { setBatchId(event.target.value); const section = sections.find(item => item.id === event.target.value); if (section?.academic_period_id) setPeriodId(section.academic_period_id); }}><option value="">Choose Section</option>{activeSections.map(item => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
         <label>Calculation basis<select value={mode} onChange={event => setMode(event.target.value as "academic_period" | "custom_range")}><option value="academic_period">Academic period</option><option value="custom_range">Custom date range</option></select></label>
@@ -335,10 +296,10 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         <label>Maximum late arrivals<input type="number" min="0" step="1" value={maximumLate} onChange={event => setMaximumLate(event.target.value)} placeholder="No limit"/></label>
         <label>Maximum absences<input type="number" min="0" step="1" value={maximumAbsence} onChange={event => setMaximumAbsence(event.target.value)} placeholder="No limit"/></label>
         <label className="checkbox-field"><input type="checkbox" checked={excusedCounts} onChange={event => setExcusedCounts(event.target.checked)}/> Count excused records as attendance</label>
-        <label className="full-width">Description<input value={description} onChange={event => setDescription(event.target.value)} placeholder="Optional description shown on the certificate"/></label>
+        <label className="full-width">Certificate description<input value={description} onChange={event => setDescription(event.target.value)} placeholder="Wording shown on the certificate"/></label>
       </div>
       <div className="award-criteria-actions">
-        <Action onClick={() => void createCriteria()} disabled={saving}>{saving ? "Saving…" : editingCriteriaId ? "Save category changes" : "Create category"}</Action>
+        <Action onClick={() => void createCriteria()} disabled={saving}>{saving ? "Saving…" : editingCriteriaId ? "Save changes" : "Create award category"}</Action>
         <Action variant="secondary" onClick={() => setPreviewOpen(true)}>Preview certificate</Action>
         {editingCriteriaId && <Action variant="secondary" onClick={() => { setEditingCriteriaId(null); setAwardName(""); setDescription(""); setMinimumAttendance(""); setMaximumLate(""); setMaximumAbsence(""); }}>Cancel edit</Action>}
       </div>
@@ -346,54 +307,48 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 
     {selectedRun && <section className="card award-performance-panel">
       <div className="award-category-picker__heading">
-        <div><h3>Student attendance performance</h3><p>{selectedCriteria?.award_name ?? "Selected award"} · {rows.length} students reviewed</p></div>
+        <div><h3>Eligible students</h3><p>{selectedCriteria?.award_name ?? "Selected award"} · Select students to prepare certificates.</p></div>
         <Badge tone="success">{eligibleRows.length} eligible</Badge>
       </div>
-      {rows.length === 0 ? <StateBlock icon="users" title="No enrolled students found" detail="There are no active enrolments for this award period, or no attendance records to review."/> : <>
-        <div className="award-performance-summary">
-          <span>{rows.length} students</span><span>{eligibleRows.length} meet the award rules</span><span>{issuedCount} certificates issued</span>
+      {eligibleRows.length === 0 ? <StateBlock icon="users" title="No eligible students" detail="No students met the configured award criteria for this calculation."/> : <>
+        <div className="award-eligible-list__toolbar">
+          <span>{eligibleRows.length} students qualify</span>
+          <div>
+            <Action compact variant="secondary" onClick={() => setSelectedEligibilityIds(eligibleRows.filter(row => !row.certificate_number).map(row => row.eligibility_id))}>Select all available</Action>
+            {selectedEligibilityIds.length > 0 && <Action compact variant="secondary" onClick={() => setSelectedEligibilityIds([])}>Clear selection</Action>}
+          </div>
         </div>
-        {selectedRows.length > 0 && <div className="award-review-toolbar">
-          <div><strong>{selectedRows.length} selected</strong><span>Choose an action for the selected students.</span></div>
-          <div className="hero-actions">
-            {pendingSelected.length > 0 && <Action compact onClick={() => void approveSelected()} disabled={saving}>Approve ({pendingSelected.length})</Action>}
-            {pendingSelected.length > 0 && <Action compact variant="danger" onClick={() => void excludeSelected()} disabled={saving}>Exclude ({pendingSelected.length})</Action>}
-            {approvedSelected.length > 0 && <Action compact onClick={() => void issueSelected()} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>Issue ({approvedSelected.length})</Action>}
-            <Action compact variant="secondary" onClick={() => setSelectedEligibilityIds([])}>Clear selection</Action>
-          </div>
-        </div>}
-        {approvedSelected.length > 0 && <div className="award-signatory-fields">
-          <p>Authorised signatory details for the selected certificates</p>
-          <div className="form-grid">
-            <label>Signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name"/></label>
-            <label>Designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director"/></label>
-          </div>
-        </div>}
-        <div className="award-student-list">
-          <div className="award-student-list__tools">
-            <span>Select eligible students</span>
-            <div>
-              <Action compact variant="secondary" onClick={() => setSelectedEligibilityIds(rankedRows.filter(row => row.is_eligible && !row.certificate_number && row.review_status !== "excluded").map(row => row.eligibility_id))}>Select all eligible</Action>
-              {selectedEligibilityIds.length > 0 && <Action compact variant="secondary" onClick={() => setSelectedEligibilityIds([])}>Clear</Action>}
+        <div className="award-eligible-list">
+          {eligibleRows.map(row => <div className="award-eligible-row" key={row.eligibility_id}>
+            <div className="award-eligible-row__person">
+              {!row.certificate_number && <input aria-label={"Select " + row.student_name} type="checkbox" checked={selectedEligibilityIds.includes(row.eligibility_id)} disabled={saving} onChange={event => setSelectedEligibilityIds(current => event.target.checked ? [...current, row.eligibility_id] : current.filter(id => id !== row.eligibility_id))}/>}
+              <div><strong>{row.student_name}</strong><span>{row.student_number}</span></div>
             </div>
-          </div>
-          {rankedRows.map(row => {
-            const canSelect = row.is_eligible && !row.certificate_number && row.review_status !== "excluded";
-            return <div className="award-student-row" key={row.eligibility_id}>
-              <div className="award-student-row__identity">
-                {canSelect && <input aria-label={"Select " + row.student_name} type="checkbox" checked={selectedEligibilityIds.includes(row.eligibility_id)} disabled={saving} onChange={event => setSelectedEligibilityIds(current => event.target.checked ? [...current,row.eligibility_id] : current.filter(id => id !== row.eligibility_id))}/>}
-                <div><strong>{row.student_name}</strong><span>{row.student_number}</span></div>
-              </div>
-              <div className="award-student-row__attendance"><strong>{row.attendance_percentage.toFixed(1)}%</strong><span>Attendance</span></div>
-              <div className="award-student-row__breakdown"><span>{row.present_count} present</span><span>{row.late_count} late</span><span>{row.absent_count} absent</span>{row.excused_count > 0 && <span>{row.excused_count} excused</span>}</div>
-              <div className="award-student-row__status">
-                {row.certificate_number ? <><Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Certificate issued" : "Revoked"}</Badge>{row.certificate_status === "issued" && <Action compact variant="danger" onClick={() => void revoke(row)} disabled={saving}>Revoke</Action>}</> :
-                  <Badge tone={!row.is_eligible ? "neutral" : row.review_status === "approved" ? "success" : row.review_status === "excluded" ? "danger" : "warning"}>{!row.is_eligible ? "Not eligible" : row.review_status === "approved" ? "Approved" : row.review_status === "excluded" ? "Excluded" : "Pending review"}</Badge>}
-              </div>
-            </div>;
-          })}
+            {row.certificate_number
+              ? <Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Certificate issued" : "Revoked"}</Badge>
+              : <Badge tone="success">Eligible</Badge>}
+          </div>)}
         </div>
       </>}
+      {issuableSelected.length > 0 && <div className="award-issue-panel">
+        <div><strong>Issue certificates</strong><span>{issuableSelected.length} selected student{issuableSelected.length === 1 ? "" : "s"}</span></div>
+        <div className="form-grid">
+          <label>Authorised signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name"/></label>
+          <label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director"/></label>
+        </div>
+        <div className="award-criteria-actions">
+          <Action onClick={() => void issueSelected()} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>{saving ? "Issuing…" : "Issue selected certificates"}</Action>
+          <Action variant="secondary" onClick={() => setSelectedEligibilityIds([])}>Cancel selection</Action>
+        </div>
+      </div>}
+      {eligibleRows.some(row => row.certificate_number) && <div className="award-issued-register">
+        <h3>Issued certificates</h3>
+        {eligibleRows.filter(row => row.certificate_number).map(row => <div className="award-issued-row" key={row.eligibility_id}>
+          <div><strong>{row.student_name}</strong><span>{row.certificate_number}</span></div>
+          <Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Issued" : "Revoked"}</Badge>
+          {row.certificate_status === "issued" && <Action compact variant="danger" onClick={() => void revoke(row)} disabled={saving}>Revoke</Action>}
+        </div>)}
+      </div>}
     </section>}
 
     {previewOpen && <div className="modal-backdrop certificate-print-overlay" role="dialog" aria-modal="true" aria-label="Certificate preview"><div className="certificate-modal">
@@ -406,9 +361,8 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         <span className="cert-award">{awardName.trim() || "Your award title"}</span>
         <span className="cert-copy">{description.trim() || "In recognition of achievement and commitment to learning."}</span>
         <span className="cert-copy">Programme / Course · Section · Academic Period</span>
-        <span className="cert-copy">Achievement details will be populated from the approved attendance calculation.</span>
-        <div className="cert-meta"><span>{signatoryName.trim() || "Authorised signatory"}<br/>{signatoryDesignation.trim() || "Designation"}</span><span>Certificate number assigned on issue<br/>Award date assigned on issue<br/>Issued by Ntells</span></div>
-        <span className="cert-copy">Official verification reference is generated when the certificate is issued.</span>
+        <div className="cert-meta"><span>{signatoryName.trim() || "Authorised signatory"}<br/>{signatoryDesignation.trim() || "Designation"}</span><span>Certificate number assigned on issue<br/>Issue date assigned on issue<br/>Issued by Ntells</span></div>
+        <span className="cert-copy">A unique verification reference is generated for every issued certificate.</span>
       </div>
       <div className="modal__actions"><Action variant="secondary" onClick={() => setPreviewOpen(false)}>Close preview</Action></div>
     </div></div>}
