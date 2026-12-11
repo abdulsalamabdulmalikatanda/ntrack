@@ -1638,3 +1638,33 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .award-ranking-table tbody td:nth-child(6)::before { margin-bottom:3px; }
   .award-ranking-table tbody td .hero-actions { justify-content:flex-end; }
 }
+
+
+/* Shared mobile behaviour for live reports and awards pages. */
+.reports-page,.award-next-step { min-width:0; }
+.reports-page .report-filters { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; }
+.reports-page .report-filters label { min-width:0; }
+.reports-page .report-filters input,.reports-page .report-filters select { width:100%; min-width:0; max-width:100%; }
+.reports-page .table-wrap { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+.reports-page .data-table { width:100%; min-width:900px; }
+@media(max-width:900px) {
+  .reports-page .report-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+  .reports-page .hero-row { flex-direction:column; align-items:stretch; gap:12px; }
+  .reports-page .hero-actions { display:grid; grid-template-columns:1fr 1fr; width:100%; }
+  .reports-page .hero-actions .action { min-width:0; white-space:normal; }
+  .reports-page .report-filters { grid-template-columns:minmax(0,1fr); padding:14px; gap:11px; }
+  .reports-page .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .reports-page .table-wrap { overflow:visible; }
+  .reports-page .data-table { min-width:0; width:100%; margin:0; border-collapse:separate; border-spacing:0; }
+  .reports-page .data-table thead { display:none; }
+  .reports-page .data-table tbody { display:grid; gap:10px; }
+  .reports-page .data-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr); gap:0; padding:9px 12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+  .reports-page .data-table tbody td { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; min-width:0; padding:8px 0; border:0; text-align:right; font-size:11px; overflow-wrap:anywhere; }
+  .reports-page .data-table tbody td::before { content:attr(data-label); flex:0 0 88px; color:var(--muted); font-size:10px; font-weight:650; text-align:left; }
+  .reports-page .data-table tbody td strong,.reports-page .data-table tbody td small { overflow-wrap:anywhere; }
+  .reports-page .data-table tbody td[data-label="Course / Section"],.reports-page .data-table tbody td[data-label="Student"] { flex-wrap:wrap; }
+  .reports-page .data-table tbody td[data-label="Course / Section"] > *, .reports-page .data-table tbody td[data-label="Student"] > * { max-width:calc(100% - 100px); text-align:right; }
+  .award-next-step { padding:14px; }
+}
