@@ -244,12 +244,38 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         </tbody></table></div>}
     </div>
     {selectedRun && <div className="card">
-      <div className="section-heading"><div><h3>Eligibility review</h3><p>Only finalised attendance records count. Cancelled sessions are excluded; excused records count only when configured.</p></div><Badge tone="success">{eligibleRows.length} eligible</Badge></div>
+      <div className="section-heading"><div><h3>Performance ranking &amp; certificate review</h3><p>Points: present on time = 2, late = 1, absent = 0. Excused sessions are excluded from points. Ties are resolved by attendance rate, fewer late arrivals, then fewer absences. Only finalised sessions count; cancelled sessions are excluded.</p></div><Badge tone="success">{eligibleRows.length} eligible</Badge></div>
       <div className="form-grid"><label>Authorised signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name"/></label><label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director"/></label></div>
-      {rows.length === 0 ? <StateBlock icon="users" title="No enrolled students found" detail="This Section has no active enrolments for the selected period, or no students with an eligible enrolment window."/> :
-      <div className="table-wrap"><table className="data-table"><thead><tr><th>Student</th><th>Attendance</th><th>Present / Late / Absent / Excused</th><th>Eligibility</th><th>Review</th></tr></thead><tbody>
-        {rows.map(row => <tr key={row.eligibility_id}><td><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td>{row.attendance_percentage.toFixed(1)}%<small>{row.attendance_total} finalised records</small></td><td>{row.present_count} / {row.late_count} / {row.absent_count} / {row.excused_count}</td><td><Badge tone={row.is_eligible ? "success" : "danger"}>{row.is_eligible ? "Eligible" : "Not eligible"}</Badge></td><td>{row.certificate_number ? <><Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Issued" : "Revoked"}</Badge><small>{row.certificate_number}</small>{row.certificate_status === "issued" && <Action compact variant="danger" onClick={() => void revoke(row)} disabled={saving}>Revoke</Action>}</> : !row.is_eligible ? "—" : row.review_status === "pending" ? <div className="hero-actions"><Action compact onClick={() => void review(row,"approved")} disabled={saving}>Approve</Action><Action compact variant="danger" onClick={() => void review(row,"excluded")} disabled={saving || !reviewReason.trim()}>Exclude</Action></div> : row.review_status === "approved" ? <Action compact onClick={() => void issue(row)} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>Issue certificate</Action> : <Badge tone="neutral">Excluded</Badge>}</td></tr>)}
-      </tbody></table></div>}
+      {rows.length === 0 ? <StateBlock icon="users" title="No enrolled students found" detail="This Section has no active enrolments for the selected period, or no students with an eligible enrolment window."/> : <>
+        <div className="award-review-toolbar">
+          <div><strong>{selectedRows.length} selected</strong><span>Select eligible students for approval or certificate issuance.</span></div>
+          <div className="hero-actions">
+            <Action compact variant="secondary" onClick={() => setSelectedEligibilityIds(rankedRows.filter(row => row.is_eligible && !row.certificate_number && row.review_status !== "excluded").map(row => row.eligibility_id))}>Select eligible</Action>
+            <Action compact variant="secondary" onClick={() => setSelectedEligibilityIds([])}>Clear</Action>
+            <Action compact onClick={() => void approveSelected()} disabled={saving || !pendingSelected.length}>Approve selected ({pendingSelected.length})</Action>
+            <Action compact onClick={() => void issueSelected()} disabled={saving || !approvedSelected.length || !signatoryName.trim() || !signatoryDesignation.trim()}>Issue selected ({approvedSelected.length})</Action>
+          </div>
+        </div>
+        <div className="table-wrap"><table className="data-table award-ranking-table">
+          <thead><tr><th>Rank</th><th>Select</th><th>Student</th><th>Points</th><th>Attendance</th><th>Present / Late / Absent / Excused</th><th>Eligibility</th><th>Review / certificate</th></tr></thead>
+          <tbody>{rankedRows.map((row,index) => {
+            const points = row.present_count * 2 + row.late_count;
+            const possible = (row.present_count + row.late_count + row.absent_count) * 2;
+            const canSelect = row.is_eligible && !row.certificate_number && row.review_status !== "excluded";
+            const isTopEligible = index === rankedRows.findIndex(item => item.is_eligible);
+            return <tr key={row.eligibility_id} className={isTopEligible ? "award-ranking-leader" : ""}>
+              <td><strong>#{index+1}</strong>{isTopEligible && <small>Top eligible score</small>}</td>
+              <td><input aria-label={"Select " + row.student_name} type="checkbox" checked={selectedEligibilityIds.includes(row.eligibility_id)} disabled={!canSelect} onChange={event => setSelectedEligibilityIds(current => event.target.checked ? [...current,row.eligibility_id] : current.filter(id => id !== row.eligibility_id))}/></td>
+              <td><strong>{row.student_name}</strong><small>{row.student_number}</small></td>
+              <td><strong>{points}</strong><small>of {possible} possible</small></td>
+              <td>{row.attendance_percentage.toFixed(1)}%<small>{row.attendance_total} finalised records</small></td>
+              <td>{row.present_count} / {row.late_count} / {row.absent_count} / {row.excused_count}</td>
+              <td><Badge tone={row.is_eligible ? "success" : "danger"}>{row.is_eligible ? "Eligible" : "Not eligible"}</Badge></td>
+              <td>{row.certificate_number ? <><Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Issued" : "Revoked"}</Badge><small>{row.certificate_number}</small>{row.certificate_status === "issued" && <Action compact variant="danger" onClick={() => void revoke(row)} disabled={saving}>Revoke</Action>}</> : !row.is_eligible ? "—" : row.review_status === "pending" ? <div className="hero-actions"><Action compact onClick={() => void review(row,"approved")} disabled={saving}>Approve</Action><Action compact variant="danger" onClick={() => void review(row,"excluded")} disabled={saving || !reviewReason.trim()}>Exclude</Action></div> : row.review_status === "approved" ? <Action compact onClick={() => void issue(row)} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>Issue certificate</Action> : <Badge tone="neutral">Excluded</Badge>}</td>
+            </tr>;
+          })}</tbody>
+        </table></div>
+      </>}
       <div className="form-grid"><label className="full-width">Exclusion reason<input value={reviewReason} onChange={event => setReviewReason(event.target.value)} placeholder="Required when excluding a student"/></label></div>
     </div>}
     <p className="page-subtitle">Eligibility is a saved calculation snapshot. Recalculate after attendance corrections to create a fresh review run. Approved students can be issued a numbered certificate after the authorised signatory is entered. Certificates are immutable after issue except for formal revocation.</p>
