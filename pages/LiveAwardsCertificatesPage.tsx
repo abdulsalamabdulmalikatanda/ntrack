@@ -235,10 +235,8 @@ const approveSelected = async () => {
   return <div className="live-workspace">
     <div className="hero-row"><div><span className="page-title">Awards &amp; Certificates</span><span className="page-subtitle">Review student attendance, select award recipients, and issue certificates.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>
     {error && <StateBlock icon="alert" title="Awards workspace needs attention" detail={error}/>}
-    <details className="award-management-panel">
-      <summary><span><strong>Award categories</strong><small>Create or edit an award, or calculate student eligibility.</small></span><span className="award-management-count">{criteria.length} saved</span></summary>
     <div className="card report-filters" id="award-criteria-editor">
-      <div className="section-heading"><div><h3>{editingCriteriaId ? "Edit award criteria" : "Create award criteria"}</h3><p>Use an academic period or a custom date range. At least one eligibility rule is required.</p></div><Badge tone="neutral">Draft criteria</Badge></div>
+      <div className="section-heading"><div><h3>{editingCriteriaId ? "Edit award criteria" : "Create award criteria"}</h3><p>Create or edit an award category, then calculate student attendance eligibility.</p></div><Badge tone="neutral">Draft criteria</Badge></div>
       <div className="form-grid">
         <label>Award title<input value={awardName} onChange={event => setAwardName(event.target.value)} placeholder="e.g. Outstanding Attendance"/></label>
         <label>Course<select value={courseId} onChange={event => { setCourseId(event.target.value); setBatchId(""); }}><option value="">Choose course</option>{courses.filter(item => item.is_active).map(item => <option key={item.id} value={item.id}>{item.code} · {item.title}</option>)}</select></label>
@@ -256,12 +254,12 @@ const approveSelected = async () => {
     <div className="card">
       <div className="section-heading"><div><h3>Configured award criteria</h3><p>Calculate eligibility after the relevant sessions have been finalised.</p></div></div>
       {loading ? <StateBlock icon="clock" title="Loading criteria" detail="Reading the award criteria for your authorised Sections."/> :
-        criteria.length === 0 ? <StateBlock icon="award" title="No award criteria configured" detail="Create a criterion above to calculate eligible students from real attendance records."/> :
+        criteria.length === 0 ? <StateBlock icon="award" title="No award categories yet" detail="Create your first award above. Student attendance results will appear here after you calculate eligibility."/> :
         <div className="table-wrap"><table className="data-table"><thead><tr><th>Award</th><th>Rules</th><th>Calculation</th><th>Action</th></tr></thead><tbody>
           {criteria.map(item => <tr key={item.id}><td><strong>{item.award_name}</strong><small>{sections.find(section => section.id === item.batch_id)?.display_name ?? "Section"}</small></td><td>{item.minimum_attendance_percentage !== null ? "Attendance ≥ " + item.minimum_attendance_percentage + "% · " : ""}{item.maximum_late_count !== null ? "Late ≤ " + item.maximum_late_count + " · " : ""}{item.maximum_absence_count !== null ? "Absent ≤ " + item.maximum_absence_count : ""}</td><td>{item.calculation_mode === "academic_period" ? periods.find(period => period.id === item.academic_period_id)?.name ?? "Academic period" : item.custom_from_date + " to " + item.custom_through_date}</td><td><div className="award-criteria-actions"><Action compact variant="secondary" onClick={() => editCriteria(item)} disabled={saving}>Edit</Action><Action compact onClick={() => void calculate(item)} disabled={saving || !item.is_active}>Calculate eligibility</Action></div></td></tr>)}
         </tbody></table></div>}
     </div>
-    </details>
+    {!selectedRun && <div className="card award-next-step"><div className="section-heading"><div><h3>Student attendance performance</h3><p>Choose an award category above and select Calculate eligibility to load the students' attendance history and performance.</p></div></div><StateBlock icon="users" title="No student review selected" detail="Your student list will appear here after an award eligibility calculation. No student or course details are shown until then."/></div>}
     {selectedRun && <div className="card">
       <div className="section-heading"><div><h3>Student attendance performance</h3><p>Students are ranked using finalised attendance records. Select the students you want to approve or issue certificates to.</p></div><Badge tone="success">{eligibleRows.length} eligible</Badge></div>
       <div className="form-grid"><label>Authorised signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name"/></label><label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director"/></label></div>
