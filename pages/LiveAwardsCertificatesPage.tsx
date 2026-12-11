@@ -46,7 +46,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const activeSections = useMemo(() => sections.filter(item => item.course_id === courseId && item.status === "active"), [sections, courseId]);
   const eligibleRows = useMemo(() => rows.filter(row => row.is_eligible), [rows]);
   const selectedCriteria = useMemo(() => criteria.find(item => item.id === selectedCriteriaId) ?? null, [criteria, selectedCriteriaId]);
-  const approvedCount = useMemo(() => rows.filter(row => row.review_status === "approved" && !row.certificate_number).length, [rows]);
   const issuedCount = useMemo(() => rows.filter(row => row.certificate_number).length, [rows]);
   const rankedRows = useMemo(() => [...rows].sort((a, b) => {
     const scoreA = a.present_count * 2 + a.late_count;
@@ -143,17 +142,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       await openRun(result.calculation_run_id);
       notify("Eligibility calculated for " + result.result_count + " enrolled students; " + result.eligible_count + " currently meet the criteria.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to calculate eligibility."); }
-    finally { setSaving(false); }
-  };
-
-  const issue = async (row: AwardEligibilityRow) => {
-    if (!signatoryName.trim() || !signatoryDesignation.trim()) { setError("Enter the authorised signatory name and designation before issuing."); return; }
-    setSaving(true); setError("");
-    try {
-      const result = await issueAwardCertificate({ eligibilityId: row.eligibility_id, signatoryName, signatoryDesignation });
-      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
-      notify("Certificate " + result.certificate_number + " issued for " + row.student_name + ".");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to issue certificate."); }
     finally { setSaving(false); }
   };
 
