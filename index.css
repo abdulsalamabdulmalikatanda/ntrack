@@ -1909,3 +1909,74 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .award-picker-modal__header h3 { font-size:17px; }
   .award-picker-modal__option { min-height:58px; padding:11px 12px; }
 }
+
+
+/* Section attendance awards: compact, readable ranking table */
+.section-award-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+}
+.section-award-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+}
+.section-award-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+}
+.section-award-table th,
+.section-award-table td {
+  padding: 16px 18px;
+  text-align: left;
+  border-bottom: 1px solid var(--border, #e5e7eb);
+  vertical-align: middle;
+}
+.section-award-table th {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted, #64748b);
+  background: var(--surface-subtle, #f8fafc);
+}
+.section-award-table td {
+  font-size: 14px;
+}
+.section-award-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.section-award-table td:first-child strong,
+.section-award-table td:first-child span {
+  display: block;
+}
+.section-award-table td:first-child strong {
+  font-size: 15px;
+}
+.section-award-table td:first-child span {
+  margin-top: 4px;
+  color: var(--muted, #64748b);
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  .section-award-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .section-award-filters > button,
+  .section-award-filters .action {
+    width: 100%;
+    justify-content: center;
+  }
+  .section-award-table-wrap {
+    border-radius: 12px;
+  }
+  .section-award-table {
+    min-width: 500px;
+  }
+  .section-award-table th,
+  .section-award-table td {
+    padding: 13px 12px;
+  }
+}
