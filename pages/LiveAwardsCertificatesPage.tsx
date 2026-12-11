@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, Kpi, StateBlock } from "../components/ui";
 import {
-  calculateAwardEligibility, createAwardCriteria, getAwardWorkspace, listAwardEligibility, listMyCertificates, issueAwardCertificate, revokeAwardCertificate,
+  calculateAwardEligibility, createAwardCriteria, updateAwardCriteria, getAwardWorkspace, listAwardEligibility, listMyCertificates, issueAwardCertificate, revokeAwardCertificate,
   reviewAwardEligibility, type AwardCriteria, type AwardEligibilityRow, type AwardPeriodOption, type AwardCourseOption, type AwardSectionOption,
 } from "../src/services/awardService";
 
@@ -28,6 +28,8 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [batchId, setBatchId] = useState("");
   const [periodId, setPeriodId] = useState("");
   const [awardName, setAwardName] = useState("");
+  const [editingCriteriaId, setEditingCriteriaId] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [description, setDescription] = useState("");
   const [mode, setMode] = useState<"academic_period" | "custom_range">("academic_period");
   const [fromDate, setFromDate] = useState("");
@@ -92,18 +94,38 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     }
     setSaving(true); setError("");
     try {
-      await createAwardCriteria({
+      const criteriaInput = {
         organisationId,
         courseId, batchId, awardName, description, calculationMode: mode,
         academicPeriodId: periodId, fromDate, throughDate,
         minimumAttendance: min, maximumLate: late, maximumAbsence: absent,
         excusedCountsAsPresent: excusedCounts,
-      });
-      notify("Award criteria saved.");
+      };
+      if (editingCriteriaId) await updateAwardCriteria({ id: editingCriteriaId, ...criteriaInput });
+      else await createAwardCriteria(criteriaInput);
+      notify(editingCriteriaId ? "Award criteria updated. Previous calculation snapshots and issued certificates remain unchanged." : "Award criteria saved.");
+      setEditingCriteriaId(null);
       setAwardName(""); setDescription(""); setMinimumAttendance(""); setMaximumLate(""); setMaximumAbsence("");
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save award criteria."); }
     finally { setSaving(false); }
+  };
+
+  const editCriteria = (item: AwardCriteria) => {
+    setEditingCriteriaId(item.id);
+    setAwardName(item.award_name);
+    setDescription(item.description ?? "");
+    setCourseId(item.course_id);
+    setBatchId(item.batch_id);
+    setMode(item.calculation_mode);
+    setPeriodId(item.academic_period_id ?? "");
+    setFromDate(item.custom_from_date ?? "");
+    setThroughDate(item.custom_through_date ?? "");
+    setMinimumAttendance(item.minimum_attendance_percentage === null ? "" : String(item.minimum_attendance_percentage));
+    setMaximumLate(item.maximum_late_count === null ? "" : String(item.maximum_late_count));
+    setMaximumAbsence(item.maximum_absence_count === null ? "" : String(item.maximum_absence_count));
+    setExcusedCounts(item.excused_counts_as_present);
+    document.getElementById("award-criteria-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const calculate = async (item: AwardCriteria) => {
@@ -195,7 +217,7 @@ const approveSelected = async () => {
         </div>)}</div>}
       {selectedCertificate && <div className="modal-backdrop certificate-print-overlay"><div className="certificate-modal">
         <div className="certificate">
-          <span className="cert-kicker">N-Tels · OnTells Academy</span>
+          <img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/><span className="cert-kicker">Issued by Ntells · OnTells Academy</span>
           <span className="cert-title">Certificate of Achievement</span>
           <span className="cert-copy">This certificate is proudly presented to</span>
           <strong>{String(selectedCertificate.criteria_snapshot?.student_name ?? "Student")}</strong>
@@ -203,7 +225,7 @@ const approveSelected = async () => {
           <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.description ?? "In recognition of meeting the Academy's award criteria.")}</span>
           <span className="cert-copy">Student ID: {String(selectedCertificate.criteria_snapshot?.student_number ?? "—")} · {String(selectedCertificate.criteria_snapshot?.course_title ?? "Course")}</span>
           <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.academic_period_name ?? "Custom award period")} · Attendance: {selectedCertificate.attendance_percentage === null ? "—" : Number(selectedCertificate.attendance_percentage).toFixed(1) + "%"}</span>
-          <span className="cert-copy">Verify: {window.location.origin}/verify-certificate/{selectedCertificate.certificate_number}</span><div className="cert-meta"><span>{selectedCertificate.signatory_name ?? String(selectedCertificate.criteria_snapshot?.signatory_name ?? "Authorised signatory")}<br/>{selectedCertificate.signatory_designation ?? String(selectedCertificate.criteria_snapshot?.signatory_designation ?? "")}</span><span>{selectedCertificate.certificate_number}<br/>Issued {new Date(selectedCertificate.issued_at).toLocaleDateString("en-NG")}<br/>Issued by N-Tels</span></div>
+          <span className="cert-copy">Verify: {window.location.origin}/verify-certificate/{selectedCertificate.certificate_number}</span><div className="cert-meta"><span>{selectedCertificate.signatory_name ?? String(selectedCertificate.criteria_snapshot?.signatory_name ?? "Authorised signatory")}<br/>{selectedCertificate.signatory_designation ?? String(selectedCertificate.criteria_snapshot?.signatory_designation ?? "")}</span><span>{selectedCertificate.certificate_number}<br/>Issued {new Date(selectedCertificate.issued_at).toLocaleDateString("en-NG")}<br/>Issued by Ntells</span></div>
         </div>
         <div className="modal__actions"><Action variant="secondary" onClick={() => setSelectedCertificate(null)}>Close</Action><Action icon="download" onClick={() => window.print()}>Print / save PDF</Action></div>
       </div></div>}
@@ -219,8 +241,8 @@ const approveSelected = async () => {
       <Kpi label="Approved for issuance" value={String(approvedCount)} change="Administrator-reviewed students" icon="shield" tone="amber"/>
       <Kpi label="Certificates issued" value={String(issuedCount)} change="Issued in this calculation run" icon="file" tone="blue"/>
     </div>
-    <div className="card report-filters">
-      <div className="section-heading"><div><h3>Create award criteria</h3><p>Use an academic period or a custom date range. At least one eligibility rule is required.</p></div><Badge tone="neutral">Draft criteria</Badge></div>
+    <div className="card report-filters" id="award-criteria-editor">
+      <div className="section-heading"><div><h3>{editingCriteriaId ? "Edit award criteria" : "Create award criteria"}</h3><p>Use an academic period or a custom date range. At least one eligibility rule is required.</p></div><Badge tone="neutral">Draft criteria</Badge></div>
       <div className="form-grid">
         <label>Award title<input value={awardName} onChange={event => setAwardName(event.target.value)} placeholder="e.g. Outstanding Attendance"/></label>
         <label>Course<select value={courseId} onChange={event => { setCourseId(event.target.value); setBatchId(""); }}><option value="">Choose course</option>{courses.filter(item => item.is_active).map(item => <option key={item.id} value={item.id}>{item.code} · {item.title}</option>)}</select></label>
@@ -233,14 +255,14 @@ const approveSelected = async () => {
         <label className="checkbox-field"><input type="checkbox" checked={excusedCounts} onChange={event => setExcusedCounts(event.target.checked)}/> Count excused records as attendance</label>
         <label className="full-width">Description<input value={description} onChange={event => setDescription(event.target.value)} placeholder="Optional description shown in the award record"/></label>
       </div>
-      <div className="hero-actions"><Action onClick={() => void createCriteria()} disabled={saving}>{saving ? "Saving…" : "Save award criteria"}</Action></div>
+      <div className="hero-actions"><Action variant="secondary" onClick={() => setPreviewOpen(true)}>Preview certificate</Action><Action onClick={() => void createCriteria()} disabled={saving}>{saving ? "Saving…" : editingCriteriaId ? "Update award criteria" : "Save award criteria"}</Action>{editingCriteriaId && <Action variant="secondary" onClick={() => { setEditingCriteriaId(null); setAwardName(""); setDescription(""); setMinimumAttendance(""); setMaximumLate(""); setMaximumAbsence(""); }}>Cancel edit</Action>}</div>
     </div>
     <div className="card">
       <div className="section-heading"><div><h3>Configured award criteria</h3><p>Calculate eligibility after the relevant sessions have been finalised.</p></div></div>
       {loading ? <StateBlock icon="clock" title="Loading criteria" detail="Reading the award criteria for your authorised Sections."/> :
         criteria.length === 0 ? <StateBlock icon="award" title="No award criteria configured" detail="Create a criterion above to calculate eligible students from real attendance records."/> :
         <div className="table-wrap"><table className="data-table"><thead><tr><th>Award</th><th>Rules</th><th>Calculation</th><th>Action</th></tr></thead><tbody>
-          {criteria.map(item => <tr key={item.id}><td><strong>{item.award_name}</strong><small>{sections.find(section => section.id === item.batch_id)?.display_name ?? "Section"}</small></td><td>{item.minimum_attendance_percentage !== null ? "Attendance ≥ " + item.minimum_attendance_percentage + "% · " : ""}{item.maximum_late_count !== null ? "Late ≤ " + item.maximum_late_count + " · " : ""}{item.maximum_absence_count !== null ? "Absent ≤ " + item.maximum_absence_count : ""}</td><td>{item.calculation_mode === "academic_period" ? periods.find(period => period.id === item.academic_period_id)?.name ?? "Academic period" : item.custom_from_date + " to " + item.custom_through_date}</td><td><Action compact onClick={() => void calculate(item)} disabled={saving || !item.is_active}>Calculate eligibility</Action></td></tr>)}
+          {criteria.map(item => <tr key={item.id}><td><strong>{item.award_name}</strong><small>{sections.find(section => section.id === item.batch_id)?.display_name ?? "Section"}</small></td><td>{item.minimum_attendance_percentage !== null ? "Attendance ≥ " + item.minimum_attendance_percentage + "% · " : ""}{item.maximum_late_count !== null ? "Late ≤ " + item.maximum_late_count + " · " : ""}{item.maximum_absence_count !== null ? "Absent ≤ " + item.maximum_absence_count : ""}</td><td>{item.calculation_mode === "academic_period" ? periods.find(period => period.id === item.academic_period_id)?.name ?? "Academic period" : item.custom_from_date + " to " + item.custom_through_date}</td><td><div className="award-criteria-actions"><Action compact variant="secondary" onClick={() => editCriteria(item)} disabled={saving}>Edit</Action><Action compact onClick={() => void calculate(item)} disabled={saving || !item.is_active}>Calculate eligibility</Action></div></td></tr>)}
         </tbody></table></div>}
     </div>
     {selectedRun && <div className="card">
@@ -278,6 +300,22 @@ const approveSelected = async () => {
       </>}
       <div className="form-grid"><label className="full-width">Exclusion reason<input value={reviewReason} onChange={event => setReviewReason(event.target.value)} placeholder="Required when excluding a student"/></label></div>
     </div>}
+    {previewOpen && <div className="modal-backdrop certificate-print-overlay" role="dialog" aria-modal="true" aria-label="Certificate preview"><div className="certificate-modal">
+      <div className="certificate">
+        <img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/>
+        <span className="cert-kicker">Issued by Ntells · OnTells Academy</span>
+        <span className="cert-title">Certificate of Achievement</span>
+        <span className="cert-copy">This certificate is proudly presented to</span>
+        <strong>Student Full Name</strong>
+        <span className="cert-award">{awardName.trim() || "Your award title"}</span>
+        <span className="cert-copy">{description.trim() || "In recognition of achievement and commitment to learning."}</span>
+        <span className="cert-copy">Programme / Course · Section · Academic Period</span>
+        <span className="cert-copy">Achievement details will be populated from the approved attendance calculation.</span>
+        <div className="cert-meta"><span>{signatoryName.trim() || "Authorised signatory"}<br/>{signatoryDesignation.trim() || "Designation"}</span><span>Certificate number assigned on issue<br/>Award date assigned on issue<br/>Issued by Ntells</span></div>
+        <span className="cert-copy">Official verification reference is generated when the certificate is issued.</span>
+      </div>
+      <div className="modal__actions"><Action variant="secondary" onClick={() => setPreviewOpen(false)}>Close preview</Action></div>
+    </div></div>}
     <p className="page-subtitle">Eligibility is a saved calculation snapshot. Recalculate after attendance corrections to create a fresh review run. Approved students can be issued a numbered certificate after the authorised signatory is entered. Certificates are immutable after issue except for formal revocation.</p>
   </div>;
 }
