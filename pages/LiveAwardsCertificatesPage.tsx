@@ -56,32 +56,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const approveSelected = async () => {
-    if (!pendingSelected.length) return;
-    setSaving(true); setError("");
-    try {
-      for (const row of pendingSelected) await reviewAwardEligibility({ eligibilityId: row.eligibility_id, status: "approved" });
-      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
-      setSelectedEligibilityIds([]);
-      notify(pendingSelected.length + " students approved for certificate review.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to approve the selected students."); }
-    finally { setSaving(false); }
-  };
-
-  const issueSelected = async () => {
-    if (!signatoryName.trim() || !signatoryDesignation.trim()) { setError("Enter the authorised signatory name and designation before issuing."); return; }
-    if (!approvedSelected.length) return;
-    setSaving(true); setError("");
-    try {
-      for (const row of approvedSelected) await issueAwardCertificate({ eligibilityId: row.eligibility_id, signatoryName, signatoryDesignation });
-      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
-      setSelectedEligibilityIds([]);
-      notify(approvedSelected.length + " certificates issued successfully.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to issue the selected certificates."); }
-    finally { setSaving(false); }
-  };
-
-  if (isStudent) {
+      if (isStudent) {
         const result = await listMyCertificates();
         setCertificates(result as CertificateRow[]);
       } else {
@@ -175,6 +150,31 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       if (selectedRun) setRows(await listAwardEligibility(selectedRun));
       notify(row.student_name + " marked " + status + " for certificate review.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save the review."); }
+    finally { setSaving(false); }
+  };
+
+const approveSelected = async () => {
+    if (!pendingSelected.length) return;
+    setSaving(true); setError("");
+    try {
+      for (const row of pendingSelected) await reviewAwardEligibility({ eligibilityId: row.eligibility_id, status: "approved" });
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      setSelectedEligibilityIds([]);
+      notify(pendingSelected.length + " students approved for certificate review.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to approve the selected students."); }
+    finally { setSaving(false); }
+  };
+
+  const issueSelected = async () => {
+    if (!signatoryName.trim() || !signatoryDesignation.trim()) { setError("Enter the authorised signatory name and designation before issuing."); return; }
+    if (!approvedSelected.length) return;
+    setSaving(true); setError("");
+    try {
+      for (const row of approvedSelected) await issueAwardCertificate({ eligibilityId: row.eligibility_id, signatoryName, signatoryDesignation });
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      setSelectedEligibilityIds([]);
+      notify(approvedSelected.length + " certificates issued successfully.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to issue the selected certificates."); }
     finally { setSaving(false); }
   };
 
