@@ -1547,3 +1547,37 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .live-timetable-card { break-inside: avoid; margin-bottom: 14px; box-shadow: none !important; }
   .live-timetable-meeting-link { color: #111 !important; }
 }
+
+
+/* Awards & certificates review layout */
+.award-review-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:16px 0;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface,#fff)}
+.award-review-toolbar>div:first-child{display:flex;flex-direction:column;gap:4px}
+.award-review-toolbar>div:first-child strong{font-size:13px;color:var(--slate)}
+.award-review-toolbar>div:first-child span{font-size:11px;color:var(--muted)}
+.award-review-toolbar .hero-actions{display:flex;flex-wrap:wrap;gap:8px}
+.award-ranking-table{min-width:1040px}
+.award-ranking-table td small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.35}
+.award-ranking-leader{background:rgba(221,111,91,.07)}
+.award-ranking-leader td:first-child strong{color:var(--coral)}
+.certificate-print-overlay{overflow-y:auto;align-items:center}
+.certificate-modal{max-height:calc(100dvh - 32px);overflow-y:auto}
+@media(max-width:700px){
+  .award-review-toolbar{align-items:stretch;padding:12px}
+  .award-review-toolbar .hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .award-review-toolbar .action{justify-content:center;min-width:0;padding-left:8px;padding-right:8px}
+  .certificate-print-overlay{align-items:flex-start;padding:10px;overflow-y:auto}
+  .certificate-modal{width:100%;max-height:calc(100dvh - 20px);overflow-y:auto;padding:0}
+  .certificate{min-height:0;padding:24px 15px;gap:11px;border-width:7px}
+  .cert-kicker{font-size:9px;letter-spacing:1.2px}
+  .cert-title{font-size:clamp(21px,6vw,28px);line-height:1.2}
+  .certificate>strong{font-size:clamp(21px,6vw,27px);overflow-wrap:anywhere}
+  .cert-award{font-size:15px}
+  .cert-copy{font-size:10px;overflow-wrap:anywhere}
+  .cert-meta{flex-direction:column;align-items:center;gap:16px;margin-top:12px;font-size:10px}
+  .certificate-modal>.modal__actions{position:sticky;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;padding:10px;background:var(--surface,#fff);border-top:1px solid var(--border)}
+}
+@media print{
+  .certificate-print-overlay{overflow:visible!important}
+  .certificate-modal{max-height:none!important;overflow:visible!important}
+  .certificate{min-height:92vh}
+}
