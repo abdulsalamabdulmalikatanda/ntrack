@@ -1646,7 +1646,7 @@ export default function App() {
     if(active==="Attendance History" && role==="Instructor") return <AttendanceHistoryPage role={role} sessions={sessions} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={(sessionId)=>{setScannerSessionId(sessionId);setScannerOpen(true)}} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify} sessions={sessions}/>;
-    if(active==="Awards & Certificates") return <AwardsPage role={role} notify={notify}/>;
+    if(active==="Awards & Certificates") return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
     if(active==="Notifications") return <NotificationsPage role={role}/>;
     if(active==="My Digital ID" && (role==="Student"||role==="Instructor")) {
       const id=role==="Student"?"ONT-26-001":"STF-26-001";
