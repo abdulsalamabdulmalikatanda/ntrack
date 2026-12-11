@@ -19,6 +19,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [certificates, setCertificates] = useState<CertificateRow[]>([]);
   const [selectedCertificate, setSelectedCertificate] = useState<CertificateRow | null>(null);
   const [rows, setRows] = useState<AwardEligibilityRow[]>([]);
+  const [selectedEligibilityIds, setSelectedEligibilityIds] = useState<string[]>([]);
   const [selectedRun, setSelectedRun] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,11 +44,44 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const eligibleRows = useMemo(() => rows.filter(row => row.is_eligible), [rows]);
   const approvedCount = useMemo(() => rows.filter(row => row.review_status === "approved" && !row.certificate_number).length, [rows]);
   const issuedCount = useMemo(() => rows.filter(row => row.certificate_number).length, [rows]);
+  const rankedRows = useMemo(() => [...rows].sort((a, b) => {
+    const scoreA = a.present_count * 2 + a.late_count;
+    const scoreB = b.present_count * 2 + b.late_count;
+    return scoreB - scoreA || b.attendance_percentage - a.attendance_percentage || a.late_count - b.late_count || a.absent_count - b.absent_count || a.student_name.localeCompare(b.student_name);
+  }), [rows]);
+  const selectedRows = useMemo(() => rankedRows.filter(row => selectedEligibilityIds.includes(row.eligibility_id)), [rankedRows, selectedEligibilityIds]);
+  const pendingSelected = selectedRows.filter(row => row.is_eligible && row.review_status === "pending" && !row.certificate_number);
+  const approvedSelected = selectedRows.filter(row => row.is_eligible && row.review_status === "approved" && !row.certificate_number);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      if (isStudent) {
+      const approveSelected = async () => {
+    if (!pendingSelected.length) return;
+    setSaving(true); setError("");
+    try {
+      for (const row of pendingSelected) await reviewAwardEligibility({ eligibilityId: row.eligibility_id, status: "approved" });
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      setSelectedEligibilityIds([]);
+      notify(pendingSelected.length + " students approved for certificate review.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to approve the selected students."); }
+    finally { setSaving(false); }
+  };
+
+  const issueSelected = async () => {
+    if (!signatoryName.trim() || !signatoryDesignation.trim()) { setError("Enter the authorised signatory name and designation before issuing."); return; }
+    if (!approvedSelected.length) return;
+    setSaving(true); setError("");
+    try {
+      for (const row of approvedSelected) await issueAwardCertificate({ eligibilityId: row.eligibility_id, signatoryName, signatoryDesignation });
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      setSelectedEligibilityIds([]);
+      notify(approvedSelected.length + " certificates issued successfully.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to issue the selected certificates."); }
+    finally { setSaving(false); }
+  };
+
+  if (isStudent) {
         const result = await listMyCertificates();
         setCertificates(result as CertificateRow[]);
       } else {
@@ -101,6 +135,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     setSaving(true); setError("");
     try {
       const result = await calculateAwardEligibility(item.id);
+      setSelectedEligibilityIds([]);
       await openRun(result.calculation_run_id);
       notify("Eligibility calculated for " + result.result_count + " enrolled students; " + result.eligible_count + " currently meet the criteria.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to calculate eligibility."); }
