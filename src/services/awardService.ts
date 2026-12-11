@@ -13,7 +13,7 @@ export type AwardCriteria = {
 export type AwardEligibilityRow = {
   eligibility_id: string; student_profile_id: string; student_number: string; student_name: string;
   attendance_total: number; present_count: number; late_count: number; absent_count: number; excused_count: number;
-  attendance_percentage: number; is_eligible: boolean; review_status: "pending" | "approved" | "excluded"; review_reason: string | null;
+  attendance_percentage: number; is_eligible: boolean; rank_position: number | null; review_status: "pending" | "approved" | "excluded"; review_reason: string | null;
   certificate_id: string | null; certificate_number: string | null; certificate_status: string | null;
 };
 export type AwardRun = { id: string; award_criteria_id: string; from_date: string; through_date: string; calculated_at: string; result_count: number; criteria_snapshot: Record<string, unknown> };
@@ -81,6 +81,34 @@ export async function updateAwardCriteria(input: {
     excused_counts_as_present: input.excusedCountsAsPresent,
   }).eq("id", input.id);
   if (error) throw error;
+}
+
+
+export async function calculateSectionAttendanceAwards(batchId: string, academicPeriodId: string) {
+  const { data, error } = await getSupabaseClient().rpc("calculate_section_attendance_awards", {
+    p_batch_id: batchId,
+    p_academic_period_id: academicPeriodId,
+  });
+  if (error) throw error;
+  return (Array.isArray(data) ? data[0] : data) as {
+    calculation_run_id: string; result_count: number; eligible_count: number;
+    from_date: string; through_date: string;
+  };
+}
+
+export async function approveAndIssueSectionAward(input: {
+  eligibilityId: string; signatoryName: string; signatoryDesignation: string;
+}) {
+  const { data, error } = await getSupabaseClient().rpc("approve_and_issue_section_award", {
+    p_eligibility_id: input.eligibilityId,
+    p_signatory_name: input.signatoryName.trim(),
+    p_signatory_designation: input.signatoryDesignation.trim(),
+  });
+  if (error) throw error;
+  return (Array.isArray(data) ? data[0] : data) as {
+    certificate_id: string; certificate_number: string; certificate_title: string;
+    issued_at: string; attendance_percentage: number;
+  };
 }
 
 export async function calculateAwardEligibility(criteriaId: string) {
