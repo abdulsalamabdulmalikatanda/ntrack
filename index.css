@@ -1581,3 +1581,27 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .certificate-modal{max-height:none!important;overflow:visible!important}
   .certificate{min-height:92vh}
 }
+
+
+/* Awards editor, certificate branding and narrow-screen layout */
+.award-criteria-actions{display:flex;gap:8px;flex-wrap:wrap}
+.certificate-brand-logo{display:block;width:min(220px,48%);height:auto;max-height:72px;object-fit:contain;margin:0 auto 4px}
+#award-criteria-editor{scroll-margin-top:88px}
+#award-criteria-editor .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+#award-criteria-editor .form-grid>label{min-width:0}
+#award-criteria-editor input,#award-criteria-editor select{max-width:100%;min-width:0}
+@media(max-width:700px){
+  .live-workspace .report-filters{display:block;min-width:0}
+  #award-criteria-editor .section-heading{align-items:flex-start;flex-wrap:wrap}
+  #award-criteria-editor .form-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  #award-criteria-editor .hero-actions{display:grid;grid-template-columns:1fr;width:100%}
+  #award-criteria-editor .hero-actions .action{width:100%;justify-content:center}
+  .award-criteria-actions{flex-direction:column;align-items:stretch}
+  .award-criteria-actions .action{width:100%;justify-content:center}
+  .award-review-toolbar .hero-actions{grid-template-columns:1fr 1fr}
+  .award-ranking-table{min-width:920px}
+  .certificate-brand-logo{width:min(180px,62%);max-height:58px}
+}
+@media(max-width:420px){
+  .award-review-toolbar .hero-actions{grid-template-columns:1fr}
+}
