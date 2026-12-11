@@ -69,7 +69,7 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
   }), [filtered]);
   const rate = filtered.length ? Math.round(((totals.present + totals.late) / filtered.length) * 1000) / 10 : 0;
 
-  return <div className="live-workspace">
+  return <div className="live-workspace reports-page">
     <div className="hero-row">
       <div><span className="page-title">Attendance Reports &amp; Analytics</span><span className="page-subtitle">{role === "Instructor" ? "Attendance records for your assigned Sections." : role === "Admin" ? "Attendance records for your organisation." : "Attendance records across authorised institutions."}</span></div>
       <div className="hero-actions"><Action variant="secondary" icon="arrow" onClick={() => setRefreshKey(value => value + 1)}>Refresh</Action><Action icon="download" disabled={!filtered.length || loading} onClick={() => downloadCsv(filtered)}>Export CSV</Action></div>
@@ -95,7 +95,7 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
       {loading ? <StateBlock icon="clock" title="Loading attendance report" detail="Fetching authorised attendance records from OnTells Academy."/> :
        filtered.length === 0 ? <StateBlock icon="file" title="No attendance records found" detail="Try a wider date range or clear the student/status filters. Only recorded attendance entries appear here."/> :
        <div className="table-wrap"><table className="data-table"><thead><tr><th>Date</th><th>Course / Section</th><th>Student</th><th>Status</th><th>Check-in</th><th>Method</th><th>Recorded by</th></tr></thead><tbody>
-        {filtered.map(row => <tr key={row.attendance_record_id}><td>{displayDate(row.session_date)}</td><td><strong>{row.course_code} · {row.course_title}</strong><small>{row.section_name}</small></td><td><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td><Badge tone={row.attendance_status === "present" ? "success" : row.attendance_status === "late" ? "warning" : row.attendance_status === "absent" ? "danger" : "neutral"}>{statusLabel(row.attendance_status)}</Badge></td><td>{displayTime(row.check_in_at)}</td><td>{row.check_in_method?.replaceAll("_", " ") || "—"}</td><td>{row.recorded_by_name || "System / unavailable"}</td></tr>)}
+        {filtered.map(row => <tr key={row.attendance_record_id}><td data-label="Date">{displayDate(row.session_date)}</td><td data-label="Course / Section"><strong>{row.course_code} · {row.course_title}</strong><small>{row.section_name}</small></td><td data-label="Student"><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td data-label="Status"><Badge tone={row.attendance_status === "present" ? "success" : row.attendance_status === "late" ? "warning" : row.attendance_status === "absent" ? "danger" : "neutral"}>{statusLabel(row.attendance_status)}</Badge></td><td data-label="Check-in">{displayTime(row.check_in_at)}</td><td data-label="Method">{row.check_in_method?.replaceAll("_", " ") || "—"}</td><td data-label="Recorded by">{row.recorded_by_name || "System / unavailable"}</td></tr>)}
        </tbody></table></div>}
     </div>
     <p className="page-subtitle">Reports use saved attendance records. Sessions without a recorded attendance entry are not counted as present or absent. Cancelled sessions are not included unless an attendance record exists.</p>
