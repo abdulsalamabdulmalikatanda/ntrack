@@ -21,9 +21,11 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [rows, setRows] = useState<AwardEligibilityRow[]>([]);
   const [selectedEligibilityIds, setSelectedEligibilityIds] = useState<string[]>([]);
   const [selectedRun, setSelectedRun] = useState("");
+  const [selectedCriteriaId, setSelectedCriteriaId] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [managementOpen, setManagementOpen] = useState(false);
   const [courseId, setCourseId] = useState("");
   const [batchId, setBatchId] = useState("");
   const [periodId, setPeriodId] = useState("");
@@ -38,14 +40,12 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [maximumLate, setMaximumLate] = useState("");
   const [maximumAbsence, setMaximumAbsence] = useState("");
   const [excusedCounts, setExcusedCounts] = useState(false);
-  const [managementOpen, setManagementOpen] = useState(false);
-  const [selectedCriteriaId, setSelectedCriteriaId] = useState("");
   const [signatoryName, setSignatoryName] = useState("");
   const [signatoryDesignation, setSignatoryDesignation] = useState("");
 
   const activeSections = useMemo(() => sections.filter(item => item.course_id === courseId && item.status === "active"), [sections, courseId]);
-  const eligibleRows = useMemo(() => rows.filter(row => row.is_eligible), [rows]);
   const selectedCriteria = useMemo(() => criteria.find(item => item.id === selectedCriteriaId) ?? null, [criteria, selectedCriteriaId]);
+  const eligibleRows = useMemo(() => rows.filter(row => row.is_eligible), [rows]);
   const issuedCount = useMemo(() => rows.filter(row => row.certificate_number).length, [rows]);
   const rankedRows = useMemo(() => [...rows].sort((a, b) => {
     const scoreA = a.present_count * 2 + a.late_count;
@@ -57,20 +57,193 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const approvedSelected = selectedRows.filter(row => row.is_eligible && row.review_status === "approved" && !row.certificate_number);
 
   const load = useCallback(async () => {
-    setLoading(true); setError("");
+    setLoading(true);
+    setError("");
     try {
-      const excludeSelected = async () => {
+      if (isStudent) {
+        const result = await listMyCertificates();
+        setCertificates(result as CertificateRow[]);
+      } else {
+        const data = await getAwardWorkspace();
+        setCourses(data.courses);
+        setSections(data.sections);
+        setPeriods(data.periods);
+        setCriteria(data.criteria);
+        setSelectedCriteriaId(current => current && data.criteria.some(item => item.id === current)
+          ? current
+          : (data.criteria.find(item => item.is_active)?.id ?? data.criteria[0]?.id ?? ""));
+        if (!courseId && data.courses.length) setCourseId(data.courses.find(item => item.is_active)?.id ?? data.courses[0].id);
+        if (data.criteria.length === 0) setManagementOpen(true);
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load Awards & Certificates.");
+    } finally {
+      setLoading(false);
+    }
+  }, [isStudent, courseId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const openRun = async (runId: string) => {
+    setSelectedRun(runId);
+    setSaving(true);
+    setError("");
+    try {
+      setRows(await listAwardEligibility(runId));
+      setSelectedEligibilityIds([]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load eligibility results.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const createCriteria = async () => {
+    const min = numberValue(minimumAttendance);
+    const late = numberValue(maximumLate);
+    const absent = numberValue(maximumAbsence);
+    const organisationId = sections.find(item => item.id === batchId)?.organisation_id ?? "";
+    if (!organisationId || !courseId || !batchId || !awardName.trim() ||
+      (mode === "academic_period" && !periodId) ||
+      (mode === "custom_range" && (!fromDate || !throughDate || fromDate > throughDate)) ||
+      (min === null && late === null && absent === null) ||
+      (min !== null && (!Number.isFinite(min) || min < 0 || min > 100)) ||
+      (late !== null && (!Number.isInteger(late) || late < 0)) ||
+      (absent !== null && (!Number.isInteger(absent) || absent < 0))) {
+      setError("Complete the award name, course, Section, date basis and at least one valid eligibility rule.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const criteriaInput = {
+        organisationId, courseId, batchId, awardName, description, calculationMode: mode,
+        academicPeriodId: periodId, fromDate, throughDate,
+        minimumAttendance: min, maximumLate: late, maximumAbsence: absent,
+        excusedCountsAsPresent: excusedCounts,
+      };
+      const wasEditing = Boolean(editingCriteriaId);
+      if (editingCriteriaId) await updateAwardCriteria({ id: editingCriteriaId, ...criteriaInput });
+      else await createAwardCriteria(criteriaInput);
+      notify(wasEditing ? "Award criteria updated. Previous calculation snapshots and issued certificates remain unchanged." : "Award category created.");
+      setEditingCriteriaId(null);
+      setAwardName("");
+      setDescription("");
+      setMinimumAttendance("");
+      setMaximumLate("");
+      setMaximumAbsence("");
+      setSelectedCriteriaId("");
+      setManagementOpen(false);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save award criteria.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const editCriteria = (item: AwardCriteria) => {
+    setManagementOpen(true);
+    setEditingCriteriaId(item.id);
+    setAwardName(item.award_name);
+    setDescription(item.description ?? "");
+    setCourseId(item.course_id);
+    setBatchId(item.batch_id);
+    setMode(item.calculation_mode);
+    setPeriodId(item.academic_period_id ?? "");
+    setFromDate(item.custom_from_date ?? "");
+    setThroughDate(item.custom_through_date ?? "");
+    setMinimumAttendance(item.minimum_attendance_percentage === null ? "" : String(item.minimum_attendance_percentage));
+    setMaximumLate(item.maximum_late_count === null ? "" : String(item.maximum_late_count));
+    setMaximumAbsence(item.maximum_absence_count === null ? "" : String(item.maximum_absence_count));
+    setExcusedCounts(item.excused_counts_as_present);
+    document.getElementById("award-criteria-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const calculate = async (item: AwardCriteria) => {
+    setSaving(true);
+    setError("");
+    setSelectedCriteriaId(item.id);
+    try {
+      const result = await calculateAwardEligibility(item.id);
+      await openRun(result.calculation_run_id);
+      notify("Attendance performance calculated for " + result.result_count + " enrolled students; " + result.eligible_count + " currently meet the award rules.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to calculate eligibility.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const revoke = async (row: AwardEligibilityRow) => {
+    if (!row.certificate_id) return;
+    const reason = window.prompt("Enter the reason for revoking certificate " + row.certificate_number + ":");
+    if (!reason?.trim()) return;
+    setSaving(true);
+    setError("");
+    try {
+      await revokeAwardCertificate(row.certificate_id, reason);
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      notify("Certificate " + row.certificate_number + " has been revoked.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to revoke certificate.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const approveSelected = async () => {
+    if (!pendingSelected.length) return;
+    setSaving(true);
+    setError("");
+    try {
+      for (const row of pendingSelected) await reviewAwardEligibility({ eligibilityId: row.eligibility_id, status: "approved" });
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      setSelectedEligibilityIds([]);
+      notify(pendingSelected.length + " students approved for certificate review.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to approve the selected students.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const excludeSelected = async () => {
     if (!pendingSelected.length) return;
     const reason = window.prompt("Enter a reason for excluding the selected students:");
     if (!reason?.trim()) return;
-    setSaving(true); setError("");
+    setSaving(true);
+    setError("");
     try {
       for (const row of pendingSelected) await reviewAwardEligibility({ eligibilityId: row.eligibility_id, status: "excluded", reason });
       if (selectedRun) setRows(await listAwardEligibility(selectedRun));
       setSelectedEligibilityIds([]);
       notify(pendingSelected.length + " students excluded from this award review.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to exclude the selected students."); }
-    finally { setSaving(false); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to exclude the selected students.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const issueSelected = async () => {
+    if (!signatoryName.trim() || !signatoryDesignation.trim()) {
+      setError("Enter the authorised signatory name and designation before issuing.");
+      return;
+    }
+    if (!approvedSelected.length) return;
+    setSaving(true);
+    setError("");
+    try {
+      for (const row of approvedSelected) await issueAwardCertificate({ eligibilityId: row.eligibility_id, signatoryName, signatoryDesignation });
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      setSelectedEligibilityIds([]);
+      notify(approvedSelected.length + " certificates issued successfully.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to issue the selected certificates.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (isStudent) {
@@ -146,12 +319,12 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         <div><h3>{editingCriteriaId ? "Edit award category" : "Award category settings"}</h3><p>Category rules are kept here so they do not crowd the student performance screen.</p></div>
         <Action compact variant="secondary" onClick={() => { setManagementOpen(false); setEditingCriteriaId(null); }}>Done</Action>
       </div>
-      <div className="award-category-list">
+      {criteria.length > 0 && <div className="award-category-list">
         {criteria.map(item => <div className="award-category-list__row" key={item.id}>
           <div><strong>{item.award_name}</strong><span>{sections.find(section => section.id === item.batch_id)?.display_name ?? "Section"} · {item.is_active ? "Active" : "Inactive"}</span></div>
           <Action compact variant="secondary" onClick={() => editCriteria(item)} disabled={saving}>Edit</Action>
         </div>)}
-      </div>
+      </div>}
       <div className="award-editor-divider"/>
       <div className="section-heading"><div><h3>{editingCriteriaId ? "Update category rules" : "Create a category"}</h3></div></div>
       <div className="form-grid">
