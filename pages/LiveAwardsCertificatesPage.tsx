@@ -325,11 +325,35 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         <ModalSelect label="Section" value={batchId} placeholder="Choose a section" options={activeSections.map(item => ({ value: item.id, label: item.display_name, description: item.status === "active" ? "Active section" : item.status }))} onChange={value => { setBatchId(value); const section = sections.find(item => item.id === value); if (section?.academic_period_id) setPeriodId(section.academic_period_id); }} />
         <ModalSelect label="Calculation basis" value={mode} placeholder="Choose a calculation basis" searchable={false} options={[{ value: "academic_period", label: "Academic period", description: "Use a saved academic period" }, { value: "custom_range", label: "Custom date range", description: "Choose the start and end dates" }]} onChange={value => setMode(value as "academic_period" | "custom_range")} />
         {mode === "academic_period" ? <ModalSelect label="Academic period" value={periodId} placeholder="Choose an academic period" options={periods.map(item => ({ value: item.id, label: item.name, description: item.code }))} onChange={setPeriodId} /> : <><label>From date<input type="date" value={fromDate} onChange={event => setFromDate(event.target.value)}/></label><label>Through date<input type="date" value={throughDate} min={fromDate} onChange={event => setThroughDate(event.target.value)}/></label></>}
-        <label>Minimum attendance %<input type="number" min="0" max="100" step="0.01" value={minimumAttendance} onChange={event => setMinimumAttendance(event.target.value)} placeholder="e.g. 90"/></label>
-        <label>Maximum late arrivals<input type="number" min="0" step="1" value={maximumLate} onChange={event => setMaximumLate(event.target.value)} placeholder="No limit"/></label>
-        <label>Maximum absences<input type="number" min="0" step="1" value={maximumAbsence} onChange={event => setMaximumAbsence(event.target.value)} placeholder="No limit"/></label>
-        <label className="checkbox-field"><input type="checkbox" checked={excusedCounts} onChange={event => setExcusedCounts(event.target.checked)}/> Count excused records as attendance</label>
-        <label className="full-width">Certificate description<input value={description} onChange={event => setDescription(event.target.value)} placeholder="Wording shown on the certificate"/></label>
+        <ModalSelect label="Minimum attendance %" value={minimumAttendance} placeholder="Choose the required attendance"
+          searchable={false} options={[
+            { value: "", label: "No minimum requirement" },
+            ...[50, 60, 65, 70, 75, 80, 85, 90, 95, 100].map(value => ({ value: String(value), label: value + "%" })),
+          ]} onChange={setMinimumAttendance} />
+        <ModalSelect label="Maximum late arrivals" value={maximumLate} placeholder="Choose the allowed late arrivals"
+          searchable={false} options={[
+            { value: "", label: "No limit" },
+            ...[0, 1, 2, 3, 4, 5, 7, 10, 15, 20].map(value => ({ value: String(value), label: value + (value === 1 ? " arrival" : " arrivals") })),
+          ]} onChange={setMaximumLate} />
+        <ModalSelect label="Maximum absences" value={maximumAbsence} placeholder="Choose the allowed absences"
+          searchable={false} options={[
+            { value: "", label: "No limit" },
+            ...[0, 1, 2, 3, 4, 5, 7, 10, 15, 20].map(value => ({ value: String(value), label: value + (value === 1 ? " absence" : " absences") })),
+          ]} onChange={setMaximumAbsence} />
+        <ModalSelect label="Count excused records as attendance" value={excusedCounts ? "yes" : "no"} placeholder="Choose yes or no"
+          searchable={false} options={[
+            { value: "yes", label: "Yes", description: "Excused records count towards attendance." },
+            { value: "no", label: "No", description: "Excused records do not count towards attendance." },
+          ]} onChange={value => setExcusedCounts(value === "yes")} />
+        <ModalSelect label="Certificate description" value={description} placeholder="Choose a description"
+          options={[
+            { value: "This certificate recognises the successful completion of the programme and achievement of its learning outcomes.", label: "Programme completion", description: "Recognises successful completion and learning outcomes." },
+            { value: "Awarded in recognition of outstanding commitment, consistent participation and dedication to learning.", label: "Commitment to learning", description: "Recognises dedication and consistent participation." },
+            { value: "Presented in recognition of excellent attendance, active participation and commitment to academic progress.", label: "Attendance and participation", description: "Recognises attendance and active participation." },
+            { value: "This certificate is awarded for successfully meeting the attendance and performance requirements for this award.", label: "Award requirements", description: "Recognises meeting the award requirements." },
+            { value: "Awarded in recognition of dedication, progress and successful completion of the required course activities.", label: "Course achievement", description: "Recognises progress and course achievement." },
+          ]} onChange={setDescription} />
+        <label className="full-width">Edit certificate description (optional)<textarea rows={3} value={description} onChange={event => setDescription(event.target.value)} placeholder="Select a description above, then edit the wording here if needed."/></label>
       </div>
       <div className="award-criteria-actions">
         <Action onClick={() => void createCriteria()} disabled={saving}>{saving ? "Saving…" : editingCriteriaId ? "Save changes" : "Create award category"}</Action>
