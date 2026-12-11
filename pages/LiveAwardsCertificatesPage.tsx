@@ -73,7 +73,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           ? current
           : (data.criteria.find(item => item.is_active)?.id ?? data.criteria[0]?.id ?? ""));
         if (!courseId && data.courses.length) setCourseId(data.courses.find(item => item.is_active)?.id ?? data.courses[0].id);
-        if (data.criteria.length === 0) setManagementOpen(true);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load Awards & Certificates.");
@@ -199,7 +198,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     try {
       for (const row of pendingSelected) await reviewAwardEligibility({ eligibilityId: row.eligibility_id, status: "approved" });
       if (selectedRun) setRows(await listAwardEligibility(selectedRun));
-      setSelectedEligibilityIds([]);
       notify(pendingSelected.length + " students approved for certificate review.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to approve the selected students.");
