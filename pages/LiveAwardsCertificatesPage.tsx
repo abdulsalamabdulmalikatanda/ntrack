@@ -233,14 +233,10 @@ const approveSelected = async () => {
   }
 
   return <div className="live-workspace">
-    <div className="hero-row"><div><span className="page-title">Awards &amp; Certificates</span><span className="page-subtitle">Configure criteria, calculate eligibility from finalised attendance, and review students before issuing certificates.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>
+    <div className="hero-row"><div><span className="page-title">Awards &amp; Certificates</span><span className="page-subtitle">Review student attendance, select award recipients, and issue certificates.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>
     {error && <StateBlock icon="alert" title="Awards workspace needs attention" detail={error}/>}
-    <div className="kpi-grid">
-      <Kpi label="Award criteria" value={String(criteria.length)} change="Configured rules" icon="award" tone="blue"/>
-      <Kpi label="Eligible in current review" value={String(eligibleRows.length)} change="Based on latest calculation" icon="check" tone="green"/>
-      <Kpi label="Approved for issuance" value={String(approvedCount)} change="Administrator-reviewed students" icon="shield" tone="amber"/>
-      <Kpi label="Certificates issued" value={String(issuedCount)} change="Issued in this calculation run" icon="file" tone="blue"/>
-    </div>
+    <details className="award-management-panel">
+      <summary><span><strong>Award categories</strong><small>Create or edit an award, or calculate student eligibility.</small></span><span className="award-management-count">{criteria.length} saved</span></summary>
     <div className="card report-filters" id="award-criteria-editor">
       <div className="section-heading"><div><h3>{editingCriteriaId ? "Edit award criteria" : "Create award criteria"}</h3><p>Use an academic period or a custom date range. At least one eligibility rule is required.</p></div><Badge tone="neutral">Draft criteria</Badge></div>
       <div className="form-grid">
@@ -265,8 +261,9 @@ const approveSelected = async () => {
           {criteria.map(item => <tr key={item.id}><td><strong>{item.award_name}</strong><small>{sections.find(section => section.id === item.batch_id)?.display_name ?? "Section"}</small></td><td>{item.minimum_attendance_percentage !== null ? "Attendance ≥ " + item.minimum_attendance_percentage + "% · " : ""}{item.maximum_late_count !== null ? "Late ≤ " + item.maximum_late_count + " · " : ""}{item.maximum_absence_count !== null ? "Absent ≤ " + item.maximum_absence_count : ""}</td><td>{item.calculation_mode === "academic_period" ? periods.find(period => period.id === item.academic_period_id)?.name ?? "Academic period" : item.custom_from_date + " to " + item.custom_through_date}</td><td><div className="award-criteria-actions"><Action compact variant="secondary" onClick={() => editCriteria(item)} disabled={saving}>Edit</Action><Action compact onClick={() => void calculate(item)} disabled={saving || !item.is_active}>Calculate eligibility</Action></div></td></tr>)}
         </tbody></table></div>}
     </div>
+    </details>
     {selectedRun && <div className="card">
-      <div className="section-heading"><div><h3>Performance ranking &amp; certificate review</h3><p>Points: present on time = 2, late = 1, absent = 0. Excused sessions are excluded from points. Ties are resolved by attendance rate, fewer late arrivals, then fewer absences. Only finalised sessions count; cancelled sessions are excluded.</p></div><Badge tone="success">{eligibleRows.length} eligible</Badge></div>
+      <div className="section-heading"><div><h3>Student attendance performance</h3><p>Students are ranked using finalised attendance records. Select the students you want to approve or issue certificates to.</p></div><Badge tone="success">{eligibleRows.length} eligible</Badge></div>
       <div className="form-grid"><label>Authorised signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name"/></label><label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director"/></label></div>
       {rows.length === 0 ? <StateBlock icon="users" title="No enrolled students found" detail="This Section has no active enrolments for the selected period, or no students with an eligible enrolment window."/> : <>
         <div className="award-review-toolbar">
@@ -279,7 +276,7 @@ const approveSelected = async () => {
           </div>
         </div>
         <div className="table-wrap"><table className="data-table award-ranking-table">
-          <thead><tr><th>Rank</th><th>Select</th><th>Student</th><th>Points</th><th>Attendance</th><th>Present / Late / Absent / Excused</th><th>Eligibility</th><th>Review / certificate</th></tr></thead>
+          <thead><tr><th>Rank</th><th>Select</th><th>Student</th><th>Attendance</th><th>Present / Late / Absent</th><th>Review / certificate</th></tr></thead>
           <tbody>{rankedRows.map((row,index) => {
             const points = row.present_count * 2 + row.late_count;
             const possible = (row.present_count + row.late_count + row.absent_count) * 2;
@@ -289,10 +286,8 @@ const approveSelected = async () => {
               <td><strong>#{index+1}</strong>{isTopEligible && <small>Top eligible score</small>}</td>
               <td><input aria-label={"Select " + row.student_name} type="checkbox" checked={selectedEligibilityIds.includes(row.eligibility_id)} disabled={!canSelect} onChange={event => setSelectedEligibilityIds(current => event.target.checked ? [...current,row.eligibility_id] : current.filter(id => id !== row.eligibility_id))}/></td>
               <td><strong>{row.student_name}</strong><small>{row.student_number}</small></td>
-              <td><strong>{points}</strong><small>of {possible} possible</small></td>
-              <td>{row.attendance_percentage.toFixed(1)}%<small>{row.attendance_total} finalised records</small></td>
-              <td>{row.present_count} / {row.late_count} / {row.absent_count} / {row.excused_count}</td>
-              <td><Badge tone={row.is_eligible ? "success" : "danger"}>{row.is_eligible ? "Eligible" : "Not eligible"}</Badge></td>
+              <td>{row.attendance_percentage.toFixed(1)}%<small>{row.attendance_total} attendance records</small></td>
+              <td>{row.present_count} present · {row.late_count} late · {row.absent_count} absent</td>
               <td>{row.certificate_number ? <><Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Issued" : "Revoked"}</Badge><small>{row.certificate_number}</small>{row.certificate_status === "issued" && <Action compact variant="danger" onClick={() => void revoke(row)} disabled={saving}>Revoke</Action>}</> : !row.is_eligible ? "—" : row.review_status === "pending" ? <div className="hero-actions"><Action compact onClick={() => void review(row,"approved")} disabled={saving}>Approve</Action><Action compact variant="danger" onClick={() => void review(row,"excluded")} disabled={saving || !reviewReason.trim()}>Exclude</Action></div> : row.review_status === "approved" ? <Action compact onClick={() => void issue(row)} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>Issue certificate</Action> : <Badge tone="neutral">Excluded</Badge>}</td>
             </tr>;
           })}</tbody>
