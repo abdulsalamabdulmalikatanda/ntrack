@@ -1605,3 +1605,36 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 @media(max-width:420px){
   .award-review-toolbar .hero-actions{grid-template-columns:1fr}
 }
+
+
+/* Compact Awards workspace: award setup is tucked away until requested. */
+.award-management-panel { margin: 0 0 16px; }
+.award-management-panel > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px 16px; border:1px solid var(--border); border-radius:12px; background:var(--surface,#fff); cursor:pointer; list-style:none; }
+.award-management-panel > summary::-webkit-details-marker { display:none; }
+.award-management-panel > summary > span:first-child { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.award-management-panel > summary strong { color:var(--text); font-size:13px; }
+.award-management-panel > summary small { color:var(--muted); font-size:11px; line-height:1.4; }
+.award-management-count { flex:0 0 auto; color:var(--muted); font-size:11px; }
+.award-management-panel[open] > summary { margin-bottom:12px; }
+.award-management-panel .report-filters { margin-bottom:12px; }
+.award-ranking-table { width:100%; min-width:0; }
+@media(max-width:700px) {
+  .award-management-panel > summary { align-items:flex-start; padding:13px; }
+  .award-ranking-table { display:block; width:100%; min-width:0; }
+  .award-ranking-table thead { display:none; }
+  .award-ranking-table tbody { display:grid; gap:10px; }
+  .award-ranking-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr); gap:0; padding:10px 12px; border:1px solid var(--border); border-radius:11px; background:var(--surface,#fff); }
+  .award-ranking-table tbody td { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; padding:7px 0; border:0; text-align:right; font-size:11px; }
+  .award-ranking-table tbody td::before { flex:0 0 auto; color:var(--muted); font-size:10px; font-weight:650; text-align:left; }
+  .award-ranking-table tbody td:nth-child(1)::before { content:"Rank"; }
+  .award-ranking-table tbody td:nth-child(2)::before { content:"Select"; }
+  .award-ranking-table tbody td:nth-child(3)::before { content:"Student"; }
+  .award-ranking-table tbody td:nth-child(4)::before { content:"Attendance"; }
+  .award-ranking-table tbody td:nth-child(5)::before { content:"Attendance record"; }
+  .award-ranking-table tbody td:nth-child(6)::before { content:"Certificate"; }
+  .award-ranking-table tbody td:nth-child(3) { align-items:flex-start; }
+  .award-ranking-table tbody td:nth-child(3) strong { text-align:right; overflow-wrap:anywhere; }
+  .award-ranking-table tbody td:nth-child(6) { align-items:flex-start; flex-direction:column; text-align:left; }
+  .award-ranking-table tbody td:nth-child(6)::before { margin-bottom:3px; }
+  .award-ranking-table tbody td .hero-actions { justify-content:flex-end; }
+}
