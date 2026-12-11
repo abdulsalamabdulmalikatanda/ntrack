@@ -1735,3 +1735,111 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
   .award-student-row__breakdown { grid-column:1 / -1; padding-top:7px; border-top:1px solid var(--border); }
   .award-student-row__status { grid-column:1 / -1; justify-content:space-between; padding-top:7px; border-top:1px solid var(--border); }
 }
+
+
+/* Awards & Certificates: compact recipient-first workspace */
+.award-eligible-list__toolbar,
+.award-eligible-row,
+.award-issued-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.award-eligible-list__toolbar {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+.award-eligible-list__toolbar > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.award-eligible-list {
+  display: flex;
+  flex-direction: column;
+}
+.award-eligible-row {
+  min-height: 66px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.award-eligible-row:last-child { border-bottom: 0; }
+.award-eligible-row__person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.award-eligible-row__person input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--coral);
+  flex: 0 0 auto;
+}
+.award-eligible-row__person > div,
+.award-issued-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.award-eligible-row__person strong,
+.award-issued-row strong {
+  color: var(--text);
+  font-size: 13px;
+}
+.award-eligible-row__person span,
+.award-issued-row span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.award-issue-panel,
+.award-issued-register {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #fafafb;
+}
+.award-issue-panel > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.award-issue-panel > div:first-child strong,
+.award-issued-register h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+}
+.award-issue-panel > div:first-child span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.award-issued-register { background: var(--surface); }
+.award-issued-row {
+  min-height: 54px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 640px) {
+  .award-category-picker__heading,
+  .award-category-picker__controls,
+  .award-eligible-list__toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .award-category-picker__controls > * { width: 100%; }
+  .award-eligible-list__toolbar > div { width: 100%; }
+  .award-eligible-list__toolbar > div > * { flex: 1 1 auto; }
+  .award-eligible-row { align-items: flex-start; }
+  .award-issue-panel { padding: 14px; }
+  .award-issued-row { flex-wrap: wrap; }
+}
