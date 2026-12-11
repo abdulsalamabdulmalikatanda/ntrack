@@ -10,6 +10,41 @@ type Props = { role: Role; notify: (message: string) => void };
 type CertificateRow = { id: string; certificate_number: string; status: string; issued_at: string; attendance_percentage: number | null; criteria_snapshot: Record<string, unknown>; storage_path: string | null; course_id: string; batch_id: string; certificate_title: string; signatory_name: string | null; signatory_designation: string | null };
 const numberValue = (value: string) => value.trim() === "" ? null : Number(value);
 
+type ModalSelectOption = { value: string; label: string; description?: string };
+function ModalSelect({ label, value, options, placeholder, onChange, searchable = true }: {
+  label: string; value: string; options: ModalSelectOption[]; placeholder: string;
+  onChange: (value: string) => void; searchable?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const selected = options.find(option => option.value === value);
+  const filtered = options.filter(option => (option.label + " " + (option.description ?? "")).toLowerCase().includes(query.trim().toLowerCase()));
+  return <div className="award-modal-select">
+    <span className="award-modal-select__label">{label}</span>
+    <button type="button" className="award-modal-select__trigger" onClick={() => { setQuery(""); setOpen(true); }} aria-haspopup="dialog" aria-expanded={open}>
+      <span className={selected ? "" : "is-placeholder"}>{selected?.label ?? placeholder}</span>
+      <span className="award-modal-select__chevron" aria-hidden="true">⌄</span>
+    </button>
+    {open && <div className="award-picker-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section className="award-picker-modal" role="dialog" aria-modal="true" aria-label={label + " options"}>
+        <div className="award-picker-modal__header">
+          <div><span className="award-picker-modal__eyebrow">Select an option</span><h3>{label}</h3></div>
+          <button type="button" className="award-picker-modal__close" onClick={() => setOpen(false)} aria-label="Close">×</button>
+        </div>
+        {searchable && <input autoFocus className="award-picker-modal__search" value={query} onChange={event => setQuery(event.target.value)} placeholder={"Search " + label.toLowerCase() + "…"} />}
+        <div className="award-picker-modal__options">
+          {filtered.length ? filtered.map(option => <button type="button" key={option.value} className={"award-picker-modal__option" + (option.value === value ? " is-selected" : "")} onClick={() => { onChange(option.value); setOpen(false); }}>
+            <span><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
+            {option.value === value && <span className="award-picker-modal__check">✓</span>}
+          </button>) : <p className="award-picker-modal__empty">No matching options found.</p>}
+        </div>
+        <div className="award-picker-modal__footer"><span>{filtered.length} option{filtered.length === 1 ? "" : "s"}</span><button type="button" onClick={() => setOpen(false)}>Close</button></div>
+      </section>
+    </div>}
+  </div>;
+}
+
+
 export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const isStudent = role === "Student";
   const [courses, setCourses] = useState<AwardCourseOption[]>([]);
@@ -256,11 +291,9 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       {loading ? <StateBlock icon="clock" title="Loading award categories" detail="Reading configured award categories."/> :
         criteria.length === 0 ? <StateBlock icon="award" title="No award categories yet" detail="Create an award category in settings to begin."/> :
         <div className="award-category-picker__controls">
-          <label className="award-category-select">Select category
-            <select value={selectedCriteriaId} onChange={event => { setSelectedCriteriaId(event.target.value); setSelectedRun(""); setRows([]); setSelectedEligibilityIds([]); }}>
-              {criteria.map(item => <option key={item.id} value={item.id}>{item.award_name}</option>)}
-            </select>
-          </label>
+          <ModalSelect label="Award category" value={selectedCriteriaId} placeholder="Choose an award category"
+            options={criteria.map(item => ({ value: item.id, label: item.award_name, description: (sections.find(section => section.id === item.batch_id)?.display_name ?? "Award category") + (item.is_active ? "" : " · Inactive") }))}
+            onChange={value => { setSelectedCriteriaId(value); setSelectedRun(""); setRows([]); setSelectedEligibilityIds([]); }} />
           <Action onClick={() => selectedCriteria && void calculate(selectedCriteria)} disabled={!selectedCriteria || saving || !selectedCriteria.is_active}>
             {saving ? "Calculating…" : "Calculate eligibility"}
           </Action>
@@ -288,10 +321,10 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       <div className="award-editor-divider"/>
       <div className="form-grid">
         <label>Certificate / award title<input value={awardName} onChange={event => setAwardName(event.target.value)} placeholder="e.g. Certificate of Completion"/></label>
-        <label>Course<select value={courseId} onChange={event => { setCourseId(event.target.value); setBatchId(""); }}><option value="">Choose course</option>{courses.filter(item => item.is_active).map(item => <option key={item.id} value={item.id}>{item.code} · {item.title}</option>)}</select></label>
-        <label>Section<select value={batchId} onChange={event => { setBatchId(event.target.value); const section = sections.find(item => item.id === event.target.value); if (section?.academic_period_id) setPeriodId(section.academic_period_id); }}><option value="">Choose Section</option>{activeSections.map(item => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
-        <label>Calculation basis<select value={mode} onChange={event => setMode(event.target.value as "academic_period" | "custom_range")}><option value="academic_period">Academic period</option><option value="custom_range">Custom date range</option></select></label>
-        {mode === "academic_period" ? <label>Academic period<select value={periodId} onChange={event => setPeriodId(event.target.value)}><option value="">Choose academic period</option>{periods.map(item => <option key={item.id} value={item.id}>{item.name} · {item.code}</option>)}</select></label> : <><label>From date<input type="date" value={fromDate} onChange={event => setFromDate(event.target.value)}/></label><label>Through date<input type="date" value={throughDate} min={fromDate} onChange={event => setThroughDate(event.target.value)}/></label></>}
+        <ModalSelect label="Course" value={courseId} placeholder="Choose a course" options={courses.filter(item => item.is_active).map(item => ({ value: item.id, label: item.title, description: item.code }))} onChange={value => { setCourseId(value); setBatchId(""); }} />
+        <ModalSelect label="Section" value={batchId} placeholder="Choose a section" options={activeSections.map(item => ({ value: item.id, label: item.display_name, description: item.status === "active" ? "Active section" : item.status }))} onChange={value => { setBatchId(value); const section = sections.find(item => item.id === value); if (section?.academic_period_id) setPeriodId(section.academic_period_id); }} />
+        <ModalSelect label="Calculation basis" value={mode} placeholder="Choose a calculation basis" searchable={false} options={[{ value: "academic_period", label: "Academic period", description: "Use a saved academic period" }, { value: "custom_range", label: "Custom date range", description: "Choose the start and end dates" }]} onChange={value => setMode(value as "academic_period" | "custom_range")} />
+        {mode === "academic_period" ? <ModalSelect label="Academic period" value={periodId} placeholder="Choose an academic period" options={periods.map(item => ({ value: item.id, label: item.name, description: item.code }))} onChange={setPeriodId} /> : <><label>From date<input type="date" value={fromDate} onChange={event => setFromDate(event.target.value)}/></label><label>Through date<input type="date" value={throughDate} min={fromDate} onChange={event => setThroughDate(event.target.value)}/></label></>}
         <label>Minimum attendance %<input type="number" min="0" max="100" step="0.01" value={minimumAttendance} onChange={event => setMinimumAttendance(event.target.value)} placeholder="e.g. 90"/></label>
         <label>Maximum late arrivals<input type="number" min="0" step="1" value={maximumLate} onChange={event => setMaximumLate(event.target.value)} placeholder="No limit"/></label>
         <label>Maximum absences<input type="number" min="0" step="1" value={maximumAbsence} onChange={event => setMaximumAbsence(event.target.value)} placeholder="No limit"/></label>
