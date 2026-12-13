@@ -1,7 +1,7 @@
 import { getSupabaseClient } from "../lib/supabase";
 
 export type AwardCourseOption = { id: string; code: string; title: string; is_active: boolean };
-export type AwardSectionOption = { id: string; organisation_id: string; course_id: string; display_name: string; academic_period_id: string | null; status: string };
+export type AwardSectionOption = { id: string; organisation_id: string; course_id: string; display_name: string; academic_period_id: string | null; status: string; course_title: string; course_code: string; active_student_count: number };
 export type AwardPeriodOption = { id: string; name: string; code: string; starts_on: string | null; ends_on: string | null; status: string };
 export type AwardCriteria = {
   id: string; organisation_id: string; course_id: string; batch_id: string; academic_period_id: string | null;
@@ -25,11 +25,21 @@ export async function getAwardWorkspace() {
     client.from("training_batches").select("id,organisation_id,course_id,display_name,academic_period_id,status").in("status", ["active","completed"]).order("display_name"),
     client.from("academic_periods").select("id,name,code,starts_on,ends_on,status").order("starts_on", { ascending: false }),
     client.from("award_criteria").select("*").order("created_at", { ascending: false }),
+    client.from("batch_enrolments").select("batch_id,status").eq("status","active"),
   ]);
-  for (const result of [courses, sections, periods, criteria]) if (result.error) throw result.error;
+  for (const result of [courses, sections, periods, criteria, enrolments]) if (result.error) throw result.error;
+  const courseRows = (courses.data ?? []) as AwardCourseOption[];
+  const courseById = new Map(courseRows.map(course => [course.id, course]));
+  const enrolmentCounts = new Map<string, number>();
+  for (const enrolment of enrolments.data ?? []) enrolmentCounts.set(enrolment.batch_id, (enrolmentCounts.get(enrolment.batch_id) ?? 0) + 1);
   return {
-    courses: (courses.data ?? []) as AwardCourseOption[],
-    sections: (sections.data ?? []) as AwardSectionOption[],
+    courses: courseRows,
+    sections: ((sections.data ?? []) as Omit<AwardSectionOption,"course_title"|"course_code"|"active_student_count">[]).map(section => ({
+      ...section,
+      course_title: courseById.get(section.course_id)?.title ?? "Course",
+      course_code: courseById.get(section.course_id)?.code ?? "",
+      active_student_count: enrolmentCounts.get(section.id) ?? 0,
+    })) as AwardSectionOption[],
     periods: (periods.data ?? []) as AwardPeriodOption[],
     criteria: (criteria.data ?? []) as AwardCriteria[],
   };
