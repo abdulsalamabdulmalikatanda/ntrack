@@ -3,7 +3,7 @@ import type { Role } from "../types";
 import { Action, Badge, StateBlock } from "../components/ui";
 import {
   getAwardWorkspace, listAwardEligibility, listMyCertificates, getCertificateById,
-  calculateSectionAttendanceAwards, approveAndIssueSectionAward, revokeAwardCertificate,
+  getLatestSectionAwardRun, approveAndIssueSectionAward, revokeAwardCertificate,
   type AwardSectionOption, type AwardPeriodOption, type AwardEligibilityRow,
 } from "../src/services/awardService";
 
@@ -59,10 +59,10 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [selectedCertificate, setSelectedCertificate] = useState<CertificateRow | null>(null);
   const [rows, setRows] = useState<AwardEligibilityRow[]>([]);
   const [selectedSectionId, setSelectedSectionId] = useState("");
-  const [selectedPeriodId, setSelectedPeriodId] = useState("");
   const [selectedRun, setSelectedRun] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [awardsLoading, setAwardsLoading] = useState(false);
   const [error, setError] = useState("");
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [signatoryName, setSignatoryName] = useState("");
@@ -88,7 +88,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         setPeriods(data.periods);
         setSelectedSectionId(current => current && availableSections.some(item => item.id === current)
           ? current : (availableSections.find(item => item.status === "active" && !/test/i.test(item.display_name))?.id ?? availableSections.find(item => item.status === "active")?.id ?? availableSections[0]?.id ?? ""));
-        setSelectedPeriodId(current => current || availableSections.find(item => item.id === selectedSectionId)?.academic_period_id || "");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load Awards & Certificates.");
@@ -100,29 +99,35 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (selectedSection?.academic_period_id) setSelectedPeriodId(selectedSection.academic_period_id);
-  }, [selectedSection?.academic_period_id]);
-
-  const calculate = async () => {
-    if (!selectedSectionId || !selectedPeriodId) {
-      setError("Select a Section and its academic period first.");
-      return;
-    }
-    setSaving(true);
-    setError("");
-    setRows([]);
-    setSelectedRun("");
-    try {
-      const result = await calculateSectionAttendanceAwards(selectedSectionId, selectedPeriodId);
-      setSelectedRun(result.calculation_run_id);
-      setRows(await listAwardEligibility(result.calculation_run_id));
-      notify("Attendance ranking calculated for " + result.result_count + " students in this Section. " + result.eligible_count + " award position(s) are available for review.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to calculate Section awards.");
-    } finally {
-      setSaving(false);
-    }
-  };
+    let cancelled = false;
+    const refreshAwards = async () => {
+      if (!selectedSection || selectedSection.status !== "completed" || !selectedSection.academic_period_id) {
+        setSelectedRun("");
+        setRows([]);
+        setAwardsLoading(false);
+        return;
+      }
+      setAwardsLoading(true);
+      try {
+        const run = await getLatestSectionAwardRun(selectedSection.id, selectedSection.academic_period_id);
+        if (cancelled) return;
+        if (!run) {
+          setSelectedRun("");
+          setRows([]);
+          return;
+        }
+        setSelectedRun(run.id);
+        setRows(await listAwardEligibility(run.id));
+      } catch (cause) {
+        if (!cancelled) setError(cause instanceof Error ? cause.message : "Unable to load the automatic Section award results.");
+      } finally {
+        if (!cancelled) setAwardsLoading(false);
+      }
+    };
+    void refreshAwards();
+    const timer = window.setInterval(() => { void refreshAwards(); }, 60000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [selectedSection?.id, selectedSection?.academic_period_id, selectedSection?.status]);
 
   const approveWinners = async () => {
     if (!signatoryName.trim() || !signatoryDesignation.trim()) {
@@ -199,9 +204,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   }
 
   const sectionOptions = sections.map(item => ({ value: item.id, label: item.display_name, description: [item.course_code, item.course_title, item.active_student_count + " active student" + (item.active_student_count === 1 ? "" : "s"), /test/i.test(item.display_name) ? "Development/test Section" : periods.find(period => period.id === item.academic_period_id)?.name ?? "Academic period"].filter(Boolean).join(" · ") }));
-  const periodOptions = periods.filter(period => !selectedSection?.academic_period_id || period.id === selectedSection.academic_period_id)
-    .map(item => ({ value: item.id, label: item.name, description: item.code }));
-
   return <div className="live-workspace awards-workspace">
     <div className="hero-row">
       <div><span className="page-title">Awards &amp; Certificates</span><span className="page-subtitle">Review the top three attendance performers in each Section.</span></div>
@@ -210,19 +212,18 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     {error && <StateBlock icon="alert" title="Awards workspace needs attention" detail={error}/>}
     <section className="card award-category-picker">
       <div className="award-category-picker__heading">
-        <div><h3>Calculate Section awards</h3><p>The system ranks finalized attendance automatically. No award categories or attendance rules need to be created.</p></div>
+        <div><h3>Section award results</h3><p>The system calculates the top three automatically after the Section is completed and all relevant attendance is finalised.</p></div>
       </div>
       {loading ? <StateBlock icon="clock" title="Loading Sections" detail="Reading your available Sections and academic periods."/> :
         <div className="award-category-picker__controls section-award-filters">
           <ModalSelect label="Section" value={selectedSectionId} placeholder="Choose a Section" options={sectionOptions}
             onChange={value => { setSelectedSectionId(value); setSelectedRun(""); setRows([]); }} />
-          <ModalSelect label="Academic period" value={selectedPeriodId} placeholder="Choose an academic period" options={periodOptions}
-            onChange={value => { setSelectedPeriodId(value); setSelectedRun(""); setRows([]); }} />
-          <Action onClick={() => void calculate()} disabled={saving || !selectedSectionId || !selectedPeriodId}>{saving ? "Calculating…" : "Calculate top three"}</Action>
         </div>}
-      {selectedSection && <div className="award-category-context"><strong>{selectedSection.display_name}</strong><span>·</span>{selectedSection.course_title}<span>·</span>{selectedSection.active_student_count} active student{selectedSection.active_student_count === 1 ? "" : "s"}<span>·</span>{periods.find(item => item.id === selectedPeriodId)?.name ?? "Academic period"}{/test/i.test(selectedSection.display_name) && <Badge tone="warning">Development/test Section</Badge>}</div>}
+      {selectedSection && <div className="award-category-context"><strong>{selectedSection.display_name}</strong><span>·</span>{selectedSection.course_title}<span>·</span>{selectedSection.active_student_count} active student{selectedSection.active_student_count === 1 ? "" : "s"}<span>·</span>{periods.find(item => item.id === selectedSection.academic_period_id)?.name ?? "Academic period"}{/test/i.test(selectedSection.display_name) && <Badge tone="warning">Development/test Section</Badge>}</div>}
     </section>
 
+    {selectedSection && selectedSection.status !== "completed" && <section className="card"><StateBlock icon="clock" title="Awards are not ready yet" detail="The system will calculate this Section's top three automatically after the Admin marks it as completed and all relevant attendance sessions are finalised."/></section>}
+    {selectedSection?.status === "completed" && !selectedRun && <section className="card"><StateBlock icon="clock" title={awardsLoading ? "Checking award results" : "Waiting for attendance finalisation"} detail="Awards will appear once the Section is completed and all relevant attendance sessions have been finalised."/></section>}
     {selectedRun && <section className="card award-performance-panel">
       <div className="award-category-picker__heading">
         <div><h3>Attendance award ranking</h3><p>Top three students for {selectedSection?.display_name ?? "the selected Section"}. Review and approve the results to issue certificates.</p></div>
