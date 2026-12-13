@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, StateBlock } from "../components/ui";
 import {
-  getAwardWorkspace, listAwardEligibility, listMyCertificates,
+  getAwardWorkspace, listAwardEligibility, listMyCertificates, getCertificateById,
   calculateSectionAttendanceAwards, approveAndIssueSectionAward, revokeAwardCertificate,
   type AwardSectionOption, type AwardPeriodOption, type AwardEligibilityRow,
 } from "../src/services/awardService";
@@ -155,6 +155,13 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     }
   };
 
+  const openCertificate = async (certificateId: string) => {
+    setSaving(true);
+    try { setSelectedCertificate(await getCertificateById(certificateId) as CertificateRow); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to open certificate."); }
+    finally { setSaving(false); }
+  };
+
   const revoke = async (row: AwardEligibilityRow) => {
     if (!row.certificate_id) return;
     const reason = window.prompt("Enter the reason for revoking certificate " + row.certificate_number + ":");
@@ -179,29 +186,15 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       {loading ? <StateBlock icon="clock" title="Loading certificates" detail="Checking your issued certificate records."/> :
         certificates.length === 0 ? <StateBlock icon="award" title="No awards issued yet" detail="When an administrator approves an attendance award for your Section, your certificate will appear here."/> :
         <div className="award-gallery">{certificates.map(cert => <div className="card award-card" key={cert.id}>
-          <div className="award-seal"><span className="icon-placeholder">N</span></div>
+          <div className="award-seal award-seal--premium"><span className="icon-placeholder">✦</span></div>
+          <span className="award-card__eyebrow">ONTELLS ACADEMY · OFFICIAL RECOGNITION</span>
           <strong>{String(cert.criteria_snapshot?.award_name ?? cert.certificate_title ?? "Attendance Award")}</strong>
-          <span>{cert.certificate_number}</span>
-          <Badge tone={cert.status === "issued" ? "success" : "danger"}>{cert.status === "issued" ? "Verified record" : "Revoked"}</Badge>
+          <span className="award-card__number">{cert.certificate_number}</span>
+          <Badge tone={cert.status === "issued" ? "success" : "danger"}>{cert.status === "issued" ? "Verified certificate" : "Revoked certificate"}</Badge>
           <span>Issued {new Date(cert.issued_at).toLocaleDateString("en-NG")}</span>
-          <Action variant="secondary" disabled={cert.status !== "issued"} onClick={() => setSelectedCertificate(cert)}>View &amp; print certificate</Action>
+          <Action variant="secondary" disabled={cert.status !== "issued"} onClick={() => void openCertificate(cert.id)}>View &amp; print certificate</Action>
         </div>)}</div>}
-      {selectedCertificate && <div className="modal-backdrop certificate-print-overlay"><div className="certificate-modal">
-        <div className="certificate">
-          <img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/>
-          <span className="cert-kicker">Issued by Ntells · OnTells Academy</span>
-          <span className="cert-title">Certificate of Attendance Recognition</span>
-          <span className="cert-copy">This certificate is proudly presented to</span>
-          <strong>{String(selectedCertificate.criteria_snapshot?.student_name ?? "Student")}</strong>
-          <span className="cert-award">{selectedCertificate.certificate_title}</span>
-          <span className="cert-copy">Student ID: {String(selectedCertificate.criteria_snapshot?.student_number ?? "—")}</span>
-          <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.course_title ?? "Course")} · {String(selectedCertificate.criteria_snapshot?.section_name ?? "Section")}</span>
-          <span className="cert-copy">{String(selectedCertificate.criteria_snapshot?.academic_period_name ?? "Academic period")} · Attendance: {selectedCertificate.attendance_percentage === null ? "—" : Number(selectedCertificate.attendance_percentage).toFixed(1) + "%"}</span>
-          <span className="cert-copy">Verify: {window.location.origin}/verify-certificate/{selectedCertificate.certificate_number}</span>
-          <div className="cert-meta"><span>{selectedCertificate.signatory_name ?? String(selectedCertificate.criteria_snapshot?.signatory_name ?? "Authorised signatory")}<br/>{selectedCertificate.signatory_designation ?? String(selectedCertificate.criteria_snapshot?.signatory_designation ?? "")}</span><span>{selectedCertificate.certificate_number}<br/>Issued {new Date(selectedCertificate.issued_at).toLocaleDateString("en-NG")}<br/>Issued by Ntells</span></div>
-        </div>
-        <div className="modal__actions"><Action variant="secondary" onClick={() => setSelectedCertificate(null)}>Close</Action><Action icon="download" onClick={() => window.print()}>Print / save PDF</Action></div>
-      </div></div>}
+      {selectedCertificate && <CertificatePreview certificate={selectedCertificate} onClose={() => setSelectedCertificate(null)}/>} 
     </div>;
   }
 
@@ -260,11 +253,12 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           {rankedWinners.filter(row => row.certificate_number).map(row => <div className="award-issued-row" key={row.eligibility_id}>
             <div><strong>{row.student_name}</strong><span>{row.certificate_number}</span></div>
             <Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Issued" : "Revoked"}</Badge>
-            {row.certificate_status === "issued" && <Action compact variant="danger" onClick={() => void revoke(row)} disabled={saving}>Revoke</Action>}
+            {row.certificate_status === "issued" && <div className="award-issued-actions"><Action compact variant="secondary" onClick={() => void openCertificate(row.certificate_id!)} disabled={saving}>View / print</Action><Action compact variant="danger" onClick={() => void revoke(row)} disabled={saving}>Revoke</Action></div>}
           </div>)}
         </div>}
       </>}
     </section>}
+    {selectedCertificate && <CertificatePreview certificate={selectedCertificate} onClose={() => setSelectedCertificate(null)}/>}
 
     {approvalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setApprovalOpen(false); }}>
       <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="section-award-approval-title">
@@ -276,5 +270,44 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         <div className="modal__actions"><Action variant="secondary" onClick={() => setApprovalOpen(false)}>Cancel</Action><Action onClick={() => void approveWinners()} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>{saving ? "Approving…" : "Approve and issue certificates"}</Action></div>
       </section>
     </div>}
+  </div>;
+}
+
+
+function CertificatePreview({ certificate, onClose }: { certificate: CertificateRow; onClose: () => void }) {
+  const snapshot = certificate.criteria_snapshot ?? {};
+  const studentName = String(snapshot.student_name ?? "Student");
+  const studentNumber = String(snapshot.student_number ?? "—");
+  const course = String(snapshot.course_title ?? "Course");
+  const section = String(snapshot.section_name ?? "Section");
+  const period = String(snapshot.academic_period_name ?? "Academic period");
+  const signatory = certificate.signatory_name ?? String(snapshot.signatory_name ?? "Authorised signatory");
+  const designation = certificate.signatory_designation ?? String(snapshot.signatory_designation ?? "");
+  return <div className="modal-backdrop certificate-print-overlay">
+    <div className="certificate-modal certificate-preview-shell">
+      <div className="certificate certificate--premium">
+        <div className="certificate__topline"><img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/><span>ONTELLS ACADEMY</span><span>NTELLS · ISSUING BODY</span></div>
+        <div className="certificate__ornament" aria-hidden="true"><span>✦</span></div>
+        <span className="cert-kicker">CERTIFICATE OF RECOGNITION</span>
+        <span className="cert-title">Award of Excellence</span>
+        <span className="cert-copy">This certificate is proudly presented to</span>
+        <strong className="certificate__student">{studentName}</strong>
+        <span className="cert-award">{certificate.certificate_title || String(snapshot.award_name ?? "Attendance Award")}</span>
+        <span className="cert-copy">In recognition of outstanding attendance and commitment throughout the academic period.</span>
+        <div className="certificate__details">
+          <div><span>STUDENT ID</span><strong>{studentNumber}</strong></div>
+          <div><span>COURSE</span><strong>{course}</strong></div>
+          <div><span>SECTION</span><strong>{section}</strong></div>
+          <div><span>ACADEMIC PERIOD</span><strong>{period}</strong></div>
+          <div><span>ATTENDANCE</span><strong>{certificate.attendance_percentage === null ? "—" : Number(certificate.attendance_percentage).toFixed(1) + "%"}</strong></div>
+          <div><span>DATE ISSUED</span><strong>{new Date(certificate.issued_at).toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric"})}</strong></div>
+        </div>
+        <div className="certificate__footer">
+          <div className="certificate__signature"><span className="certificate__signature-line"></span><strong>{signatory}</strong><span>{designation}</span><small>Authorised Signatory</small></div>
+          <div className="certificate__verification"><span className="certificate__seal">N</span><strong>{certificate.certificate_number}</strong><span>Verify authenticity online</span><small>{window.location.origin}/verify-certificate/{certificate.certificate_number}</small></div>
+        </div>
+      </div>
+      <div className="modal__actions"><Action variant="secondary" onClick={onClose}>Close</Action><Action icon="download" onClick={() => window.print()}>Print / save as PDF</Action></div>
+    </div>
   </div>;
 }
