@@ -10,7 +10,7 @@ begin
   v_def := pg_catalog.pg_get_functiondef(
     'private.manage_training_batch(text,uuid,uuid,uuid,uuid,text,text,integer,date,date,text,text)'::regprocedure
   );
-  v_old := E'if (p_starts_on is not null and p_starts_on<v_period.starts_on) or (p_ends_on is not null and p_ends_on>v_period.ends_on) then\n      raise exception ''Section dates must fall within selected academic period.'' using errcode=''22023'';\n    end if;';
+  v_old := E'if (p_starts_on is not null and p_starts_on<v_period.starts_on) or (p_ends_on is not null and p_ends_on>v_period.ends_on) then\n      raise exception ''Section dates must fall within the selected academic period.'' using errcode=''22023'';\n    end if;';
   if pg_catalog.strpos(v_def, v_old) = 0 then
     raise exception 'Expected Section date validation was not found; migration stopped without changing the function.';
   end if;
