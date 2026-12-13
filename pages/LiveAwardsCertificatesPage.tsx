@@ -3,7 +3,7 @@ import type { Role } from "../types";
 import { Action, Badge, StateBlock } from "../components/ui";
 import {
   getAwardWorkspace, listAwardEligibility, listMyCertificates, getCertificateById,
-  getLatestSectionAwardRun, approveAndIssueSectionAward, revokeAwardCertificate,
+  getLatestSectionAwardRun, approveSectionAward, revokeAwardCertificate,
   type AwardSectionOption, type AwardPeriodOption, type AwardEligibilityRow,
 } from "../src/services/awardService";
 
@@ -65,8 +65,6 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [awardsLoading, setAwardsLoading] = useState(false);
   const [error, setError] = useState("");
   const [approvalOpen, setApprovalOpen] = useState(false);
-  const [signatoryName, setSignatoryName] = useState("");
-  const [signatoryDesignation, setSignatoryDesignation] = useState("");
 
   const selectedSection = useMemo(() => sections.find(item => item.id === selectedSectionId) ?? null, [sections, selectedSectionId]);
   const rankedWinners = useMemo(
@@ -130,31 +128,21 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   }, [selectedSection?.id, selectedSection?.academic_period_id, selectedSection?.status]);
 
   const approveWinners = async () => {
-    if (!signatoryName.trim() || !signatoryDesignation.trim()) {
-      setError("Enter the authorised signatory name and designation.");
-      return;
-    }
     if (!pendingWinners.length) return;
     setSaving(true);
     setError("");
     try {
       for (const row of pendingWinners) {
-        await approveAndIssueSectionAward({
-          eligibilityId: row.eligibility_id,
-          signatoryName,
-          signatoryDesignation,
-        });
+        await approveSectionAward(row.eligibility_id);
       }
       if (selectedRun) setRows(await listAwardEligibility(selectedRun));
       setApprovalOpen(false);
-      setSignatoryName("");
-      setSignatoryDesignation("");
-      notify(pendingWinners.length + " approved attendance award certificate(s) issued and added to student dashboards.");
+      notify(pendingWinners.length + " attendance award winner(s) approved. Certificate issuance will be enabled after the certificate design is ready.");
     } catch (cause) {
       if (selectedRun) {
         try { setRows(await listAwardEligibility(selectedRun)); } catch { /* keep the original action error */ }
       }
-      setError(cause instanceof Error ? cause.message : "Unable to approve and issue the selected awards.");
+      setError(cause instanceof Error ? cause.message : "Unable to approve the selected award winners.");
     } finally {
       setSaving(false);
     }
@@ -246,7 +234,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           </table>
         </div>
         {pendingWinners.length > 0 && <div className="award-issue-panel">
-          <div><strong>Approve the top three</strong><span>Approval issues each selected student's certificate and makes it available in their dashboard.</span></div>
+          <div><strong>Approve the top three</strong><span>Approval confirms the system-ranked winners. Certificates will be issued separately after the certificate design is finalised.</span></div>
           <div className="award-criteria-actions"><Action onClick={() => setApprovalOpen(true)} disabled={saving}>Review and approve awards</Action></div>
         </div>}
         {rankedWinners.some(row => row.certificate_number && row.certificate_status === "issued") && <div className="award-issued-register">
@@ -263,12 +251,8 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 
     {approvalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setApprovalOpen(false); }}>
       <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="section-award-approval-title">
-        <div className="modal__head"><div><span className="section-title__main" id="section-award-approval-title">Approve attendance awards</span><span>{pendingWinners.length} certificate(s) will be issued to the ranked students.</span></div><button className="icon-action" type="button" onClick={() => setApprovalOpen(false)} aria-label="Close">×</button></div>
-        <div className="form-grid">
-          <label>Authorised signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name"/></label>
-          <label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director"/></label>
-        </div>
-        <div className="modal__actions"><Action variant="secondary" onClick={() => setApprovalOpen(false)}>Cancel</Action><Action onClick={() => void approveWinners()} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>{saving ? "Approving…" : "Approve and issue certificates"}</Action></div>
+        <div className="modal__head"><div><span className="section-title__main" id="section-award-approval-title">Approve attendance awards</span><span>{pendingWinners.length} ranked student(s) will be approved. No certificates will be issued yet.</span></div><button className="icon-action" type="button" onClick={() => setApprovalOpen(false)} aria-label="Close">×</button></div>
+        <div className="modal__actions"><Action variant="secondary" onClick={() => setApprovalOpen(false)}>Cancel</Action><Action onClick={() => void approveWinners()} disabled={saving}>{saving ? "Approving…" : "Approve winners"}</Action></div>
       </section>
     </div>}
   </div>;
