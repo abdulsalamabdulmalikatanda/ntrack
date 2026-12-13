@@ -94,6 +94,29 @@ export async function updateAwardCriteria(input: {
 }
 
 
+export async function getLatestSectionAwardRun(batchId: string, academicPeriodId: string): Promise<AwardRun | null> {
+  const client = getSupabaseClient();
+  const { data: criteria, error: criteriaError } = await client.from("award_criteria")
+    .select("id")
+    .eq("batch_id", batchId)
+    .eq("academic_period_id", academicPeriodId)
+    .eq("award_name", "Section Attendance Awards")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (criteriaError) throw criteriaError;
+  const criteriaId = criteria?.[0]?.id;
+  if (!criteriaId) return null;
+
+  const { data, error } = await client.from("award_calculation_runs")
+    .select("id,award_criteria_id,from_date,through_date,calculated_at,result_count,criteria_snapshot")
+    .eq("award_criteria_id", criteriaId)
+    .order("calculated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return (data ?? null) as AwardRun | null;
+}
+
 export async function calculateSectionAttendanceAwards(batchId: string, academicPeriodId: string) {
   const { data, error } = await getSupabaseClient().rpc("calculate_section_attendance_awards", {
     p_batch_id: batchId,
