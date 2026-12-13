@@ -158,3 +158,12 @@ export async function listMyCertificates() {
   if (error) throw error;
   return data ?? [];
 }
+
+
+export async function getCertificateById(certificateId: string) {
+  const { data, error } = await getSupabaseClient().from("certificates")
+    .select("id,certificate_number,status,issued_at,attendance_percentage,criteria_snapshot,storage_path,course_id,batch_id,certificate_title,signatory_name,signatory_designation")
+    .eq("id", certificateId).single();
+  if (error) throw error;
+  return data;
+}
