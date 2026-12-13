@@ -20,7 +20,7 @@ export type AwardRun = { id: string; award_criteria_id: string; from_date: strin
 
 export async function getAwardWorkspace() {
   const client = getSupabaseClient();
-  const [courses, sections, periods, criteria] = await Promise.all([
+  const [courses, sections, periods, criteria, enrolments] = await Promise.all([
     client.from("courses").select("id,code,title,is_active").order("title"),
     client.from("training_batches").select("id,organisation_id,course_id,display_name,academic_period_id,status").in("status", ["active","completed"]).order("display_name"),
     client.from("academic_periods").select("id,name,code,starts_on,ends_on,status").order("starts_on", { ascending: false }),
