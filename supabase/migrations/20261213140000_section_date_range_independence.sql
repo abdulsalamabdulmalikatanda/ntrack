@@ -22,7 +22,7 @@ begin
   );
   v_old := E'select ap.starts_on, ap.ends_on into v_from, v_through\n  from public.academic_periods ap\n  where ap.id = p_academic_period_id and ap.organisation_id = v_org;';
   v_new := E'select coalesce(tb.starts_on, ap.starts_on), coalesce(tb.ends_on, ap.ends_on)\n    into v_from, v_through\n  from public.academic_periods ap\n  join public.training_batches tb on tb.academic_period_id = ap.id and tb.organisation_id = ap.organisation_id\n  where ap.id = p_academic_period_id and ap.organisation_id = v_org and tb.id = p_batch_id;';
-  if pg_catalog.position(v_old in v_def) = 0 then
+  if pg_catalog.strpos(v_def, v_old) = 0 then
     raise exception 'Expected award date-range query was not found; migration stopped without changing the function.';
   end if;
   v_def := pg_catalog.replace(v_def, v_old, v_new);
