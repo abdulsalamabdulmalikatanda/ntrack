@@ -129,10 +129,19 @@ export async function calculateSectionAttendanceAwards(batchId: string, academic
   };
 }
 
-export async function approveAndIssueSectionAward(input: {
+export async function approveSectionAward(eligibilityId: string) {
+  const { error } = await getSupabaseClient().rpc("review_award_eligibility", {
+    p_eligibility_id: eligibilityId,
+    p_review_status: "approved",
+    p_reason: null,
+  });
+  if (error) throw error;
+}
+
+export async function issueSectionAwardCertificate(input: {
   eligibilityId: string; signatoryName: string; signatoryDesignation: string;
 }) {
-  const { data, error } = await getSupabaseClient().rpc("approve_and_issue_section_award", {
+  const { data, error } = await getSupabaseClient().rpc("issue_award_certificate", {
     p_eligibility_id: input.eligibilityId,
     p_signatory_name: input.signatoryName.trim(),
     p_signatory_designation: input.signatoryDesignation.trim(),
