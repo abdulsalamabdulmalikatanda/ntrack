@@ -71,6 +71,23 @@ $migration$;
 revoke all on function private.calculate_section_attendance_awards_internal(uuid,uuid,uuid,boolean) from public, anon, authenticated;
 grant execute on function private.calculate_section_attendance_awards_internal(uuid,uuid,uuid,boolean) to postgres, service_role, supabase_admin;
 
+-- Preserve existing Admin-generated Section calculations instead of recalculating them.
+insert into private.award_section_automation (
+  organisation_id, batch_id, academic_period_id, calculation_run_id,
+  status, processed_at, updated_at
+)
+select distinct on (c.batch_id, c.academic_period_id)
+       c.organisation_id, c.batch_id, c.academic_period_id, r.id,
+       'completed', r.calculated_at, now()
+from public.award_calculation_runs r
+join public.award_criteria c on c.id = r.award_criteria_id
+join public.training_batches tb on tb.id = c.batch_id
+where c.award_name = 'Section Attendance Awards'
+  and c.academic_period_id is not null
+  and tb.status = 'completed'
+order by c.batch_id, c.academic_period_id, r.calculated_at desc
+on conflict (batch_id, academic_period_id) do nothing;
+
 create or replace function private.run_completed_section_awards(p_at timestamptz default now())
 returns jsonb
 language plpgsql
@@ -193,8 +210,32 @@ set search_path = ''
 as $function$
 declare
   v_actor uuid := (select auth.uid());
+  v_role text;
+  v_org uuid;
+  v_period uuid;
   v_run record;
 begin
+  select p.role into v_role
+  from public.profiles p
+  where p.id = v_actor and p.is_active = true;
+
+  if v_actor is null or v_role not in ('admin','super_admin') then
+    raise exception 'Only active Admins and Super Admins can access Section awards.'
+      using errcode = '42501';
+  end if;
+
+  select tb.organisation_id, tb.academic_period_id
+    into v_org, v_period
+  from public.training_batches tb
+  where tb.id = p_batch_id and tb.status = 'completed';
+
+  if v_org is null
+     or v_period is distinct from p_academic_period_id
+     or not private.can_manage_batch_attendance(v_org, p_batch_id) then
+    raise exception 'Completed Section not found, or access denied.'
+      using errcode = '42501';
+  end if;
+
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_batch_id::text, 0)
   );
