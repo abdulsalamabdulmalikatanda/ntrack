@@ -4,6 +4,7 @@ import { Action, Badge, StateBlock } from "../components/ui";
 import {
   getAwardWorkspace, listAwardEligibility, listMyCertificates, getCertificateById,
   getLatestSectionAwardRun, approveSectionAward, revokeAwardCertificate,
+  listAwardAdminNotifications, markAwardAdminNotificationRead, type AwardAdminNotification,
   type AwardSectionOption, type AwardPeriodOption, type AwardEligibilityRow,
 } from "../src/services/awardService";
 
@@ -54,6 +55,7 @@ const awardTitle = (rank: number) => rank === 1 ? "Outstanding Attendance Award"
 export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const isStudent = role === "Student";
   const [sections, setSections] = useState<AwardSectionOption[]>([]);
+  const [awardNotifications, setAwardNotifications] = useState<AwardAdminNotification[]>([]);
   const [periods, setPeriods] = useState<AwardPeriodOption[]>([]);
   const [certificates, setCertificates] = useState<CertificateRow[]>([]);
   const [selectedCertificate, setSelectedCertificate] = useState<CertificateRow | null>(null);
@@ -80,7 +82,8 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       if (isStudent) {
         setCertificates(await listMyCertificates() as CertificateRow[]);
       } else {
-        const data = await getAwardWorkspace();
+        const [data, notifications] = await Promise.all([getAwardWorkspace(), listAwardAdminNotifications()]);
+        setAwardNotifications(notifications);
         const availableSections = data.sections.filter(item => item.status === "active" || item.status === "completed");
         setSections(availableSections);
         setPeriods(data.periods);
@@ -126,6 +129,18 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     const timer = window.setInterval(() => { void refreshAwards(); }, 60000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [selectedSection?.id, selectedSection?.academic_period_id, selectedSection?.status]);
+
+  const openAwardNotification = async (item: AwardAdminNotification) => {
+    try {
+      if (!item.read_at) await markAwardAdminNotificationRead(item.id);
+      setAwardNotifications(current => current.map(n => n.id === item.id ? { ...n, read_at: n.read_at ?? new Date().toISOString() } : n));
+      setSelectedSectionId(item.batch_id);
+      setSelectedRun(item.calculation_run_id);
+      setRows(await listAwardEligibility(item.calculation_run_id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to open this award notification.");
+    }
+  };
 
   const approveWinners = async () => {
     if (!pendingWinners.length) return;
@@ -198,6 +213,17 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       <Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading || saving}>Refresh</Action>
     </div>
     {error && <StateBlock icon="alert" title="Awards workspace needs attention" detail={error}/>}
+    {awardNotifications.length > 0 && <section className="card award-notification-panel">
+      <div className="award-category-picker__heading">
+        <div><h3>Award notifications</h3><p>New alerts appear here when a Section's top three have been calculated.</p></div>
+        <Badge tone={awardNotifications.some(item => !item.read_at) ? "warning" : "neutral"}>{awardNotifications.filter(item => !item.read_at).length} unread</Badge>
+      </div>
+      <div className="award-notification-list">
+        {awardNotifications.map(item => <button type="button" className={"award-notification-item" + (!item.read_at ? " is-unread" : "")} key={item.id} onClick={() => void openAwardNotification(item)}>
+          <strong>{item.title}</strong><span>{item.message}</span><small>{new Date(item.created_at).toLocaleString("en-NG")}</small>
+        </button>)}
+      </div>
+    </section>}
     <section className="card award-category-picker">
       <div className="award-category-picker__heading">
         <div><h3>Section award results</h3><p>The system calculates the top three automatically after the Section is completed and all relevant attendance is finalised.</p></div>
