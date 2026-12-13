@@ -2655,3 +2655,78 @@ button {
   .mobile-nav { left: 8px; right: 8px; }
   .mobile-nav > div { font-size: 8px; }
 }
+
+
+/* Consolidated phone layout pass: keep every authenticated page inside the
+   visual viewport instead of relying on individual page-specific breakpoints. */
+@media (max-width: 820px) {
+  html, body, #root { width:100%; min-width:0; max-width:100%; overflow-x:hidden; }
+  body { min-width:0 !important; }
+  .app-shell { display:block; width:100%; min-width:0; max-width:100%; overflow-x:hidden; }
+  .workspace { display:flex; flex-direction:column; width:100% !important; min-width:0 !important; max-width:100% !important; margin:0 !important; overflow-x:hidden; }
+  .topbar { flex:0 0 58px; width:100%; min-width:0; height:58px; min-height:58px; gap:8px; }
+  .topbar__right { min-width:0; gap:8px; }
+  .breadcrumbs { flex:1 1 auto; min-width:0; overflow:hidden; }
+  .breadcrumbs strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .main-content { display:block; width:100% !important; min-width:0 !important; max-width:100% !important; margin:0 !important; overflow-x:hidden; }
+  .main-content > *, .main-content section, .main-content article, .main-content .card,
+  .main-content .hero-row, .main-content .toolbar, .main-content .section-title,
+  .main-content .status-banner, .main-content .security-note { min-width:0; max-width:100%; }
+  .main-content .analytics-grid, .main-content .content-grid,
+  .main-content .quick-grid, .main-content .report-grid,
+  .main-content .form-grid, .main-content .directory-grid {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) !important;
+    width:100%;
+    min-width:0;
+  }
+  .main-content .kpi-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) !important; width:100%; }
+  .main-content .hero-row { display:flex; flex-direction:column; align-items:stretch; gap:12px; }
+  .main-content .hero-row > div:first-child { min-width:0; width:100%; }
+  .main-content .hero-actions, .main-content .filter-row, .main-content .modal__actions { display:flex; flex-wrap:wrap; width:100%; min-width:0; }
+  .main-content .toolbar { display:flex; flex-direction:column; align-items:stretch; gap:10px; width:100%; }
+  .main-content .toolbar > *, .main-content .toolbar .field, .main-content .toolbar .search { width:100%; min-width:0; max-width:100%; }
+  .main-content input, .main-content select, .main-content textarea { width:100%; min-width:0; max-width:100%; font-size:16px !important; }
+  .main-content .field__control { min-height:44px; }
+  .main-content .data-table, .main-content .table-wrap, .main-content .table-responsive,
+  .main-content .table-scroll, .main-content .attendance-table, .main-content .section-award-table-wrap {
+    display:block; width:100%; max-width:100%; min-width:0; overflow-x:auto;
+    -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;
+  }
+  .main-content table { width:100%; max-width:100%; }
+  .main-content .data-table__head, .main-content .data-table__row { min-width:640px; }
+  .main-content .attendance-roster-row, .main-content .student-directory-item,
+  .main-content .award-issued-row { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; }
+  .main-content .attendance-mark-controls { display:flex; flex:1 1 100%; flex-wrap:wrap; min-width:0; gap:8px; }
+  .main-content .attendance-quick-marks > div { display:flex; flex-wrap:wrap; gap:7px; }
+  .main-content .attendance-quick-marks .action { flex:1 1 110px; }
+  .main-content .status-banner { display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px; }
+  .main-content .status-banner > div { flex:1 1 180px; min-width:0; }
+  .mobile-nav { max-width:none; width:auto; min-width:0; }
+  .mobile-nav > * { flex:1 1 0; min-width:0; }
+  .mobile-nav span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
+@media (max-width: 560px) {
+  .main-content .kpi { min-height:94px; padding:10px; gap:8px; }
+  .main-content .kpi > svg:last-child { display:none; }
+  .main-content .kpi__icon { width:32px; height:32px; flex-basis:32px; }
+  .main-content .kpi__copy { flex:1 1 auto; }
+  .main-content .kpi__value { font-size:19px; }
+  .main-content .card { border-radius:13px; }
+  .main-content .quick-card, .main-content .chart-card,
+  .main-content .breakdown-card, .main-content .sessions-card,
+  .main-content .approvals-card, .main-content .attendance-table { padding:14px; }
+  .main-content .section-title { align-items:flex-start; flex-wrap:wrap; }
+  .main-content .action { min-height:44px; white-space:normal; }
+  .main-content .modal__actions > * { flex:1 1 125px; min-width:0; }
+  .main-content .attendance-session-picker { display:flex; flex-direction:column; gap:12px; }
+  .main-content .attendance-session-summary { display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-width:0; }
+  .main-content .attendance-toolbar { padding:12px; }
+  .main-content .attendance-roster-row { padding:14px 0; }
+  .main-content .report-filters { display:grid; grid-template-columns:minmax(0,1fr) !important; gap:10px; padding:12px; }
+  .main-content .report-filters > * { width:100%; min-width:0; }
+  .main-content .table-wrap table, .main-content .table-wrap thead,
+  .main-content .table-wrap tbody, .main-content .table-wrap tr,
+  .main-content .table-wrap th, .main-content .table-wrap td { box-sizing:border-box; }
+  .main-content .table-wrap table { min-width:0; }
+}
