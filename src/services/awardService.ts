@@ -209,3 +209,23 @@ export async function getCertificateById(certificateId: string) {
   if (error) throw error;
   return data;
 }
+
+
+export type AwardAdminNotification = {
+  id: string; batch_id: string; calculation_run_id: string; title: string;
+  message: string; created_at: string; read_at: string | null;
+};
+
+export async function listAwardAdminNotifications(): Promise<AwardAdminNotification[]> {
+  const { data, error } = await getSupabaseClient().from("award_admin_notifications")
+    .select("id,batch_id,calculation_run_id,title,message,created_at,read_at")
+    .order("created_at", { ascending: false }).limit(30);
+  if (error) throw error;
+  return (data ?? []) as AwardAdminNotification[];
+}
+
+export async function markAwardAdminNotificationRead(notificationId: string) {
+  const { error } = await getSupabaseClient().from("award_admin_notifications")
+    .update({ read_at: new Date().toISOString() }).eq("id", notificationId);
+  if (error) throw error;
+}
