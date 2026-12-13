@@ -154,15 +154,15 @@ Deno.serve(async (req: Request) => {
     const profileIds = (registrations ?? []).map((row: { profile_id: string }) => row.profile_id);
     const { data: profiles, error: profileError } = profileIds.length
       ? await supabaseAdmin.from("profiles")
-          .select("id, full_name, email, created_at, approval_status")
+          .select("id, full_name, email, phone, created_at, approval_status")
           .in("id", profileIds)
       : { data: [], error: null };
     if (profileError) {
       console.error("Student registration profile lookup failed", profileError.code);
       return errorResponse("PROFILE_LOOKUP_FAILED", "Unable to load registration profile details.", 500, origin);
     }
-    const profileById = new Map<string, { id: string; full_name: string; email: string; created_at: string; approval_status: string }>((profiles ?? []).map((profile: {
-      id: string; full_name: string; email: string; created_at: string; approval_status: string;
+    const profileById = new Map<string, { id: string; full_name: string; email: string; phone: string | null; created_at: string; approval_status: string }>((profiles ?? []).map((profile: {
+      id: string; full_name: string; email: string; phone: string | null; created_at: string; approval_status: string;
     }) => [profile.id, profile]));
 
     const data = (registrations ?? []).flatMap((row: { id: string; profile_id: string; programme_name: string | null; selected_course_names: string[]; status: string; submitted_at: string | null; rejection_reason: string | null }) => {
@@ -178,7 +178,7 @@ Deno.serve(async (req: Request) => {
         full_name: profile.full_name,
         email: profile.email,
         registered_at: row.submitted_at ?? profile.created_at,
-        approval_status: profile.approval_status,
+        approval_status: profile.approval_status === "review_required" && Boolean(profile.phone?.trim() && row.programme_name?.trim() && (row.selected_course_names ?? []).some((course: string) => course.trim())) ? "pending" : profile.approval_status,
       }];
     });
 
