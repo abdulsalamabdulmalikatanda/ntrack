@@ -87,7 +87,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         setSections(availableSections);
         setPeriods(data.periods);
         setSelectedSectionId(current => current && availableSections.some(item => item.id === current)
-          ? current : (availableSections.find(item => item.status === "active")?.id ?? availableSections[0]?.id ?? ""));
+          ? current : (availableSections.find(item => item.status === "active" && !/test/i.test(item.display_name))?.id ?? availableSections.find(item => item.status === "active")?.id ?? availableSections[0]?.id ?? ""));
         setSelectedPeriodId(current => current || availableSections.find(item => item.id === selectedSectionId)?.academic_period_id || "");
       }
     } catch (cause) {
@@ -198,7 +198,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     </div>;
   }
 
-  const sectionOptions = sections.map(item => ({ value: item.id, label: item.display_name, description: periods.find(period => period.id === item.academic_period_id)?.name ?? "Academic period" }));
+  const sectionOptions = sections.map(item => ({ value: item.id, label: item.display_name, description: [item.course_code, item.course_title, item.active_student_count + " active student" + (item.active_student_count === 1 ? "" : "s"), /test/i.test(item.display_name) ? "Development/test Section" : periods.find(period => period.id === item.academic_period_id)?.name ?? "Academic period"].filter(Boolean).join(" · ") }));
   const periodOptions = periods.filter(period => !selectedSection?.academic_period_id || period.id === selectedSection.academic_period_id)
     .map(item => ({ value: item.id, label: item.name, description: item.code }));
 
@@ -220,7 +220,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
             onChange={value => { setSelectedPeriodId(value); setSelectedRun(""); setRows([]); }} />
           <Action onClick={() => void calculate()} disabled={saving || !selectedSectionId || !selectedPeriodId}>{saving ? "Calculating…" : "Calculate top three"}</Action>
         </div>}
-      {selectedSection && <p className="award-category-context">{selectedSection.display_name}<span>·</span>{periods.find(item => item.id === selectedPeriodId)?.name ?? "Academic period"}</p>}
+      {selectedSection && <div className="award-category-context"><strong>{selectedSection.display_name}</strong><span>·</span>{selectedSection.course_title}<span>·</span>{selectedSection.active_student_count} active student{selectedSection.active_student_count === 1 ? "" : "s"}<span>·</span>{periods.find(item => item.id === selectedPeriodId)?.name ?? "Academic period"}{/test/i.test(selectedSection.display_name) && <Badge tone="warning">Development/test Section</Badge>}</div>}
     </section>
 
     {selectedRun && <section className="card award-performance-panel">
