@@ -84,11 +84,12 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       } else {
         const [data, notifications] = await Promise.all([getAwardWorkspace(), listAwardAdminNotifications()]);
         setAwardNotifications(notifications);
-        const availableSections = data.sections.filter(item => item.status === "active" || item.status === "completed");
+        // Award review is a completed-Section workspace. Active Sections stay out of this list.
+        const availableSections = data.sections.filter(item => item.status === "completed");
         setSections(availableSections);
         setPeriods(data.periods);
         setSelectedSectionId(current => current && availableSections.some(item => item.id === current)
-          ? current : (availableSections.find(item => item.status === "active" && !/test/i.test(item.display_name))?.id ?? availableSections.find(item => item.status === "active")?.id ?? availableSections[0]?.id ?? ""));
+          ? current : (availableSections[0]?.id ?? ""));
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load Awards & Certificates.");
@@ -226,17 +227,17 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     </section>}
     <section className="card award-category-picker">
       <div className="award-category-picker__heading">
-        <div><h3>Section award results</h3><p>The system calculates the top three automatically after the Section is completed and all relevant attendance is finalised.</p></div>
+        <div><h3>Section award results</h3><p>Select a completed Section to review its automatically calculated top attendance performers.</p></div>
       </div>
-      {loading ? <StateBlock icon="clock" title="Loading Sections" detail="Reading your available Sections and academic periods."/> :
-        <div className="award-category-picker__controls section-award-filters">
-          <ModalSelect label="Section" value={selectedSectionId} placeholder="Choose a Section" options={sectionOptions}
-            onChange={value => { setSelectedSectionId(value); setSelectedRun(""); setRows([]); }} />
-        </div>}
+      {loading ? <StateBlock icon="clock" title="Loading Sections" detail="Reading completed Sections and award results."/> :
+        sections.length === 0
+          ? <StateBlock icon="award" title="No completed Sections yet" detail="Completed Sections will appear here when the Admin closes a Section and its attendance sessions are finalised."/>
+          : <div className="award-category-picker__controls section-award-filters">
+              <ModalSelect label="Section" value={selectedSectionId} placeholder="Choose a Section" options={sectionOptions}
+                onChange={value => { setSelectedSectionId(value); setSelectedRun(""); setRows([]); }} />
+            </div>}
       {selectedSection && <div className="award-category-context"><strong>{selectedSection.display_name}</strong><span>·</span>{selectedSection.course_title}<span>·</span>{selectedSection.active_student_count} active student{selectedSection.active_student_count === 1 ? "" : "s"}<span>·</span>{periods.find(item => item.id === selectedSection.academic_period_id)?.name ?? "Academic period"}{/test/i.test(selectedSection.display_name) && <Badge tone="warning">Development/test Section</Badge>}</div>}
     </section>
-
-    {selectedSection && selectedSection.status !== "completed" && <section className="card"><StateBlock icon="clock" title="Awards are not ready yet" detail="The system will calculate this Section's top three automatically after the Admin marks it as completed and all relevant attendance sessions are finalised."/></section>}
     {selectedSection?.status === "completed" && !selectedRun && <section className="card"><StateBlock icon="clock" title={awardsLoading ? "Checking award results" : "Waiting for attendance finalisation"} detail="Awards will appear once the Section is completed and all relevant attendance sessions have been finalised."/></section>}
     {selectedRun && <section className="card award-performance-panel">
       <div className="award-category-picker__heading">
