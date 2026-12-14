@@ -151,7 +151,7 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
   };
 
   const changeStatus = async (item: LiveTrainingBatch, next: LiveBatchStatus) => {
-    if (!window.confirm("Change " + item.batch_code + " to " + statusLabels[next] + "? Existing enrolment and attendance history will be retained.")) return;
+    if (!window.confirm(next === "completed" ? "Mark " + item.batch_code + " as completed? Its top three attendance awards will be calculated automatically after all relevant attendance sessions are finalised. This does not approve winners or issue certificates. Existing enrolment and attendance history will be retained." : "Change " + item.batch_code + " to " + statusLabels[next] + "? Existing enrolment and attendance history will be retained.")) return;
     setError("");
     try {
       await manageTrainingBatch({ p_action: "set_status", p_batch_id: item.id, p_status: next });
