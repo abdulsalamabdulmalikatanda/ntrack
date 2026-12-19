@@ -210,7 +210,7 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
         if (candidateProfiles.error) throw candidateProfiles.error;
         if (activeCourseEnrolments.error) throw activeCourseEnrolments.error;
         const eligibleIds = [...new Set((candidateProfiles.data ?? []).map(row => row.id))];
-        const candidateNumbers = await supabase.from("student_profiles").select("profile_id,student_number").eq("organisation_id", item.organisation_id).eq("status", "active").in("profile_id", eligibleIds);
+        const candidateNumbers = eligibleIds.length ? await supabase.from("student_profiles").select("profile_id,student_number").eq("organisation_id", item.organisation_id).eq("status", "active").in("profile_id", eligibleIds) : { data: [], error: null };
         if (candidateNumbers.error) throw candidateNumbers.error;
         const activeIds = new Set((candidateNumbers.data ?? []).map(row => row.profile_id));
         const alreadyHere = new Set((enrolments.data ?? []).filter(row => row.status === "active").map(row => row.student_profile_id));
