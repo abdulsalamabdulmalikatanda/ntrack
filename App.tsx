@@ -1629,7 +1629,7 @@ export default function App() {
     if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
-    if(realAccount && role==="Super Admin" && active==="Academic Periods") return <AcademicPeriodsPage role="Super Admin" notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Academic Periods") return <AcademicPeriodsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Sections") return <LiveTrainingBatchesPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Enrolments") return <LiveEnrolmentsPage role={role} notify={notify}/>;
