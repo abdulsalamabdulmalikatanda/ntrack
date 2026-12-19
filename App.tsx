@@ -1638,6 +1638,7 @@ export default function App() {
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Class Sessions") return <LiveClassSessionsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Attendance Management") return <LiveAttendancePage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Training Shifts") return <LiveTrainingShiftsPage role={role} notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Notifications") return <LiveAdminNotificationsPage role={role} notify={notify}/>;
     if(realAccount && active==="Notifications") return <LiveNotificationsPage role={role}/>;
     if(realAccount && (active==="Device Management"||active==="My Devices")) return <LiveDeviceManagementPage role={role}/>;
     if(realAccount && role==="Super Admin" && active==="Attendance Audit History") return <LiveAttendanceAuditPage/>;
