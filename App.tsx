@@ -38,6 +38,8 @@ import CertificateVerificationPage from "./pages/CertificateVerificationPage";
 import LiveMyTimetablePage from "./pages/LiveMyTimetablePage";
 import LiveMyAttendanceHistoryPage from "./pages/LiveMyAttendanceHistoryPage";
 import StudentSessionCheckInPage from "./pages/StudentSessionCheckInPage";
+import StudentInstitutionCheckInPage from "./pages/StudentInstitutionCheckInPage";
+import InstitutionQrPosterLivePage from "./pages/InstitutionQrPosterPage";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -823,23 +825,6 @@ function ScannerPanel({ onScan }: { onScan:()=>void }) {
   const [state,setState]=useState("Camera permission required");
   return <><div className="hero-row"><div><span className="page-title">QR attendance scanner</span><span className="page-subtitle">Validates secure student ID tokens for CSC-201 only.</span></div><Badge tone={state==="Camera active"?"success":"warning"}>{state}</Badge></div><div className="scanner-page card"><div className="scanner"><div className="scanner__beam"/><span className="corner corner--tl"/><span className="corner corner--tr"/><span className="corner corner--bl"/><span className="corner corner--br"/><div className="scanner__content"><Icon name="scan" size={48}/><strong>{state}</strong><span>No camera stream is accessed in this frontend demonstration.</span></div></div><div className="scanner-controls"><Action variant="secondary" onClick={()=>setState("Camera unavailable")}>Test unavailable state</Action><Action onClick={()=>{setState("Camera active");onScan();}}>Simulate valid scan</Action></div><div className="state-strip">{["Success","Duplicate","Not enrolled","Invalid ID","Network unavailable"].map(s=><Badge key={s} tone={s==="Success"?"success":s==="Duplicate"?"warning":"danger"}>{s}</Badge>)}</div></div></>;
 }
-function InstitutionQrPosterPage({ role }: { role:Role; notify:(message:string)=>void }) {
-  if(role!=="Admin"&&role!=="Super Admin"&&role!=="Instructor") return <StateBlock icon="shield" title="Access restricted" detail="Only authorised institutional staff can manage class attendance QR codes."/>;
-  return <>
-    <div className="hero-row"><div><span className="page-title">Institution QR Poster</span><span className="page-subtitle">Session-specific attendance QR codes for OnTells Academy.</span></div></div>
-    <div className="status-banner"><Icon name="alert"/><div><strong>QR codes are issued per open class session</strong><span>A single permanent institution QR cannot safely identify which class a student is attending. Generate a temporary QR from Class Sessions instead.</span></div><Badge tone="warning">Session-based</Badge></div>
-    <div className="card directory-card" style={{padding:24,maxWidth:760}}>
-      <SectionTitle title="How to generate a class QR" subtitle="The QR uses this Vercel Preview address for testing and expires automatically."/>
-      <ol style={{paddingLeft:22,lineHeight:1.8}}>
-        <li>Open <strong>Class Sessions</strong> from the staff workspace.</li>
-        <li>Select a session whose status is <strong>Open</strong>.</li>
-        <li>Choose <strong>Generate session QR</strong>, then display it or open it for printing.</li>
-        <li>Students scan it, sign in and confirm check-in using their approved student account.</li>
-      </ol>
-      <div className="security-note"><Icon name="shield"/><div><strong>Protected by the live attendance database</strong><span>Only active, approved students enrolled in the selected Section can check in. The QR expires with the session, and generating a replacement revokes the previous QR.</span></div></div>
-    </div>
-  </>;
-}
 function CheckInPage({ onCheckIn, activeSession, existingRecord }: { onCheckIn:(sessionId:string)=>void; activeSession?:DemoSession; existingRecord?:AttendanceRecord }) {
   const [result,setResult]=useState("");
   const [attendanceState,setAttendanceState]=useState<"Not checked in"|"Present"|"Checked out">(existingRecord&&(existingRecord.status==="Present"||existingRecord.status==="Late")?"Present":"Not checked in");
@@ -1303,7 +1288,7 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
   } else if (page === "Student Approvals") {
     content = <StudentApprovalsPage role="Instructor" notify={notify}/>;
   } else if (page === "Institution QR Poster") {
-    content = <InstitutionQrPosterPage role="Instructor" notify={notify}/>;
+    content = <InstitutionQrPosterLivePage role="Instructor" notify={notify}/>;
   } else {
     const messages: Record<string, [string,string]> = {
       "QR Attendance Scanner": ["Scanner not ready yet", "The secure instructor attendance scanner will be enabled when your first class session is assigned and the live attendance workflow is connected."],
@@ -1540,6 +1525,8 @@ export default function App() {
   useEffect(()=>{if(!nav.some(n=>n.label===active) && active!=="Dashboard")setActive("Dashboard");},[role]);
   const page=useMemo(()=>{
     const qrParams = new URLSearchParams(window.location.search);
+    const institutionSlug = qrParams.get("institution_qr") || "";
+    if(realAccount && role==="Student" && institutionSlug) return <StudentInstitutionCheckInPage institutionSlug={institutionSlug}/>;
     const qrSessionId = qrParams.get("session_id") || "";
     const qrToken = qrParams.get("token") || "";
     if(realAccount && role==="Student" && qrSessionId && qrToken) return <StudentSessionCheckInPage sessionId={qrSessionId} token={qrToken}/>;
@@ -1582,7 +1569,7 @@ export default function App() {
     if((!realAccount && (active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight")) || (realAccount && active==="Admin Management" && role==="Super Admin") || (realAccount && active==="Instructors" && (role==="Admin"||role==="Super Admin"))) return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos} setAuditEntries={setAttendanceAudit} batches={trainingBatches} batchAssignments={batchInstructorAssignments} setBatchAssignments={setBatchInstructorAssignments} instructors={academicInstructors} setInstructors={setAcademicInstructors} liveMode={realAccount}/>;
     if(active==="Students" && realAccount) return <LiveDirectoryPage title="Students" students={liveStudents} notify={notify}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify} role={role} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
-    if(active==="Institution QR Poster") return <InstitutionQrPosterPage role={role} notify={notify}/>;
+    if(active==="Institution QR Poster") return <InstitutionQrPosterLivePage role={role} notify={notify}/>;
     
     if(active==="Device Management"||active==="My Devices") return <DeviceManagementPage role={role} records={deviceRecords} setRecords={setDeviceRecords} notify={notify}/>;
     if(active==="Attendance History" && role==="Instructor") return <AttendanceHistoryPage role={role} sessions={sessions} notify={notify}/>;
