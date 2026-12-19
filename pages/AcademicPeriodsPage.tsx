@@ -114,14 +114,10 @@ export default function AcademicPeriodsPage({ role, notify }: Props) {
     }
   };
 
-  if (role !== "Super Admin") {
-    return <div className="card"><StateBlock icon="shield" title="Super Admin access required" detail="Only the Super Admin can create or change institution-wide academic periods."/></div>;
-  }
-
   return <div className="academic-periods-page">
     <div className="hero-row">
       <div><span className="page-title">Academic Periods</span><span className="page-subtitle">Create and manage the institution's academic calendar. Courses and training batches will be linked to these periods.</span></div>
-      <Action icon="plus" onClick={openCreate}>Create Academic Period</Action>
+      {role === "Super Admin" && <Action icon="plus" onClick={openCreate}>Create Academic Period</Action>}
     </div>
 
     <div className="kpi-grid">
@@ -131,7 +127,7 @@ export default function AcademicPeriodsPage({ role, notify }: Props) {
       <Kpi label="Completed / archived" value={String(counts.completed)} change="Historical periods" icon="file" tone="coral"/>
     </div>
 
-    <div className="status-banner"><Icon name="shield"/><div><strong>Institution-wide control</strong><span>Only the Super Admin can create, edit, activate, close or archive academic periods. Admins, instructors and students will receive read-only views appropriate to their access.</span></div><Badge tone="success">Super Admin</Badge></div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>{role === "Super Admin" ? "Institution-wide control" : "Read-only academic calendar"}</strong><span>{role === "Super Admin" ? "Create and manage the institution's academic periods. Period changes are recorded in Audit Logs." : "View the institution's academic periods and their dates and statuses. Only the Super Admin can create, edit, activate, close or archive periods."}</span></div><Badge tone={role === "Super Admin" ? "success" : "neutral"}>{role}</Badge></div>
 
     {error && <div className="form-message error"><Icon name="alert" size={15}/>{error}<button type="button" onClick={() => void load()}>Retry</button></div>}
 
@@ -147,18 +143,20 @@ export default function AcademicPeriodsPage({ role, notify }: Props) {
               <span className="academic-period-dates">{formatDate(period.starts_on)} <span>to</span> {formatDate(period.ends_on)}</span>
             </div>
             <div className="academic-period-actions">
-              {(period.status === "planned" || period.status === "active") && <Action compact variant="secondary" onClick={() => openEdit(period)}>Edit</Action>}
-              {period.status === "planned" && <Action compact onClick={() => void changeStatus(period, "active")}>Activate</Action>}
-              {period.status === "active" && <Action compact onClick={() => void changeStatus(period, "completed")}>Close Period</Action>}
-              {(period.status === "planned" || period.status === "completed") && <Action compact variant="secondary" onClick={() => void changeStatus(period, "archived")}>Archive</Action>}
+              {role === "Super Admin" && <>
+                {(period.status === "planned" || period.status === "active") && <Action compact variant="secondary" onClick={() => openEdit(period)}>Edit</Action>}
+                {period.status === "planned" && <Action compact onClick={() => void changeStatus(period, "active")}>Activate</Action>}
+                {period.status === "active" && <Action compact onClick={() => void changeStatus(period, "completed")}>Close Period</Action>}
+                {(period.status === "planned" || period.status === "completed") && <Action compact variant="secondary" onClick={() => void changeStatus(period, "archived")}>Archive</Action>}
+              </>}
             </div>
           </article>)}
         </div>
       }
     </div>
-    <div className="security-note"><Icon name="alert"/><div><strong>Academic-period rules</strong><span>A new period starts as Planned. Only one period may be Active at a time. Closing a period marks it Completed; archiving preserves it for historical reference. Periods are not deleted because other academic records may depend on them.</span></div></div>
+    <div className="security-note"><Icon name="alert"/><div><strong>Academic-period rules</strong><span>{role === "Super Admin" ? "A new period starts as Planned. Only one period may be Active at a time. Closing a period marks it Completed; archiving preserves it for historical reference. Periods are not deleted because other academic records may depend on them." : "These records are provided for planning and reference. Changes to the academic calendar are managed centrally by the Super Admin."}</span></div></div>
 
-    {modalOpen && <div className="modal-backdrop"><div className="modal compact-modal academic-period-modal">
+    {role === "Super Admin" && modalOpen && <div className="modal-backdrop"><div className="modal compact-modal academic-period-modal">
       <div className="modal__head"><div><span className="section-title__main">{editing ? "Edit Academic Period" : "Create Academic Period"}</span><span>{editing ? "Update the period details before it becomes active." : "New periods are saved as Planned until activated."}</span></div><button className="icon-action" type="button" onClick={() => setModalOpen(false)} aria-label="Close"><Icon name="close"/></button></div>
       <label className="field"><span>Academic period name</span><input className="field__control" value={form.name} onChange={event => updateField("name", event.target.value)} placeholder="e.g. 2026/2027 Academic Session" maxLength={120}/></label>
       <label className="field"><span>Period code</span><input className="field__control" value={form.code} onChange={event => updateField("code", event.target.value.toUpperCase())} placeholder="e.g. 2026-2027" maxLength={32}/><small>Use letters, numbers, hyphens or underscores. Codes must be unique.</small></label>
