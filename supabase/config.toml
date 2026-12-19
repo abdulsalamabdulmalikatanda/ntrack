@@ -22,3 +22,6 @@ verify_jwt = false
 
 [functions.session-checkin-qr]
 verify_jwt = true
+
+[functions.institution-attendance-qr]
+verify_jwt = true
