@@ -19,3 +19,6 @@ verify_jwt = true
 # authenticates with the dedicated NOTIFICATION_WORKER_SECRET header instead.
 [functions.notification-worker]
 verify_jwt = false
+
+[functions.session-checkin-qr]
+verify_jwt = true
