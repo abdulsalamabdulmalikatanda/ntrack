@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Action, Badge, Icon, Kpi, SectionTitle, SelectControl, StateBlock, toneFor } from "../components/ui";
+import { issueSessionCheckInQr, type SessionCheckInQr } from "../src/services/sessionCheckInQrService";
 import {
   cancelClassSession,
   finalizeClassSessionAttendance,
