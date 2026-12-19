@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import type { Role } from "../types";
 import { Action, Badge, Icon, SectionTitle, StateBlock } from "../components/ui";
 import { getInstitutionAttendanceQr, type InstitutionAttendanceQr } from "../src/services/institutionAttendanceQrService";
 
-type Props = { role: "Admin" | "Super Admin" | "Instructor"; notify: (message: string) => void };
+type Props = { role: Role; notify: (message: string) => void };
 
 export default function InstitutionQrPosterPage({ role, notify }: Props) {
   const [qr, setQr] = useState<InstitutionAttendanceQr | null>(null);
