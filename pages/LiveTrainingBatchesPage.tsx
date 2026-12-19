@@ -27,6 +27,7 @@ type FormState = {
 const emptyForm: FormState = { batchCode: "", displayName: "", courseId: "", periodId: "", shiftId: "", capacity: "", startsOn: "", endsOn: "", notes: "" };
 type SectionWorkspaceStudent = { id: string; student_profile_id: string; status: string; starts_on: string | null; ends_on: string | null; full_name: string; email: string; student_number: string | null };
 type SectionWorkspaceInstructor = { id: string; instructor_profile_id: string; assignment_role: string; status: string; starts_on: string; ends_on: string | null; full_name: string; email: string };
+type EnrolmentCandidate = { profile_id: string; full_name: string; email: string; student_number: string | null; current_batch_id: string | null };
 const statusLabels: Record<LiveBatchStatus, string> = { planned: "Planned", active: "Active", completed: "Completed", cancelled: "Cancelled", archived: "Archived" };
 const statusTones: Record<LiveBatchStatus, string> = { planned: "warning", active: "success", completed: "neutral", cancelled: "danger", archived: "neutral" };
 
@@ -61,6 +62,14 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
   const [workspaceError, setWorkspaceError] = useState("");
   const [workspaceStudents, setWorkspaceStudents] = useState<SectionWorkspaceStudent[]>([]);
   const [workspaceInstructors, setWorkspaceInstructors] = useState<SectionWorkspaceInstructor[]>([]);
+  const [enrolmentCandidates, setEnrolmentCandidates] = useState<EnrolmentCandidate[]>([]);
+  const [enrolmentOpen, setEnrolmentOpen] = useState(false);
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [enrolmentStartDate, setEnrolmentStartDate] = useState("");
+  const [transferReason, setTransferReason] = useState("");
+  const [enrolmentSaving, setEnrolmentSaving] = useState(false);
+  const [enrolmentError, setEnrolmentError] = useState("");
+
 
   const activeCourses = useMemo(() => courses.filter(item => item.is_active), [courses]);
   const availablePeriods = useMemo(() => periods.filter(item => item.status === "planned" || item.status === "active"), [periods]);
@@ -193,10 +202,66 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
         const profile = instructors.get(row.instructor_profile_id);
         return { ...row, full_name: profile?.full_name ?? "Instructor profile unavailable", email: profile?.email ?? "" };
       }));
+      const [candidateProfiles, activeCourseEnrolments] = await Promise.all([
+        supabase.from("profiles").select("id,full_name,email").eq("organisation_id", item.organisation_id).eq("role", "student").eq("approval_status", "approved").eq("is_active", true).order("full_name"),
+        supabase.from("batch_enrolments").select("student_profile_id,batch_id").eq("course_id", item.course_id).eq("status", "active"),
+      ]);
+      if (candidateProfiles.error) throw candidateProfiles.error;
+      if (activeCourseEnrolments.error) throw activeCourseEnrolments.error;
+      const eligibleIds = [...new Set((candidateProfiles.data ?? []).map(row => row.id))];
+      const candidateNumbers = await supabase.from("student_profiles").select("profile_id,student_number").eq("organisation_id", item.organisation_id).eq("status", "active").in("profile_id", eligibleIds);
+      if (candidateNumbers.error) throw candidateNumbers.error;
+      const activeIds = new Set((candidateNumbers.data ?? []).map(row => row.profile_id));
+      const alreadyHere = new Set((enrolments.data ?? []).filter(row => row.status === "active").map(row => row.student_profile_id));
+      const currentBatch = new Map((activeCourseEnrolments.data ?? []).map(row => [row.student_profile_id, row.batch_id]));
+      const numbers = new Map((candidateNumbers.data ?? []).map(row => [row.profile_id, row.student_number]));
+      setEnrolmentCandidates((candidateProfiles.data ?? []).filter(row => activeIds.has(row.id) && !alreadyHere.has(row.id)).map(row => ({
+        profile_id: row.id, full_name: row.full_name ?? "Student", email: row.email ?? "",
+        student_number: numbers.get(row.id) ?? null, current_batch_id: currentBatch.get(row.id) ?? null,
+      })));
+
     } catch (cause) {
       setWorkspaceError(cause instanceof Error ? cause.message : "Unable to load this Section workspace.");
     } finally {
       setWorkspaceLoading(false);
+    }
+  };
+
+  const submitEnrolment = async () => {
+    if (!workspaceBatch || !selectedStudentId) {
+      setEnrolmentError("Choose an approved student first.");
+      return;
+    }
+    const candidate = enrolmentCandidates.find(item => item.profile_id === selectedStudentId);
+    if (!candidate) {
+      setEnrolmentError("That student is no longer available. Refresh the Section workspace.");
+      return;
+    }
+    if (candidate.current_batch_id && candidate.current_batch_id !== workspaceBatch.id && !transferReason.trim()) {
+      setEnrolmentError("A transfer reason is required when moving a student from another Section for this course.");
+      return;
+    }
+    setEnrolmentSaving(true);
+    setEnrolmentError("");
+    try {
+      const { data, error: rpcError } = await getSupabaseClient().rpc("enrol_student_in_batch", {
+        p_student_profile_id: selectedStudentId,
+        p_batch_id: workspaceBatch.id,
+        p_start_date: enrolmentStartDate || null,
+        p_transfer_reason: transferReason.trim() || null,
+      });
+      if (rpcError) throw rpcError;
+      if (typeof data !== "string") throw new Error("The enrolment operation did not return a valid record ID.");
+      notify(candidate.full_name + " has been enrolled in " + workspaceBatch.batch_code + ".");
+      setEnrolmentOpen(false);
+      setSelectedStudentId("");
+      setEnrolmentStartDate("");
+      setTransferReason("");
+      await openWorkspace(workspaceBatch);
+    } catch (cause) {
+      setEnrolmentError(cause instanceof Error ? cause.message : "Unable to enrol this student.");
+    } finally {
+      setEnrolmentSaving(false);
     }
   };
 
@@ -294,7 +359,16 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
       {workspaceError && <div className="form-message error"><Icon name="alert" size={15}/>{workspaceError}</div>}
       {workspaceLoading ? <StateBlock icon="clock" title="Loading Section records" detail="Retrieving student enrolments and instructor assignment history."/> : <>
         <div className="card directory-card" style={{marginTop:14}}>
-          <SectionTitle title="Students" subtitle="Active enrolments and previous transfers are shown together."/>
+          <SectionTitle title="Students" subtitle="Active enrolments and previous transfers are shown together." action={<Action compact icon="plus" onClick={() => { setEnrolmentError(""); setSelectedStudentId(""); setEnrolmentStartDate(""); setTransferReason(""); setEnrolmentOpen(true); }}>Enrol student</Action>}/>
+          {enrolmentOpen && <div className="card" style={{marginTop:12,padding:14}}>
+            <strong>Enrol an approved student</strong>
+            <SelectControl label="Student" options={enrolmentCandidates.map(row => row.full_name + (row.student_number ? " · " + row.student_number : "") + (row.current_batch_id && row.current_batch_id !== workspaceBatch.id ? " · Transfer" : ""))} value={(() => { const row = enrolmentCandidates.find(item => item.profile_id === selectedStudentId); return row ? row.full_name + (row.student_number ? " · " + row.student_number : "") + (row.current_batch_id && row.current_batch_id !== workspaceBatch.id ? " · Transfer" : "") : ""; })()} onChange={value => { const row = enrolmentCandidates.find(item => item.full_name + (item.student_number ? " · " + item.student_number : "") + (item.current_batch_id && item.current_batch_id !== workspaceBatch.id ? " · Transfer" : "") === value); setSelectedStudentId(row?.profile_id ?? ""); setEnrolmentError(""); }}/>
+            <Field label="Start date (optional)" value={enrolmentStartDate} onChange={setEnrolmentStartDate} placeholder="YYYY-MM-DD"/>
+            {(() => { const row = enrolmentCandidates.find(item => item.profile_id === selectedStudentId); return row?.current_batch_id && row.current_batch_id !== workspaceBatch.id ? <Field label="Transfer reason (required)" value={transferReason} onChange={setTransferReason} placeholder="Explain why the student is moving to this Section"/> : null; })()}
+            {enrolmentCandidates.length === 0 && <StateBlock icon="users" title="No eligible students found" detail="Only active, approved students in this institution can be enrolled. Students already in this Section are excluded."/>}
+            {enrolmentError && <div className="form-message error">{enrolmentError}</div>}
+            <div className="modal__actions"><Action compact variant="secondary" onClick={() => setEnrolmentOpen(false)}>Cancel</Action><Action compact onClick={() => void submitEnrolment()} disabled={enrolmentSaving || !selectedStudentId || enrolmentCandidates.length === 0}>{enrolmentSaving ? "Enrolling…" : "Confirm enrolment"}</Action></div>
+          </div>}
           {workspaceStudents.length === 0 ? <StateBlock icon="users" title="No enrolment records" detail="No students are currently or historically linked to this Section."/> :
             <div className="data-table" style={{marginTop:12}}>
               <div className="data-table__head" style={{gridTemplateColumns:"1.4fr 1fr .8fr 1fr"}}><span>Student</span><span>Student ID</span><span>Status</span><span>Dates</span></div>
