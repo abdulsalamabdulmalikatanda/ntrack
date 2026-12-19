@@ -58,11 +58,11 @@ export default function LiveAdminNotificationsPage({ role, notify }: Props) {
   if (loading) return <div className="card"><StateBlock icon="bell" title="Loading notifications" detail="Retrieving your institution's live notification records."/></div>;
 
   return <>
-    <div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">{role === "Super Admin" ? "Institution-level award alerts and absence email delivery monitoring." : "Your award review alerts and permitted absence email delivery records."}</span></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Action variant="secondary" icon="refresh" onClick={()=>void load()}>Refresh</Action><Action variant="secondary" disabled={unread===0} onClick={()=>void markAll()}>Mark all as read</Action></div></div>
+    <div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">{role === "Super Admin" ? "Institution-level award alerts and absence email delivery monitoring." : "Your award review alerts and permitted absence email delivery records."}</span></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Action variant="secondary" icon="clock" onClick={()=>void load()}>Refresh</Action><Action variant="secondary" disabled={unread===0} onClick={()=>void markAll()}>Mark all as read</Action></div></div>
     <div className="kpi-grid">
       <Kpi label="Inbox notifications" value={String(inbox.length)} change="Live award review alerts" icon="bell" tone="blue"/>
       <Kpi label="Unread" value={String(unread)} change="Requires your review" icon="mail" tone={unread?"amber":"green"}/>
-      <Kpi label="Absence email records" value={String(deliveries.length)} change="Delivery queue history" icon="send" tone="blue"/>
+      <Kpi label="Absence email records" value={String(deliveries.length)} change="Delivery queue history" icon="mail" tone="blue"/>
       <Kpi label="Failed deliveries" value={String(failed)} change="Email status only; no resend action" icon="alert" tone={failed?"amber":"green"}/>
     </div>
     {error&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}<Action compact variant="secondary" onClick={()=>void load()}>Retry</Action></div>}
@@ -79,7 +79,7 @@ export default function LiveAdminNotificationsPage({ role, notify }: Props) {
     {tab==="Inbox" ? <div className="card notification-list">
       <SectionTitle title="In-app notifications" subtitle="Only notifications addressed to your signed-in account are displayed. Read status is saved in the database."/>
       {filteredInbox.length===0?<StateBlock icon="bell" title="No award notifications" detail={inbox.length===0?"No award calculation alerts have been generated for your account yet. When a Section's top-three results are ready, they will appear here.":"No notifications match the current search or filter."}/>:filteredInbox.map(item=><div className="notification-row" key={item.id} style={{cursor:item.read_at?"default":"pointer",opacity:item.read_at ? .72 : 1}} onClick={()=>void markRead(item)} role="button" tabIndex={0} onKeyDown={e=>{if((e.key==="Enter"||e.key===" ")&&!item.read_at){e.preventDefault();void markRead(item);}}}>
-        <div className="quick-row__icon"><Icon name="award"/></div><div style={{flex:1,minWidth:0}}><strong>{item.title}{!item.read_at&&<span style={{marginLeft:8,color:"#2563eb",fontSize:11}}>UNREAD</span>}</strong><span>{item.message}</span><small>{dateLabel(item.created_at)}</small></div><Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>{savingId===item.id&&<Icon name="loader" size={16}/>}
+        <div className="quick-row__icon"><Icon name="award"/></div><div style={{flex:1,minWidth:0}}><strong>{item.title}{!item.read_at&&<span style={{marginLeft:8,color:"#2563eb",fontSize:11}}>UNREAD</span>}</strong><span>{item.message}</span><small>{dateLabel(item.created_at)}</small></div><Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>{savingId===item.id&&<Icon name="clock" size={16}/>}
       </div>)}
     </div> : <div className="card">
       <SectionTitle title="Absence email delivery" subtitle="Operational delivery records only. This page does not send, retry or alter email jobs."/>
