@@ -29,6 +29,7 @@ import LiveAttendanceAuditPage from "./pages/LiveAttendanceAuditPage";
 import LiveAuditLogsPage from "./pages/LiveAuditLogsPage";
 import LiveInstitutionSettingsPage from "./pages/LiveInstitutionSettingsPage";
 import LiveTrainingShiftsPage from "./pages/LiveTrainingShiftsPage";
+import LiveAdminNotificationsPage from "./pages/LiveAdminNotificationsPage";
 import LiveNotificationsPage from "./pages/LiveNotificationsPage";
 import LiveAttendanceReportsPage from "./pages/LiveAttendanceReportsPage";
 import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
@@ -1656,6 +1657,7 @@ export default function App() {
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={(sessionId)=>{setScannerSessionId(sessionId);setScannerOpen(true)}} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify} sessions={sessions}/>;
     if(active==="Awards & Certificates") return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Notifications") return <LiveAdminNotificationsPage role={role} notify={notify}/>;
     if(active==="Notifications") return <NotificationsPage role={role}/>;
     if(active==="My Digital ID" && (role==="Student"||role==="Instructor")) {
       const id=role==="Student"?"ONT-26-001":"STF-26-001";
