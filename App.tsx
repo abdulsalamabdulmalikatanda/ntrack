@@ -28,6 +28,7 @@ import LiveAttendancePage from "./pages/LiveAttendancePage";
 import LiveAttendanceAuditPage from "./pages/LiveAttendanceAuditPage";
 import LiveAuditLogsPage from "./pages/LiveAuditLogsPage";
 import LiveInstitutionSettingsPage from "./pages/LiveInstitutionSettingsPage";
+import LiveTrainingShiftsPage from "./pages/LiveTrainingShiftsPage";
 import LiveAttendanceReportsPage from "./pages/LiveAttendanceReportsPage";
 import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
 import CertificateVerificationPage from "./pages/CertificateVerificationPage";
@@ -42,7 +43,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Students", icon: "person" }, { label: "Student Approvals", icon: "users" },
     { label: "Instructors", icon: "users" },
     { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" },
-    { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
+    { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" }, { label: "Training Shifts", icon: "clock" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Attendance Audit History", icon: "file" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
     { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Training Shifts", icon: "clock" }, { label: "Institution Settings", icon: "settings" },
@@ -1633,8 +1634,9 @@ export default function App() {
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Timetable") return <LiveTimetablePage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Class Sessions") return <LiveClassSessionsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Attendance Management") return <LiveAttendancePage role={role} notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Training Shifts") return <LiveTrainingShiftsPage role={role} notify={notify}/>;
     if(realAccount && role==="Super Admin" && active==="Attendance Audit History") return <LiveAttendanceAuditPage/>;
-    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections","Instructor Assignments","Enrolments","Audit Logs","Institution Settings"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
+    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections","Instructor Assignments","Enrolments","Audit Logs","Institution Settings","Training Shifts"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
