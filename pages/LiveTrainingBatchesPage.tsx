@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
+import { getSupabaseClient } from "../src/lib/supabase";
 import { Action, Badge, Icon, Kpi, SectionTitle, SelectControl, StateBlock, Field } from "../components/ui";
 import {
   listTrainingBatchWorkspace,
@@ -24,6 +25,8 @@ type FormState = {
   notes: string;
 };
 const emptyForm: FormState = { batchCode: "", displayName: "", courseId: "", periodId: "", shiftId: "", capacity: "", startsOn: "", endsOn: "", notes: "" };
+type SectionWorkspaceStudent = { id: string; student_profile_id: string; status: string; starts_on: string | null; ends_on: string | null; full_name: string; email: string; student_number: string | null };
+type SectionWorkspaceInstructor = { id: string; instructor_profile_id: string; assignment_role: string; status: string; starts_on: string; ends_on: string | null; full_name: string; email: string };
 const statusLabels: Record<LiveBatchStatus, string> = { planned: "Planned", active: "Active", completed: "Completed", cancelled: "Cancelled", archived: "Archived" };
 const statusTones: Record<LiveBatchStatus, string> = { planned: "warning", active: "success", completed: "neutral", cancelled: "danger", archived: "neutral" };
 
@@ -53,6 +56,11 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<LiveTrainingBatch | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
+  const [workspaceBatch, setWorkspaceBatch] = useState<LiveTrainingBatch | null>(null);
+  const [workspaceLoading, setWorkspaceLoading] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState("");
+  const [workspaceStudents, setWorkspaceStudents] = useState<SectionWorkspaceStudent[]>([]);
+  const [workspaceInstructors, setWorkspaceInstructors] = useState<SectionWorkspaceInstructor[]>([]);
 
   const activeCourses = useMemo(() => courses.filter(item => item.is_active), [courses]);
   const availablePeriods = useMemo(() => periods.filter(item => item.status === "planned" || item.status === "active"), [periods]);
@@ -150,6 +158,48 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
     }
   };
 
+  const openWorkspace = async (item: LiveTrainingBatch) => {
+    setWorkspaceBatch(item);
+    setWorkspaceLoading(true);
+    setWorkspaceError("");
+    setWorkspaceStudents([]);
+    setWorkspaceInstructors([]);
+    try {
+      const supabase = getSupabaseClient();
+      const [enrolments, assignments] = await Promise.all([
+        supabase.from("batch_enrolments").select("id,student_profile_id,status,starts_on,ends_on,created_at").eq("batch_id", item.id).order("created_at", { ascending: false }),
+        supabase.from("batch_instructors").select("id,instructor_profile_id,assignment_role,status,starts_on,ends_on").eq("batch_id", item.id).order("created_at", { ascending: false }),
+      ]);
+      if (enrolments.error) throw enrolments.error;
+      if (assignments.error) throw assignments.error;
+      const studentIds = [...new Set((enrolments.data ?? []).map(row => row.student_profile_id))];
+      const instructorIds = [...new Set((assignments.data ?? []).map(row => row.instructor_profile_id))];
+      const [studentNumbers, studentProfiles, instructorProfiles] = await Promise.all([
+        studentIds.length ? supabase.from("student_profiles").select("profile_id,student_number").in("profile_id", studentIds) : Promise.resolve({ data: [], error: null }),
+        studentIds.length ? supabase.from("profiles").select("id,full_name,email").in("id", studentIds) : Promise.resolve({ data: [], error: null }),
+        instructorIds.length ? supabase.from("profiles").select("id,full_name,email").in("id", instructorIds) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (studentNumbers.error) throw studentNumbers.error;
+      if (studentProfiles.error) throw studentProfiles.error;
+      if (instructorProfiles.error) throw instructorProfiles.error;
+      const numbers = new Map((studentNumbers.data ?? []).map(row => [row.profile_id, row.student_number]));
+      const students = new Map((studentProfiles.data ?? []).map(row => [row.id, row]));
+      const instructors = new Map((instructorProfiles.data ?? []).map(row => [row.id, row]));
+      setWorkspaceStudents((enrolments.data ?? []).map(row => {
+        const profile = students.get(row.student_profile_id);
+        return { ...row, full_name: profile?.full_name ?? "Student profile unavailable", email: profile?.email ?? "", student_number: numbers.get(row.student_profile_id) ?? null };
+      }));
+      setWorkspaceInstructors((assignments.data ?? []).map(row => {
+        const profile = instructors.get(row.instructor_profile_id);
+        return { ...row, full_name: profile?.full_name ?? "Instructor profile unavailable", email: profile?.email ?? "" };
+      }));
+    } catch (cause) {
+      setWorkspaceError(cause instanceof Error ? cause.message : "Unable to load this Section workspace.");
+    } finally {
+      setWorkspaceLoading(false);
+    }
+  };
+
   const changeStatus = async (item: LiveTrainingBatch, next: LiveBatchStatus) => {
     if (!window.confirm(next === "completed" ? "Mark " + item.batch_code + " as completed? Its top three attendance awards will be calculated automatically after all relevant attendance sessions are finalised. This does not approve winners or issue certificates. Existing enrolment and attendance history will be retained." : "Change " + item.batch_code + " to " + statusLabels[next] + "? Existing enrolment and attendance history will be retained.")) return;
     setError("");
@@ -213,7 +263,7 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
               <span>{shift ? shift.name : "Timetable-based"}</span>
               <span>{item.capacity ?? "No limit"}</span>
               <span><Badge tone={statusTones[item.status]}>{statusLabels[item.status]}</Badge></span>
-              <span className="training-batches-actions">
+              <span className="training-batches-actions"><Action compact variant="secondary" onClick={() => void openWorkspace(item)}>Open workspace</Action>
                 {item.status === "planned" && <>
                   <Action compact variant="secondary" onClick={() => openEdit(item)}>Edit</Action>
                   {period?.status === "active" && <Action compact onClick={() => void changeStatus(item,"active")}>Activate</Action>}
@@ -234,6 +284,44 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
 
     <div className="security-note"><Icon name="alert"/><div><strong>Section lifecycle and downstream records</strong><span>New sections start as Planned. They can become Active only when their academic period is Active. Instructor assignments, student enrolments and timetable records will reference the stable batch ID—not its name or display code.</span></div></div>
 
+    {workspaceBatch && <div className="modal-backdrop"><div className="modal training-batch-modal" style={{width:"min(920px, calc(100vw - 32px))",maxHeight:"90vh",overflowY:"auto"}}>
+      <div className="modal__head"><div><span className="section-title__main">{workspaceBatch.display_name}</span><span>{workspaceBatch.batch_code} · Section workspace</span></div><button className="icon-action" type="button" onClick={() => setWorkspaceBatch(null)} aria-label="Close Section workspace"><Icon name="close"/></button></div>
+      <div className="kpi-grid" style={{gridTemplateColumns:"repeat(3,minmax(0,1fr))"}}>
+        <Kpi label="Student records" value={String(workspaceStudents.length)} change="Includes transfer history" icon="users" tone="blue"/>
+        <Kpi label="Active students" value={String(workspaceStudents.filter(row => row.status === "active").length)} change="Currently enrolled here" icon="check" tone="green"/>
+        <Kpi label="Active instructors" value={String(workspaceInstructors.filter(row => row.status === "active").length)} change="Current assignments" icon="award" tone="amber"/>
+      </div>
+      {workspaceError && <div className="form-message error"><Icon name="alert" size={15}/>{workspaceError}</div>}
+      {workspaceLoading ? <StateBlock icon="clock" title="Loading Section records" detail="Retrieving student enrolments and instructor assignment history."/> : <>
+        <div className="card directory-card" style={{marginTop:14}}>
+          <SectionTitle title="Students" subtitle="Active enrolments and previous transfers are shown together."/>
+          {workspaceStudents.length === 0 ? <StateBlock icon="users" title="No enrolment records" detail="No students are currently or historically linked to this Section."/> :
+            <div className="data-table" style={{marginTop:12}}>
+              <div className="data-table__head" style={{gridTemplateColumns:"1.4fr 1fr .8fr 1fr"}}><span>Student</span><span>Student ID</span><span>Status</span><span>Dates</span></div>
+              {workspaceStudents.map(row => <div className="data-table__row" key={row.id} style={{gridTemplateColumns:"1.4fr 1fr .8fr 1fr"}}>
+                <span><strong className="strong-cell">{row.full_name}</strong><small style={{display:"block",opacity:.65}}>{row.email || row.student_profile_id}</small></span>
+                <span>{row.student_number || "Not assigned"}</span>
+                <span><Badge tone={row.status === "active" ? "success" : "neutral"}>{row.status}</Badge></span>
+                <span>{row.starts_on || "—"}{row.ends_on ? " – " + row.ends_on : ""}</span>
+              </div>)}
+            </div>}
+        </div>
+        <div className="card directory-card" style={{marginTop:14}}>
+          <SectionTitle title="Instructors" subtitle="Current and previous instructor assignments for this Section."/>
+          {workspaceInstructors.length === 0 ? <StateBlock icon="users" title="No instructor assignments" detail="Assign an instructor from the Instructor Assignments page."/> :
+            <div className="data-table" style={{marginTop:12}}>
+              <div className="data-table__head" style={{gridTemplateColumns:"1.5fr 1fr .8fr 1fr"}}><span>Instructor</span><span>Assignment</span><span>Status</span><span>Dates</span></div>
+              {workspaceInstructors.map(row => <div className="data-table__row" key={row.id} style={{gridTemplateColumns:"1.5fr 1fr .8fr 1fr"}}>
+                <span><strong className="strong-cell">{row.full_name}</strong><small style={{display:"block",opacity:.65}}>{row.email || row.instructor_profile_id}</small></span>
+                <span>{row.assignment_role === "lead" ? "Lead instructor" : "Assistant instructor"}</span>
+                <span><Badge tone={row.status === "active" ? "success" : "neutral"}>{row.status}</Badge></span>
+                <span>{row.starts_on || "—"}{row.ends_on ? " – " + row.ends_on : ""}</span>
+              </div>)}
+            </div>}
+        </div>
+      </>}
+      <div className="modal__actions"><Action variant="secondary" onClick={() => setWorkspaceBatch(null)}>Close workspace</Action></div>
+    </div></div>}
     {modalOpen && <div className="modal-backdrop"><div className="modal compact-modal training-batch-modal">
       <div className="modal__head"><div><span className="section-title__main">{editing ? "Edit Section" : "Create Section"}</span><span>{editing ? "Only planned batches can be edited." : "Create a student group for one course and academic period."}</span></div><button className="icon-action" type="button" onClick={() => setModalOpen(false)} aria-label="Close"><Icon name="close"/></button></div>
       <Field label="Batch code" value={form.batchCode} onChange={value => updateField("batchCode",value)} placeholder="e.g. WEB-2027-A"/>
