@@ -199,8 +199,7 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
               String(item.present_count), String(item.late_count), String(item.absent_count), statusLabel[item.status],
             ]),
           ];
-          const csv = rows.map(row => row.map(value => "\"" + value.replaceAll("\"", "\"\"") + "\"").join(",")).join("
-");
+          const csv = rows.map(row => row.map(value => "\"" + value.replaceAll("\"", "\"\"") + "\"").join(",")).join("\n");
           const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
           const anchor = document.createElement("a");
           anchor.href = url;
