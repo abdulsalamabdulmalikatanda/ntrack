@@ -10,7 +10,7 @@ alter table public.audit_logs
     'attendance','certificate','device','organisation'
   ]::text[]));
 
-create or replace function public.update_organisation_profile_settings(
+create or replace function private.update_organisation_profile_settings(
   p_name text,
   p_timezone text,
   p_contact_email text default null,
@@ -55,7 +55,7 @@ begin
 
   if p_contact_email is not null
      and nullif(pg_catalog.btrim(p_contact_email), '') is not null
-     and p_contact_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then
+     and p_contact_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$' then
     raise exception 'Enter a valid contact email address.'
       using errcode = '22023';
   end if;
@@ -88,3 +88,32 @@ begin
   select v_org.id, v_org.name, v_org.timezone, v_org.contact_email, v_org.contact_phone, v_org.updated_at;
 end;
 $function$;
+
+revoke all on function private.update_organisation_profile_settings(text, text, text, text) from public, anon, authenticated;
+grant execute on function private.update_organisation_profile_settings(text, text, text, text) to authenticated;
+
+create or replace function public.update_organisation_profile_settings(
+  p_name text,
+  p_timezone text,
+  p_contact_email text default null,
+  p_contact_phone text default null
+)
+returns table (
+  id uuid,
+  name text,
+  timezone text,
+  contact_email text,
+  contact_phone text,
+  updated_at timestamptz
+)
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select * from private.update_organisation_profile_settings(
+    p_name, p_timezone, p_contact_email, p_contact_phone
+  );
+$function$;
+
+revoke all on function public.update_organisation_profile_settings(text, text, text, text) from public, anon;
+grant execute on function public.update_organisation_profile_settings(text, text, text, text) to authenticated;
