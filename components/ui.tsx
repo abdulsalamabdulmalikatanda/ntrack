@@ -61,7 +61,14 @@ export function Quick({ icon, title, detail, action, onClick }: { icon: IconName
   return <div className="quick-row"><div className="quick-row__icon"><Icon name={icon}/></div><div><strong>{title}</strong><span>{detail}</span></div><Action variant="ghost" compact onClick={onClick}>{action}</Action></div>;
 }
 export function DataTable({ headers, rows, onRow }: { headers: string[]; rows: string[][]; onRow?: (row: string[]) => void }) {
-  return <div className="data-table"><div className="data-table__head">{headers.map((h) => <span key={h}>{h}</span>)}</div>{rows.map((row,i) => <div className="data-table__row" key={`${row[0]}-${i}`} role={onRow ? "button" : undefined} tabIndex={onRow ? 0 : undefined} onClick={() => onRow?.(row)}>{row.map((cell,j) => j === row.length-1 ? <Badge key={j} tone={toneFor(cell)}>{cell}</Badge> : <span key={j} className={j === 0 ? "strong-cell" : ""}>{cell}</span>)}</div>)}</div>;
+  return <div className="data-table">
+    <div className="data-table__head">{headers.map((h) => <span key={h}>{h}</span>)}</div>
+    {rows.map((row,i) => <div className="data-table__row" key={`${row[0]}-${i}`} role={onRow ? "button" : undefined} tabIndex={onRow ? 0 : undefined} onClick={() => onRow?.(row)}>
+      {row.map((cell,j) => <span key={j} className={`data-table__cell ${j === 0 ? "strong-cell" : ""}`} data-label={headers[j] || `Column ${j + 1}`}>
+        {j === row.length-1 ? <Badge tone={toneFor(cell)}>{cell}</Badge> : cell}
+      </span>)}
+    </div>)}
+  </div>;
 }
 
 export function StateBlock({icon,title,detail}:{icon:IconName;title:string;detail:string}) { return <div className="state-block"><Icon name={icon} size={28}/><strong>{title}</strong><span>{detail}</span></div>; }
