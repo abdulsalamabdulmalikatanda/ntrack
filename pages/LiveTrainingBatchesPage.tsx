@@ -175,9 +175,9 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
       const studentIds = [...new Set((enrolments.data ?? []).map(row => row.student_profile_id))];
       const instructorIds = [...new Set((assignments.data ?? []).map(row => row.instructor_profile_id))];
       const [studentNumbers, studentProfiles, instructorProfiles] = await Promise.all([
-        studentIds.length ? supabase.from("student_profiles").select("profile_id,student_number").in("profile_id", studentIds) : Promise.resolve({ data: [], error: null }),
-        studentIds.length ? supabase.from("profiles").select("id,full_name,email").in("id", studentIds) : Promise.resolve({ data: [], error: null }),
-        instructorIds.length ? supabase.from("profiles").select("id,full_name,email").in("id", instructorIds) : Promise.resolve({ data: [], error: null }),
+        supabase.from("student_profiles").select("profile_id,student_number").in("profile_id", studentIds),
+        supabase.from("profiles").select("id,full_name,email").in("id", studentIds),
+        supabase.from("profiles").select("id,full_name,email").in("id", instructorIds),
       ]);
       if (studentNumbers.error) throw studentNumbers.error;
       if (studentProfiles.error) throw studentProfiles.error;
