@@ -10,7 +10,7 @@ import {
 } from "../src/services/classSessionService";
 
 type Props = {
-  role: "Admin" | "Super Admin";
+  role: "Admin" | "Super Admin" | "Instructor";
   notify: (message: string) => void;
 };
 
