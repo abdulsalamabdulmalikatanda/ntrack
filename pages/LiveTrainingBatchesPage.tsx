@@ -214,10 +214,10 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
       const activeIds = new Set((candidateNumbers.data ?? []).map(row => row.profile_id));
       const alreadyHere = new Set((enrolments.data ?? []).filter(row => row.status === "active").map(row => row.student_profile_id));
       const currentBatch = new Map((activeCourseEnrolments.data ?? []).map(row => [row.student_profile_id, row.batch_id]));
-      const numbers = new Map((candidateNumbers.data ?? []).map(row => [row.profile_id, row.student_number]));
+      const candidateNumberByStudent = new Map((candidateNumbers.data ?? []).map(row => [row.profile_id, row.student_number]));
       setEnrolmentCandidates((candidateProfiles.data ?? []).filter(row => activeIds.has(row.id) && !alreadyHere.has(row.id)).map(row => ({
         profile_id: row.id, full_name: row.full_name ?? "Student", email: row.email ?? "",
-        student_number: numbers.get(row.id) ?? null, current_batch_id: currentBatch.get(row.id) ?? null,
+        student_number: candidateNumberByStudent.get(row.id) ?? null, current_batch_id: currentBatch.get(row.id) ?? null,
       })));
 
     } catch (cause) {
