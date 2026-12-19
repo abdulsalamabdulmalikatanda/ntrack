@@ -202,23 +202,27 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
         const profile = instructors.get(row.instructor_profile_id);
         return { ...row, full_name: profile?.full_name ?? "Instructor profile unavailable", email: profile?.email ?? "" };
       }));
-      const [candidateProfiles, activeCourseEnrolments] = await Promise.all([
+      if (item.status === "active") {
+        const [candidateProfiles, activeCourseEnrolments] = await Promise.all([
         supabase.from("profiles").select("id,full_name,email").eq("organisation_id", item.organisation_id).eq("role", "student").eq("approval_status", "approved").eq("is_active", true).order("full_name"),
         supabase.from("batch_enrolments").select("student_profile_id,batch_id").eq("course_id", item.course_id).eq("status", "active"),
       ]);
-      if (candidateProfiles.error) throw candidateProfiles.error;
-      if (activeCourseEnrolments.error) throw activeCourseEnrolments.error;
-      const eligibleIds = [...new Set((candidateProfiles.data ?? []).map(row => row.id))];
-      const candidateNumbers = await supabase.from("student_profiles").select("profile_id,student_number").eq("organisation_id", item.organisation_id).eq("status", "active").in("profile_id", eligibleIds);
-      if (candidateNumbers.error) throw candidateNumbers.error;
-      const activeIds = new Set((candidateNumbers.data ?? []).map(row => row.profile_id));
-      const alreadyHere = new Set((enrolments.data ?? []).filter(row => row.status === "active").map(row => row.student_profile_id));
-      const currentBatch = new Map((activeCourseEnrolments.data ?? []).map(row => [row.student_profile_id, row.batch_id]));
-      const candidateNumberByStudent = new Map((candidateNumbers.data ?? []).map(row => [row.profile_id, row.student_number]));
-      setEnrolmentCandidates((candidateProfiles.data ?? []).filter(row => activeIds.has(row.id) && !alreadyHere.has(row.id)).map(row => ({
+        if (candidateProfiles.error) throw candidateProfiles.error;
+        if (activeCourseEnrolments.error) throw activeCourseEnrolments.error;
+        const eligibleIds = [...new Set((candidateProfiles.data ?? []).map(row => row.id))];
+        const candidateNumbers = await supabase.from("student_profiles").select("profile_id,student_number").eq("organisation_id", item.organisation_id).eq("status", "active").in("profile_id", eligibleIds);
+        if (candidateNumbers.error) throw candidateNumbers.error;
+        const activeIds = new Set((candidateNumbers.data ?? []).map(row => row.profile_id));
+        const alreadyHere = new Set((enrolments.data ?? []).filter(row => row.status === "active").map(row => row.student_profile_id));
+        const currentBatch = new Map((activeCourseEnrolments.data ?? []).map(row => [row.student_profile_id, row.batch_id]));
+        const candidateNumberByStudent = new Map((candidateNumbers.data ?? []).map(row => [row.profile_id, row.student_number]));
+        setEnrolmentCandidates((candidateProfiles.data ?? []).filter(row => activeIds.has(row.id) && !alreadyHere.has(row.id)).map(row => ({
         profile_id: row.id, full_name: row.full_name ?? "Student", email: row.email ?? "",
         student_number: candidateNumberByStudent.get(row.id) ?? null, current_batch_id: currentBatch.get(row.id) ?? null,
       })));
+      } else {
+        setEnrolmentCandidates([]);
+      }
 
     } catch (cause) {
       setWorkspaceError(cause instanceof Error ? cause.message : "Unable to load this Section workspace.");
@@ -359,7 +363,8 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
       {workspaceError && <div className="form-message error"><Icon name="alert" size={15}/>{workspaceError}</div>}
       {workspaceLoading ? <StateBlock icon="clock" title="Loading Section records" detail="Retrieving student enrolments and instructor assignment history."/> : <>
         <div className="card directory-card" style={{marginTop:14}}>
-          <SectionTitle title="Students" subtitle="Active enrolments and previous transfers are shown together." action={<Action compact icon="plus" onClick={() => { setEnrolmentError(""); setSelectedStudentId(""); setEnrolmentStartDate(""); setTransferReason(""); setEnrolmentOpen(true); }}>Enrol student</Action>}/>
+          <SectionTitle title="Students" subtitle="Active enrolments and previous transfers are shown together." action={<Action compact icon="plus" disabled={workspaceBatch.status !== "active"} onClick={() => { setEnrolmentError(""); setSelectedStudentId(""); setEnrolmentStartDate(""); setTransferReason(""); setEnrolmentOpen(true); }}>Enrol student</Action>}/>
+          {workspaceBatch.status !== "active" && <div className="security-note" style={{marginTop:12}}><Icon name="alert"/><div><strong>Enrolment is unavailable</strong><span>This Section must be Active before students can be enrolled or transferred.</span></div></div>}
           {enrolmentOpen && <div className="card" style={{marginTop:12,padding:14}}>
             <strong>Enrol an approved student</strong>
             <SelectControl label="Student" options={enrolmentCandidates.map(row => row.full_name + (row.student_number ? " · " + row.student_number : "") + (row.current_batch_id && row.current_batch_id !== workspaceBatch.id ? " · Transfer" : ""))} value={(() => { const row = enrolmentCandidates.find(item => item.profile_id === selectedStudentId); return row ? row.full_name + (row.student_number ? " · " + row.student_number : "") + (row.current_batch_id && row.current_batch_id !== workspaceBatch.id ? " · Transfer" : "") : ""; })()} onChange={value => { const row = enrolmentCandidates.find(item => item.full_name + (item.student_number ? " · " + item.student_number : "") + (item.current_batch_id && item.current_batch_id !== workspaceBatch.id ? " · Transfer" : "") === value); setSelectedStudentId(row?.profile_id ?? ""); setEnrolmentError(""); }}/>
