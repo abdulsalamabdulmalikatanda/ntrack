@@ -27,6 +27,7 @@ import LiveClassSessionsPage from "./pages/LiveClassSessionsPage";
 import LiveAttendancePage from "./pages/LiveAttendancePage";
 import LiveAttendanceAuditPage from "./pages/LiveAttendanceAuditPage";
 import LiveAuditLogsPage from "./pages/LiveAuditLogsPage";
+import LiveInstitutionSettingsPage from "./pages/LiveInstitutionSettingsPage";
 import LiveAttendanceReportsPage from "./pages/LiveAttendanceReportsPage";
 import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
 import CertificateVerificationPage from "./pages/CertificateVerificationPage";
@@ -1633,7 +1634,7 @@ export default function App() {
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Class Sessions") return <LiveClassSessionsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Attendance Management") return <LiveAttendancePage role={role} notify={notify}/>;
     if(realAccount && role==="Super Admin" && active==="Attendance Audit History") return <LiveAttendanceAuditPage/>;
-    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections","Instructor Assignments","Enrolments","Audit Logs"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
+    if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections","Instructor Assignments","Enrolments","Audit Logs","Institution Settings"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
     if(active==="Instructor Assignments" && (role==="Admin"||role==="Super Admin")) return <InstructorAssignmentsPage assignments={batchInstructorAssignments} setAssignments={setBatchInstructorAssignments} batches={trainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} instructors={academicInstructors} role={role} notify={notify}/>;
     if(active==="My Students" && role==="Instructor") return <MyStudentsPage notify={notify}/>;
@@ -1658,6 +1659,7 @@ export default function App() {
       return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify} approval={approval} onSubmitApproval={()=>setIdApprovals(current=>current.map(record=>record.id===id?{...record,status:"Pending",reason:undefined,submittedAt:"Just now"}:record))}/>;
     }
     if(realAccount && role==="Super Admin" && active==="Audit Logs") return <LiveAuditLogsPage/>;
+    if(realAccount && role==="Super Admin" && active==="Institution Settings") return <LiveInstitutionSettingsPage/>;
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     if(active==="Training Shifts" && role==="Super Admin") return <ShiftConfigurationPage shifts={trainingShifts} setShifts={setTrainingShifts} notify={notify}/>;
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
