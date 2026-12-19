@@ -122,7 +122,7 @@ export default function LiveEnrolmentsPage({ role, notify }: Props) {
   return <div className="training-batches-page">
     <div className="hero-row">
       <div><span className="page-title">Enrolments</span><span className="page-subtitle">Live student enrolment records across courses and Sections. Transfers remain in the history.</span></div>
-      <Action compact variant="secondary" icon="refresh-cw" onClick={() => void load()} disabled={loading}>Refresh</Action>
+      <Action compact variant="secondary" icon="clock" onClick={() => void load()} disabled={loading}>Refresh</Action>
     </div>
     <div className="kpi-grid">
       <Kpi label="Total records" value={String(rows.length)} change="Current and historical enrolments" icon="users" tone="blue"/>
