@@ -83,7 +83,7 @@ export default function LiveAdminNotificationsPage({ role, notify }: Props) {
       </div>)}
     </div> : <div className="card">
       <SectionTitle title="Absence email delivery" subtitle="Operational delivery records only. This page does not send, retry or alter email jobs."/>
-      {filteredDeliveries.length===0?<StateBlock icon="send" title="No delivery records match" detail={deliveries.length===0?"No absence email delivery records have been created yet.":"Try another search or delivery status."}/>:<div className="data-table" style={{marginTop:16}}>
+      {filteredDeliveries.length===0?<StateBlock icon="mail" title="No delivery records match" detail={deliveries.length===0?"No absence email delivery records have been created yet.":"Try another search or delivery status."}/>:<div className="data-table" style={{marginTop:16}}>
         <div className="data-table__head" style={{gridTemplateColumns:"1.1fr 1fr .8fr 1.2fr"}}><span>Delivery reference</span><span>Status</span><span>Attempts</span><span>Last updated</span></div>
         {filteredDeliveries.map(item=><div className="data-table__row" key={item.id} style={{gridTemplateColumns:"1.1fr 1fr .8fr 1.2fr"}}><span className="strong-cell">{item.id.slice(0,8).toUpperCase()}</span><span><Badge tone={deliveryTone(item.status)}>{item.status}</Badge></span><span>{item.attempt_count}</span><span>{dateLabel(item.updated_at)}</span></div>)}
       </div>}
