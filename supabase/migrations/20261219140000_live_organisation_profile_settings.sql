@@ -39,7 +39,7 @@ begin
       using errcode = '22023';
   end if;
 
-  if not exists (select 1 from pg_catalog.pg_timezone_names where name = p_timezone) then
+  if not exists (select 1 from pg_catalog.pg_timezone_names as zones where zones.name = p_timezone) then
     raise exception 'Select a valid time zone.'
       using errcode = '22023';
   end if;
@@ -72,15 +72,10 @@ begin
     v_org.id, v_actor.id, 'super_admin', 'organisation.settings_updated',
     'organisation', v_org.id, 'success',
     'Institution identity and contact settings updated.',
-    jsonb_build_object(
-      'fields', jsonb_build_array('name', 'timezone', 'contact_email', 'contact_phone')
-    )
+    jsonb_build_object('fields', jsonb_build_array('name', 'timezone', 'contact_email', 'contact_phone'))
   );
 
   return query
   select v_org.id, v_org.name, v_org.timezone, v_org.contact_email, v_org.contact_phone, v_org.updated_at;
 end;
 $function$;
-
-revoke all on function public.update_organisation_profile_settings(text, text, text, text) from public, anon;
-grant execute on function public.update_organisation_profile_settings(text, text, text, text) to authenticated;
