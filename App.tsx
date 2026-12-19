@@ -26,6 +26,7 @@ import LiveTimetablePage from "./pages/LiveTimetablePage";
 import LiveClassSessionsPage from "./pages/LiveClassSessionsPage";
 import LiveAttendancePage from "./pages/LiveAttendancePage";
 import LiveAttendanceAuditPage from "./pages/LiveAttendanceAuditPage";
+import LiveAuditLogsPage from "./pages/LiveAuditLogsPage";
 import LiveAttendanceReportsPage from "./pages/LiveAttendanceReportsPage";
 import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
 import CertificateVerificationPage from "./pages/CertificateVerificationPage";
@@ -1656,6 +1657,7 @@ export default function App() {
       const approval=idApprovals.find(record=>record.id===id) || {id,name:users[role].name,role,department:"Computer Studies",submittedAt:"Today",status:"Pending" as IdApprovalStatus};
       return <DigitalId role={role} photo={profilePhotos[role]||""} onPhotoChange={(value)=>setProfilePhotos(prev=>({...prev,[role]:value}))} notify={notify} approval={approval} onSubmitApproval={()=>setIdApprovals(current=>current.map(record=>record.id===id?{...record,status:"Pending",reason:undefined,submittedAt:"Just now"}:record))}/>;
     }
+    if(realAccount && role==="Super Admin" && active==="Audit Logs") return <LiveAuditLogsPage/>;
     if(active==="Audit Logs") return <AuditPage attendanceAudit={attendanceAudit}/>;
     if(active==="Training Shifts" && role==="Super Admin") return <ShiftConfigurationPage shifts={trainingShifts} setShifts={setTrainingShifts} notify={notify}/>;
     if(active==="Institution Settings" && role==="Super Admin") return <InstitutionSettingsPage notify={notify}/>;
