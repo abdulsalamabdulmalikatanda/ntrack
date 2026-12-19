@@ -58,7 +58,9 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
   const [cancelTarget, setCancelTarget] = useState<ClassSessionRecord | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelBusy, setCancelBusy] = useState(false);
-  const [finalizeBusy, setFinalizeBusy] = useState(false);\n  const [qrBusy, setQrBusy] = useState(false);\n  const [sessionQr, setSessionQr] = useState<{ sessionId: string; data: SessionCheckInQr } | null>(null);
+  const [finalizeBusy, setFinalizeBusy] = useState(false);
+  const [qrBusy, setQrBusy] = useState(false);
+  const [sessionQr, setSessionQr] = useState<{ sessionId: string; data: SessionCheckInQr } | null>(null);
 
   const load = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
@@ -197,7 +199,8 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
               String(item.present_count), String(item.late_count), String(item.absent_count), statusLabel[item.status],
             ]),
           ];
-          const csv = rows.map(row => row.map(value => "\"" + value.replaceAll("\"", "\"\"") + "\"").join(",")).join("\n");
+          const csv = rows.map(row => row.map(value => "\"" + value.replaceAll("\"", "\"\"") + "\"").join(",")).join("
+");
           const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
           const anchor = document.createElement("a");
           anchor.href = url;
