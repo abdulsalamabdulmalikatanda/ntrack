@@ -1,6 +1,15 @@
 -- Allow an active Super Admin to update the organisation's persisted identity/contact settings.
 -- Operational policy controls remain deliberately out of scope until their backend consumers are wired.
 
+alter table public.audit_logs drop constraint if exists audit_logs_entity_type_check;
+alter table public.audit_logs
+  add constraint audit_logs_entity_type_check
+  check (entity_type = any (array[
+    'account_invitation','profile','student_registration','academic_period','programme',
+    'course','batch','instructor_assignment','student_enrolment','timetable','class_session',
+    'attendance','certificate','device','organisation'
+  ]::text[]));
+
 create or replace function public.update_organisation_profile_settings(
   p_name text,
   p_timezone text,
