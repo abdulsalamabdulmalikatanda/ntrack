@@ -57,7 +57,7 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
   const [cancelTarget, setCancelTarget] = useState<ClassSessionRecord | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelBusy, setCancelBusy] = useState(false);
-  const [finalizeBusy, setFinalizeBusy] = useState(false);
+  const [finalizeBusy, setFinalizeBusy] = useState(false);\n  const [qrBusy, setQrBusy] = useState(false);\n  const [sessionQr, setSessionQr] = useState<{ sessionId: string; data: SessionCheckInQr } | null>(null);
 
   const load = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
@@ -119,6 +119,24 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
     } finally {
       setCancelBusy(false);
     }
+  };
+
+  const handleIssueQr = async () => {
+    if (!selected || selected.status !== "open") return;
+    setQrBusy(true);
+    try {
+      const data = await issueSessionCheckInQr(selected.session_id);
+      setSessionQr({ sessionId: selected.session_id, data });
+      notify("A new session QR is ready. Any previous QR for this session has been revoked.");
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : "Unable to generate a session QR.");
+    } finally { setQrBusy(false); }
+  };
+
+  const openQrForPrinting = () => {
+    if (!sessionQr || !selected || sessionQr.sessionId !== selected.session_id) return;
+    const dataUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(sessionQr.data.svg)));
+    window.open(dataUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleFinalize = async () => {
@@ -240,6 +258,19 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
               <div><span>Attendance finalised</span><strong>{formatDateTime(selected.attendance_finalized_at, timezone)}</strong></div>
             </div>
             {selected.cancellation_reason && <div className="form-message info">Cancellation reason: {selected.cancellation_reason}</div>}
+            {selected.status === "open" && (
+              <div className="card" style={{ marginTop: 18, padding: 16 }}>
+                <SectionTitle title="Session QR check-in" subtitle="Generate a temporary QR for this open class. Generating a replacement revokes the previous QR." />
+                <div className="session-actions">
+                  <Action disabled={qrBusy} onClick={() => void handleIssueQr()}>{qrBusy ? "Generating…" : sessionQr?.sessionId === selected.session_id ? "Refresh session QR" : "Generate session QR"}</Action>
+                  {sessionQr?.sessionId === selected.session_id && <Action variant="secondary" icon="download" onClick={openQrForPrinting}>Open QR to print</Action>}
+                </div>
+                {sessionQr?.sessionId === selected.session_id && <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap", marginTop: 14 }}>
+                  <img alt="Temporary class session attendance QR" src={"data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(sessionQr.data.svg)))} style={{ width: 190, height: 190, background: "#fff", padding: 8, border: "1px solid #e5e7eb", borderRadius: 8 }} />
+                  <div><Badge tone="success">QR ready</Badge><p className="page-subtitle">Expires: {formatDateTime(sessionQr.data.expires_at, timezone)}</p><p className="page-subtitle">Only approved students actively enrolled in this Section can check in.</p></div>
+                </div>}
+              </div>
+            )}
             <div className="session-actions">
               {(selected.status === "closed" || selected.status === "finalized") && !selected.attendance_finalized_at && (
                 <Action disabled={finalizeBusy} onClick={() => void handleFinalize()}>
