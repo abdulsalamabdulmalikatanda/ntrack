@@ -36,11 +36,38 @@ export default function InstitutionQrPosterPage({ role, notify }: Props) {
       return;
     }
 
-    const safeName = qr.organisation_name.replace(/[&<>"']/g, (character) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    })[character] ?? character);
-
     printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>nTells - Scan to Enter</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Arial, sans-serif; color: #102a43; background: #fff; }
+    main { width: 100%; text-align: center; padding: 20px; }
+    .logo { font-size: 42px; line-height: 1; font-weight: 800; letter-spacing: -2px; color: #102a43; margin: 0 0 30px; }
+    .logo span { color: #1686c9; }
+    .qr { width: min(100%, 470px); height: auto; display: block; margin: 0 auto 30px; }
+    h2 { font-size: 30px; letter-spacing: 2px; margin: 0; font-weight: 800; }
+    .print { margin-top: 24px; padding: 12px 24px; border: 0; border-radius: 8px; background: #102a43; color: white; font-size: 16px; cursor: pointer; }
+    @media print { body { min-height: auto; } main { padding: 0; } .print { display: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo">n<span>Tells</span></div>
+    ${qr.svg}
+    <h2>SCAN TO ENTER</h2>
+    <button class="print" onclick="window.print()">Print poster</button>
+  </main>
+</body>
+</html>`);
+    printWindow.document.close();
+    printWindow.focus();
+  };
     printWindow.document.write(`<!doctype html>
 <html lang="en">
 <head>
