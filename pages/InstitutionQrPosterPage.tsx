@@ -36,7 +36,7 @@ export default function InstitutionQrPosterPage({ role, notify }: Props) {
   return <>
     <div className="hero-row">
       <div><span className="page-title">Institution QR Poster</span><span className="page-subtitle">One permanent attendance QR for all OnTells Academy classes.</span></div>
-      <Action variant="secondary" icon="refresh-cw" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh QR"}</Action>
+      <Action variant="secondary" icon="scan" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh QR"}</Action>
     </div>
     <div className="status-banner"><Icon name="scan" /><div><strong>One QR. Every class.</strong><span>Display this same QR at the institution's attendance point. Students scan it, sign in and select an eligible open class if more than one is available.</span></div><Badge tone="success">Institution-wide</Badge></div>
     <div className="card directory-card" style={{ maxWidth: 760, padding: 24 }}>
