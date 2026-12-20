@@ -123,3 +123,38 @@ export async function saveOrganisationAttendanceSettings(input: {
   if (!record) throw new Error("The attendance settings update returned no record.");
   return record;
 }
+
+
+export type OrganisationNotificationPreferences = {
+  student_approved: boolean;
+  student_rejected: boolean;
+  student_absence: boolean;
+};
+
+export async function getOrganisationNotificationPreferences(): Promise<OrganisationNotificationPreferences> {
+  const { data, error } = await getSupabaseClient().rpc("get_organisation_notification_preferences");
+  if (error) throw error;
+  const result: OrganisationNotificationPreferences = {
+    student_approved: true,
+    student_rejected: true,
+    student_absence: true,
+  };
+  for (const row of (data ?? []) as Array<{ event_type: keyof OrganisationNotificationPreferences; enabled: boolean }>) {
+    if (row.event_type in result) result[row.event_type] = row.enabled;
+  }
+  return result;
+}
+
+export async function saveOrganisationNotificationPreferences(
+  preferences: OrganisationNotificationPreferences,
+): Promise<OrganisationNotificationPreferences> {
+  const { data, error } = await getSupabaseClient().rpc("update_organisation_notification_preferences", {
+    p_preferences: preferences,
+  });
+  if (error) throw error;
+  const result: OrganisationNotificationPreferences = { ...preferences };
+  for (const row of (data ?? []) as Array<{ event_type: keyof OrganisationNotificationPreferences; enabled: boolean }>) {
+    if (row.event_type in result) result[row.event_type] = row.enabled;
+  }
+  return result;
+}
