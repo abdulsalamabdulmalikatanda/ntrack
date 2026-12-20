@@ -155,10 +155,6 @@ export default function LiveInstitutionSettingsPage() {
           <div><strong>Institution database connection</strong><span>{lastCheckedAt ? `Last successful check: ${new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(lastCheckedAt))}` : "Connection has not yet been confirmed."}</span></div>
           <Badge tone={lastCheckedAt ? "success" : "warning"}>{lastCheckedAt ? "Connected" : "Not checked"}</Badge>
         </div>
-        <div className="setting-row">
-          <div><strong>Environment</strong><span>The page is connected to the configured Supabase project. Deployment environment is managed by the hosting configuration.</span></div>
-          <Badge tone="info">{import.meta.env.MODE === "production" ? "Production build" : "Preview / development build"}</Badge>
-        </div>
         <div className="settings-footer">
           <span>Connection check uses the live organisation profile query.</span>
           <Action variant="secondary" onClick={() => void load()}>Refresh status</Action>
