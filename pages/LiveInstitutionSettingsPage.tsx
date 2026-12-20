@@ -222,7 +222,7 @@ export default function LiveInstitutionSettingsPage() {
         <div className="field">
           <span>Institution logo</span>
           <div className="setting-row">
-            {logoPreview ? <img src={logoPreview} alt="Institution logo preview" style={{ width: 88, height: 88, objectFit: "contain", borderRadius: 10, background: "var(--surface-muted, #f3f4f6)", padding: 8 }} /> : <div className="card" style={{ width: 88, height: 88, display: "grid", placeItems: "center" }}><Icon name="image" size={26} /></div>}
+            {logoPreview ? <img src={logoPreview} alt="Institution logo preview" style={{ width: 88, height: 88, objectFit: "contain", borderRadius: 10, background: "var(--surface-muted, #f3f4f6)", padding: 8 }} /> : <div className="card" style={{ width: 88, height: 88, display: "grid", placeItems: "center" }}><Icon name="shield" size={26} /></div>}
             <div>
               <input className="field__control" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => {
                 const file = event.target.files?.[0] ?? null;
