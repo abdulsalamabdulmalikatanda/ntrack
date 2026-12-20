@@ -457,6 +457,44 @@ export default function LiveInstitutionSettingsPage() {
         </div>
       </form>
 
+      <section className="card settings-card" aria-labelledby="audit-retention-heading">
+        <div className="section-title">
+          <span className="section-title__main" id="audit-retention-heading">Audit log retention</span>
+          <span className="section-title__sub">Institutional and attendance audit records are preserved as part of the academy's accountability history.</span>
+        </div>
+        <div className="setting-row">
+          <div>
+            <strong>Retention policy</strong>
+            <span>General audit logs and attendance audit logs are retained indefinitely.</span>
+          </div>
+          <Badge tone="success">Indefinite</Badge>
+        </div>
+        <div className="setting-row">
+          <div>
+            <strong>Automatic deletion</strong>
+            <span>No scheduled process is configured to delete audit records.</span>
+          </div>
+          <Badge tone="success">Disabled</Badge>
+        </div>
+        <div className="setting-row">
+          <div>
+            <strong>Automatic archiving</strong>
+            <span>Records remain in the live audit tables; archival has not been enabled.</span>
+          </div>
+          <Badge tone="secondary">Not enabled</Badge>
+        </div>
+        <div className="status-banner">
+          <Icon name="shield" />
+          <div>
+            <strong>Append-only protection</strong>
+            <span>Application roles cannot edit or delete audit entries. The service role can insert and read records but cannot update, delete or truncate either audit table. Privileged database-owner access remains subject to platform-level controls.</span>
+          </div>
+        </div>
+        <div className="settings-footer">
+          <span>Changing this policy requires a separately reviewed and audited database change.</span>
+        </div>
+      </section>
+
     </>
   );
 }
