@@ -7,6 +7,9 @@ import {
   saveExtendedOrganisationProfileSettings,
   saveOrganisationIdSettings,
   saveOrganisationAttendanceSettings,
+  getOrganisationNotificationPreferences,
+  saveOrganisationNotificationPreferences,
+  type OrganisationNotificationPreferences,
   uploadOrganisationLogo,
   type OrganisationProfileSettings,
 } from "../src/services/organisationSettingsService";
@@ -32,6 +35,12 @@ export default function LiveInstitutionSettingsPage() {
   const [savingAttendance, setSavingAttendance] = useState(false);
   const [attendanceError, setAttendanceError] = useState("");
   const [attendanceSuccess, setAttendanceSuccess] = useState("");
+  const [notificationPreferences, setNotificationPreferences] = useState<OrganisationNotificationPreferences>({
+    student_approved: true, student_rejected: true, student_absence: true,
+  });
+  const [savingNotifications, setSavingNotifications] = useState(false);
+  const [notificationError, setNotificationError] = useState("");
+  const [notificationSuccess, setNotificationSuccess] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingIdentity, setSavingIdentity] = useState(false);
@@ -45,10 +54,12 @@ export default function LiveInstitutionSettingsPage() {
     setLoading(true);
     setError("");
     try {
-      const [current, academicPeriods] = await Promise.all([
+      const [current, academicPeriods, currentNotificationPreferences] = await Promise.all([
         getOrganisationProfileSettings(),
         listAcademicPeriods(),
+        getOrganisationNotificationPreferences(),
       ]);
+      setNotificationPreferences(currentNotificationPreferences);
       setRecord(current);
       setPeriods(academicPeriods);
       setForm({
@@ -203,6 +214,22 @@ export default function LiveInstitutionSettingsPage() {
       setAttendanceError(cause instanceof Error ? cause.message : "Unable to save attendance settings.");
     } finally {
       setSavingAttendance(false);
+    }
+  };
+
+  const saveNotifications = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setNotificationError("");
+    setNotificationSuccess("");
+    setSavingNotifications(true);
+    try {
+      const updated = await saveOrganisationNotificationPreferences(notificationPreferences);
+      setNotificationPreferences(updated);
+      setNotificationSuccess("Notification preferences saved. Disabled email types will remain queued but will not be sent.");
+    } catch (cause) {
+      setNotificationError(cause instanceof Error ? cause.message : "Unable to save notification preferences.");
+    } finally {
+      setSavingNotifications(false);
     }
   };
 
@@ -398,6 +425,35 @@ export default function LiveInstitutionSettingsPage() {
         <div className="settings-footer">
           <span>Current rule: Late after {record.attendance_late_after_minutes} min · QR opens {record.qr_checkin_early_minutes} min early</span>
           <button className="action action--primary" type="submit" disabled={savingAttendance}><Icon name="check" size={16}/><span>{savingAttendance ? "Saving…" : "Save attendance rules"}</span></button>
+        </div>
+      </form>
+
+      <form className="card settings-card" onSubmit={saveNotifications}>
+        <div className="section-title">
+          <span className="section-title__main">Notification preferences</span>
+          <span className="section-title__sub">Control which supported academy email events are sent. The scheduler runs automatically and records delivery attempts.</span>
+        </div>
+        <label className="setting-row">
+          <div><strong>Student application approved</strong><span>Send the student their approval notice and student ID.</span></div>
+          <input type="checkbox" checked={notificationPreferences.student_approved} onChange={event => setNotificationPreferences(current => ({ ...current, student_approved: event.target.checked }))} />
+        </label>
+        <label className="setting-row">
+          <div><strong>Student application not approved</strong><span>Send the student an application decision and review note.</span></div>
+          <input type="checkbox" checked={notificationPreferences.student_rejected} onChange={event => setNotificationPreferences(current => ({ ...current, student_rejected: event.target.checked }))} />
+        </label>
+        <label className="setting-row">
+          <div><strong>Student absence notice</strong><span>Send an email when a finalized absence is recorded.</span></div>
+          <input type="checkbox" checked={notificationPreferences.student_absence} onChange={event => setNotificationPreferences(current => ({ ...current, student_absence: event.target.checked }))} />
+        </label>
+        <div className="status-banner">
+          <Icon name="shield" />
+          <div><strong>Delivery safeguards</strong><span>Preferences apply to future queued delivery attempts. Turning an event off pauses its queued emails; it does not delete them or recall emails already sent.</span></div>
+        </div>
+        {notificationError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{notificationError}</div>}
+        {notificationSuccess && <div className="form-message success" role="status"><Icon name="check" size={15}/>{notificationSuccess}</div>}
+        <div className="settings-footer">
+          <span>Changes are validated by the database and written to Audit Logs.</span>
+          <button className="action action--primary" type="submit" disabled={savingNotifications}><Icon name="check" size={16}/><span>{savingNotifications ? "Saving…" : "Save notification preferences"}</span></button>
         </div>
       </form>
 
