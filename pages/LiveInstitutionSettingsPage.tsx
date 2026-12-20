@@ -6,6 +6,7 @@ import {
   removeOrganisationLogo,
   saveExtendedOrganisationProfileSettings,
   saveOrganisationIdSettings,
+  saveOrganisationAttendanceSettings,
   uploadOrganisationLogo,
   type OrganisationProfileSettings,
 } from "../src/services/organisationSettingsService";
@@ -27,6 +28,10 @@ export default function LiveInstitutionSettingsPage() {
   const [logoPreview, setLogoPreview] = useState("");
   const [removeLogo, setRemoveLogo] = useState(false);
   const [identityForm, setIdentityForm] = useState({ student_id_prefix: "ONT", staff_id_prefix: "STF", id_sequence_digits: 3 });
+  const [attendanceForm, setAttendanceForm] = useState({ attendance_late_after_minutes: 10, qr_checkin_early_minutes: 0 });
+  const [savingAttendance, setSavingAttendance] = useState(false);
+  const [attendanceError, setAttendanceError] = useState("");
+  const [attendanceSuccess, setAttendanceSuccess] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingIdentity, setSavingIdentity] = useState(false);
@@ -58,6 +63,10 @@ export default function LiveInstitutionSettingsPage() {
         student_id_prefix: current.student_id_prefix ?? "ONT",
         staff_id_prefix: current.staff_id_prefix ?? "STF",
         id_sequence_digits: Number(current.id_sequence_digits ?? 3),
+      });
+      setAttendanceForm({
+        attendance_late_after_minutes: Number(current.attendance_late_after_minutes ?? 10),
+        qr_checkin_early_minutes: Number(current.qr_checkin_early_minutes ?? 0),
       });
       setLogoPreview(current.logo_path ? getOrganisationLogoUrl(current.logo_path) : "");
       setLogoFile(null);
@@ -165,6 +174,35 @@ export default function LiveInstitutionSettingsPage() {
       setIdentityError(cause instanceof Error ? cause.message : "Unable to save ID format settings.");
     } finally {
       setSavingIdentity(false);
+    }
+  };
+
+  const saveAttendance = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAttendanceError("");
+    setAttendanceSuccess("");
+    const late = attendanceForm.attendance_late_after_minutes;
+    const early = attendanceForm.qr_checkin_early_minutes;
+    if (!Number.isInteger(late) || late < 0 || late > 120) {
+      setAttendanceError("Late threshold must be between 0 and 120 minutes.");
+      return;
+    }
+    if (!Number.isInteger(early) || early < 0 || early > 60) {
+      setAttendanceError("Early QR check-in must be between 0 and 60 minutes.");
+      return;
+    }
+    setSavingAttendance(true);
+    try {
+      const updated = await saveOrganisationAttendanceSettings({
+        attendance_late_after_minutes: late,
+        qr_checkin_early_minutes: early,
+      });
+      setRecord(current => current ? { ...current, ...updated } : current);
+      setAttendanceSuccess("Attendance and QR timing rules saved. New QR check-ins will use these rules immediately.");
+    } catch (cause) {
+      setAttendanceError(cause instanceof Error ? cause.message : "Unable to save attendance settings.");
+    } finally {
+      setSavingAttendance(false);
     }
   };
 
@@ -332,14 +370,43 @@ export default function LiveInstitutionSettingsPage() {
         </div>
       </form>
 
+      <form className="card settings-card" onSubmit={saveAttendance}>
+        <div className="section-title">
+          <span className="section-title__main">Attendance and QR check-in rules</span>
+          <span className="section-title__sub">These institution-wide rules are enforced by the database for student QR check-ins and staff student-ID QR scans.</span>
+        </div>
+        <label className="field">
+          <span>Late attendance threshold</span>
+          <select className="field__control" value={attendanceForm.attendance_late_after_minutes} onChange={event => setAttendanceForm(current => ({ ...current, attendance_late_after_minutes: Number(event.target.value) }))}>
+            {[0, 5, 10, 15, 20, 30, 45, 60, 90, 120].map(minutes => <option key={minutes} value={minutes}>{minutes === 0 ? "Immediately after class starts" : `${minutes} minutes after class starts`}</option>)}
+          </select>
+          <small className="settings-help">A check-in after the selected threshold is recorded as Late. A check-in at or before the threshold is Present. This affects new QR check-ins only.</small>
+        </label>
+        <label className="field">
+          <span>Allow QR check-in before class</span>
+          <select className="field__control" value={attendanceForm.qr_checkin_early_minutes} onChange={event => setAttendanceForm(current => ({ ...current, qr_checkin_early_minutes: Number(event.target.value) }))}>
+            {[0, 5, 10, 15, 20, 30, 45, 60].map(minutes => <option key={minutes} value={minutes}>{minutes === 0 ? "No early check-in" : `${minutes} minutes before class`}</option>)}
+          </select>
+          <small className="settings-help">When enabled, eligible students can see and check into a scheduled class during this early window, even before its status changes to Open.</small>
+        </label>
+        <div className="status-banner">
+          <Icon name="shield" />
+          <div><strong>Check-in window protection</strong><span>QR check-in closes at the scheduled class end time. Student approval, active enrolment, valid QR credentials and duplicate prevention remain enforced. Staff manual attendance remains available through the attendance roster.</span></div>
+        </div>
+        {attendanceError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{attendanceError}</div>}
+        {attendanceSuccess && <div className="form-message success" role="status"><Icon name="check" size={15}/>{attendanceSuccess}</div>}
+        <div className="settings-footer">
+          <span>Current rule: Late after {record.attendance_late_after_minutes} min · QR opens {record.qr_checkin_early_minutes} min early</span>
+          <button className="action action--primary" type="submit" disabled={savingAttendance}><Icon name="check" size={16}/><span>{savingAttendance ? "Saving…" : "Save attendance rules"}</span></button>
+        </div>
+      </form>
+
       <div className="card settings-card">
         <div className="section-title">
           <span className="section-title__main">Other institution controls</span>
-          <span className="section-title__sub">These controls will be connected after their backend rules and workflows are verified.</span>
+          <span className="section-title__sub">These will be connected after their backend rules and workflows are verified.</span>
         </div>
-        <div className="setting-row"><div><strong>Attendance classification and late threshold</strong><span>Must be applied consistently to attendance recording, finalisation and award calculations.</span></div><Badge tone="warning">Not connected</Badge></div>
-        <div className="setting-row"><div><strong>QR validity and session timing</strong><span>Must be enforced by server-side QR validation and session lifecycle rules.</span></div><Badge tone="warning">Not connected</Badge></div>
-        <div className="setting-row"><div><strong>Notification preferences and audit retention</strong><span>Must be linked to the delivery and retention services before they can be safely changed.</span></div><Badge tone="warning">Not connected</Badge></div>
+        <div className="setting-row"><div><strong>Notification preferences and audit retention</strong><span>Must be linked to delivery and retention services before they can be safely changed.</span></div><Badge tone="warning">Not connected</Badge></div>
       </div>
     </>
   );
