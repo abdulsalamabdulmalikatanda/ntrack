@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Action, Badge, Kpi, SectionTitle, StateBlock, Icon } from "../components/ui";
+import { getOrganisationProfileSettings } from "../src/services/organisationSettingsService";
 import {
   changeAcademicPeriodStatus,
   createAcademicPeriod,
@@ -26,6 +27,7 @@ function formatDate(value: string) {
 
 export default function AcademicPeriodsPage({ role, notify }: Props) {
   const [periods, setPeriods] = useState<AcademicPeriod[]>([]);
+  const [defaultPeriodId, setDefaultPeriodId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -38,7 +40,12 @@ export default function AcademicPeriodsPage({ role, notify }: Props) {
     setLoading(true);
     setError("");
     try {
-      setPeriods(await listAcademicPeriods());
+      const [academicPeriods, organisation] = await Promise.all([
+        listAcademicPeriods(),
+        getOrganisationProfileSettings(),
+      ]);
+      setPeriods(academicPeriods);
+      setDefaultPeriodId(organisation.default_academic_period_id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load academic periods.");
     } finally {
@@ -138,7 +145,7 @@ export default function AcademicPeriodsPage({ role, notify }: Props) {
         <div className="academic-period-list">
           {periods.map(period => <article className="academic-period-row" key={period.id}>
             <div className="academic-period-main">
-              <div className="academic-period-title"><strong>{period.name}</strong><Badge tone={statusTone[period.status]}>{statusLabel[period.status]}</Badge></div>
+              <div className="academic-period-title"><strong>{period.name}</strong><Badge tone={statusTone[period.status]}>{statusLabel[period.status]}</Badge>{defaultPeriodId === period.id && <Badge tone="info">Institution default</Badge>}</div>
               <span className="academic-period-code">{period.code}</span>
               <span className="academic-period-dates">{formatDate(period.starts_on)} <span>to</span> {formatDate(period.ends_on)}</span>
             </div>
