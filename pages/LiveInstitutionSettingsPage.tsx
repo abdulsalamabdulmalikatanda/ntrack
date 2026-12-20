@@ -127,10 +127,11 @@ export default function LiveInstitutionSettingsPage() {
 
       <div className="card settings-card">
         <div className="section-title">
-          <span className="section-title__main">Settings awaiting backend integration</span>
-          <span className="section-title__sub">These controls are intentionally not presented as editable until the related workflows enforce them.</span>
+          <span className="section-title__main">Identity number formats</span>
+          <span className="section-title__sub">These formats are already enforced by the database ID-issuance workflows and are fixed for OnTells Academy.</span>
         </div>
-        <div className="setting-row"><div><strong>Student and staff ID prefixes</strong><span>Must be connected to the ID issuance sequence before changes can safely take effect.</span></div><Badge tone="warning">Not connected</Badge></div>
+        <div className="setting-row"><div><strong>Student ID</strong><span>ONT-YY-NNN — for example, ONT-26-001. Assigned automatically when a student registration is approved.</span></div><Badge tone="success">Active</Badge></div>
+        <div className="setting-row"><div><strong>Staff ID</strong><span>STF-YY-NNN — for example, STF-26-001. Assigned automatically when an instructor ID is provisioned.</span></div><Badge tone="success">Active</Badge></div>
         <div className="setting-row"><div><strong>Attendance classification and late threshold</strong><span>Must be applied consistently to attendance recording, finalisation and award calculations.</span></div><Badge tone="warning">Not connected</Badge></div>
         <div className="setting-row"><div><strong>QR validity and session timing</strong><span>Must be enforced by server-side QR validation and session lifecycle rules.</span></div><Badge tone="warning">Not connected</Badge></div>
         <div className="setting-row"><div><strong>Notification preferences and audit retention</strong><span>Must be linked to the delivery and retention services before they can be safely changed.</span></div><Badge tone="warning">Not connected</Badge></div>
