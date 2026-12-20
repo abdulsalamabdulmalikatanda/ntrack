@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 type Notification = {
   id: string;
-  event_type: "student_approved" | "student_rejected" | "student_absence";
+  event_type: "student_approved" | "student_rejected" | "student_absence" | "announcement";
   recipient_email: string;
   payload: Record<string, unknown>;
   attempt_count: number;
@@ -50,6 +50,16 @@ function emailContent(item: Notification): { subject: string; html: string; text
       subject: "Attendance notice from OnTels Academy",
       text: "Hello " + name + ", an absence has been recorded for your " + courseTitle + sectionText + dateText + ". Student ID: " + studentNumber + ". If you believe this record is incorrect, please contact your instructor or the academy office.",
       html: '<div style="margin:0;background:#f4f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:32px"><p style="font-size:13px;font-weight:700;letter-spacing:1px;color:#3157a4">ONTELS ACADEMY</p><h1 style="font-size:24px">Attendance notice</h1><p>Hello ' + name + ',</p><p>An absence has been recorded for one of your scheduled class sessions.</p><p style="margin:24px 0;padding:16px;background:#eef3ff;border-radius:8px"><strong>' + courseTitle + '</strong><br>' + sectionName + '<br>' + sessionDate + '</p><p>Student ID: <strong>' + studentNumber + '</strong></p><p>If you believe this record is incorrect, please contact your instructor or the academy office.</p><p style="font-size:12px;color:#667085;margin-top:32px">OnTels Academy · Powered by N-Tels</p></div></div>',
+    };
+  }
+  if (item.event_type === "announcement") {
+    const subject = String(item.payload.subject || "OnTels Academy announcement").replace(/[\\r\\n]/g, " ").slice(0, 180);
+    const rawBody = String(item.payload.body || "");
+    const safeBody = escapeHtml(rawBody).replace(/\\r?\\n/g, "<br>");
+    return {
+      subject,
+      text: rawBody,
+      html: '<div style="margin:0;background:#f4f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:32px"><p style="font-size:13px;font-weight:700;letter-spacing:1px;color:#3157a4">ONTELS ACADEMY</p><h1 style="font-size:24px">' + escapeHtml(subject) + '</h1><div style="font-size:15px;line-height:1.7">' + safeBody + '</div><p style="font-size:12px;color:#667085;margin-top:32px">OnTels Academy · Powered by N-Tels</p></div></div>',
     };
   }
   throw new Error("UNSUPPORTED_NOTIFICATION_EVENT");
