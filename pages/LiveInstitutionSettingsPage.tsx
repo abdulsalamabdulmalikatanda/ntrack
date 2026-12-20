@@ -457,13 +457,6 @@ export default function LiveInstitutionSettingsPage() {
         </div>
       </form>
 
-      <div className="card settings-card">
-        <div className="section-title">
-          <span className="section-title__main">Other institution controls</span>
-          <span className="section-title__sub">These will be connected after their backend rules and workflows are verified.</span>
-        </div>
-        <div className="setting-row"><div><strong>Notification preferences and audit retention</strong><span>Must be linked to delivery and retention services before they can be safely changed.</span></div><Badge tone="warning">Not connected</Badge></div>
-      </div>
     </>
   );
 }
