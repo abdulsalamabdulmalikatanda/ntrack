@@ -6,6 +6,9 @@ export type OrganisationProfileSettings = {
   timezone: string;
   contact_email: string | null;
   contact_phone: string | null;
+  address: string | null;
+  logo_path: string | null;
+  default_academic_period_id: string | null;
   student_id_prefix: string;
   staff_id_prefix: string;
   id_sequence_digits: number;
@@ -15,7 +18,7 @@ export type OrganisationProfileSettings = {
 export async function getOrganisationProfileSettings(): Promise<OrganisationProfileSettings> {
   const { data, error } = await getSupabaseClient()
     .from("organisations")
-    .select("id,name,timezone,contact_email,contact_phone,student_id_prefix,staff_id_prefix,id_sequence_digits,updated_at")
+    .select("id,name,timezone,contact_email,contact_phone,address,logo_path,default_academic_period_id,student_id_prefix,staff_id_prefix,id_sequence_digits,updated_at")
     .single();
   if (error) throw error;
   return data as OrganisationProfileSettings;
@@ -37,6 +40,56 @@ export async function saveOrganisationProfileSettings(input: {
   const record = Array.isArray(data) ? data[0] : data;
   if (!record) throw new Error("The institution settings update returned no record.");
   return record as OrganisationProfileSettings;
+}
+
+export async function saveExtendedOrganisationProfileSettings(input: {
+  name: string;
+  timezone: string;
+  contact_email: string | null;
+  contact_phone: string | null;
+  address: string | null;
+  default_academic_period_id: string | null;
+  logo_path: string | null;
+}): Promise<OrganisationProfileSettings> {
+  const { data, error } = await getSupabaseClient().rpc("update_organisation_profile_extended", {
+    p_name: input.name,
+    p_timezone: input.timezone,
+    p_contact_email: input.contact_email,
+    p_contact_phone: input.contact_phone,
+    p_address: input.address,
+    p_default_academic_period_id: input.default_academic_period_id,
+    p_logo_path: input.logo_path,
+  });
+  if (error) throw error;
+  const record = Array.isArray(data) ? data[0] : data;
+  if (!record) throw new Error("The institution profile update returned no record.");
+  return record as OrganisationProfileSettings;
+}
+
+export async function uploadOrganisationLogo(file: File, organisationId: string): Promise<string> {
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Choose a JPG, PNG or WebP image.");
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    throw new Error("The institution logo must be 3 MB or smaller.");
+  }
+  const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+  const path = `${organisationId}/logo/${crypto.randomUUID()}.${extension}`;
+  const { error } = await getSupabaseClient()
+    .storage.from("institution-assets")
+    .upload(path, file, { cacheControl: "3600", contentType: file.type, upsert: false });
+  if (error) throw error;
+  return path;
+}
+
+export function getOrganisationLogoUrl(path: string): string {
+  return getSupabaseClient().storage.from("institution-assets").getPublicUrl(path).data.publicUrl;
+}
+
+export async function removeOrganisationLogo(path: string): Promise<void> {
+  const { error } = await getSupabaseClient().storage.from("institution-assets").remove([path]);
+  if (error) throw error;
 }
 
 export async function saveOrganisationIdSettings(input: {
