@@ -12,13 +12,15 @@ export type OrganisationProfileSettings = {
   student_id_prefix: string;
   staff_id_prefix: string;
   id_sequence_digits: number;
+  attendance_late_after_minutes: number;
+  qr_checkin_early_minutes: number;
   updated_at: string;
 };
 
 export async function getOrganisationProfileSettings(): Promise<OrganisationProfileSettings> {
   const { data, error } = await getSupabaseClient()
     .from("organisations")
-    .select("id,name,timezone,contact_email,contact_phone,address,logo_path,default_academic_period_id,student_id_prefix,staff_id_prefix,id_sequence_digits,updated_at")
+    .select("id,name,timezone,contact_email,contact_phone,address,logo_path,default_academic_period_id,student_id_prefix,staff_id_prefix,id_sequence_digits,attendance_late_after_minutes,qr_checkin_early_minutes,updated_at")
     .single();
   if (error) throw error;
   return data as OrganisationProfileSettings;
@@ -105,5 +107,19 @@ export async function saveOrganisationIdSettings(input: {
   if (error) throw error;
   const record = Array.isArray(data) ? data[0] : data;
   if (!record) throw new Error("The identity format update returned no record.");
+  return record;
+}
+
+export async function saveOrganisationAttendanceSettings(input: {
+  attendance_late_after_minutes: number;
+  qr_checkin_early_minutes: number;
+}): Promise<Pick<OrganisationProfileSettings, "id" | "attendance_late_after_minutes" | "qr_checkin_early_minutes" | "updated_at">> {
+  const { data, error } = await getSupabaseClient().rpc("update_organisation_attendance_settings", {
+    p_late_after_minutes: input.attendance_late_after_minutes,
+    p_qr_early_minutes: input.qr_checkin_early_minutes,
+  });
+  if (error) throw error;
+  const record = Array.isArray(data) ? data[0] : data;
+  if (!record) throw new Error("The attendance settings update returned no record.");
   return record;
 }
