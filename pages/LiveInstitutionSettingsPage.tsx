@@ -226,7 +226,7 @@ export default function LiveInstitutionSettingsPage() {
           <Badge tone="success">New IDs</Badge>
         </div>
         <div className="status-banner">
-          <Icon name="info" />
+          <Icon name="shield" />
           <div><strong>Existing IDs are protected</strong><span>Changing these settings will not rename any ID already issued. Only new IDs will use the updated format. Each change is recorded in Audit Logs.</span></div>
         </div>
         {identityError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{identityError}</div>}
