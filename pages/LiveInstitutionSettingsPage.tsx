@@ -72,6 +72,12 @@ export default function LiveInstitutionSettingsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    return () => {
+      if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
+    };
+  }, [logoPreview]);
+
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -166,8 +172,8 @@ export default function LiveInstitutionSettingsPage() {
     return <div className="card"><StateBlock icon="clock" title="Loading institution settings" detail="Checking the live database and retrieving the organisation profile." /></div>;
   }
 
-  if (!record && error) {
-    return <div className="card"><StateBlock icon="alert" title="Live database unavailable" detail={error} /><Action variant="secondary" onClick={() => void load()}>Try again</Action></div>;
+  if (!record) {
+    return <div className="card"><StateBlock icon="alert" title="Institution profile unavailable" detail={error || "The institution profile could not be loaded."} /><Action variant="secondary" onClick={() => void load()}>Try again</Action></div>;
   }
 
   const year = String(new Date().getFullYear() % 100).padStart(2, "0");
