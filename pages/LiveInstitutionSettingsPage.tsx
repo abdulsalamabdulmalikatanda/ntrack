@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Action, Badge, Icon, StateBlock } from "../components/ui";
-import { getOrganisationProfileSettings, saveOrganisationIdSettings, saveOrganisationProfileSettings, type OrganisationProfileSettings } from "../src/services/organisationSettingsService";
+import {
+  getOrganisationProfileSettings,
+  getOrganisationLogoUrl,
+  removeOrganisationLogo,
+  saveExtendedOrganisationProfileSettings,
+  saveOrganisationIdSettings,
+  uploadOrganisationLogo,
+  type OrganisationProfileSettings,
+} from "../src/services/organisationSettingsService";
+import { listAcademicPeriods, type AcademicPeriod } from "../src/services/academicPeriodService";
 
 const TIMEZONES = [
   "Africa/Lagos", "Africa/Abidjan", "Africa/Accra", "Africa/Cairo", "Africa/Johannesburg",
@@ -9,7 +18,14 @@ const TIMEZONES = [
 
 export default function LiveInstitutionSettingsPage() {
   const [record, setRecord] = useState<OrganisationProfileSettings | null>(null);
-  const [form, setForm] = useState({ name: "", timezone: "Africa/Lagos", contact_email: "", contact_phone: "" });
+  const [periods, setPeriods] = useState<AcademicPeriod[]>([]);
+  const [form, setForm] = useState({
+    name: "", timezone: "Africa/Lagos", contact_email: "", contact_phone: "",
+    address: "", default_academic_period_id: "",
+  });
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState("");
+  const [removeLogo, setRemoveLogo] = useState(false);
   const [identityForm, setIdentityForm] = useState({ student_id_prefix: "ONT", staff_id_prefix: "STF", id_sequence_digits: 3 });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -24,19 +40,28 @@ export default function LiveInstitutionSettingsPage() {
     setLoading(true);
     setError("");
     try {
-      const current = await getOrganisationProfileSettings();
+      const [current, academicPeriods] = await Promise.all([
+        getOrganisationProfileSettings(),
+        listAcademicPeriods(),
+      ]);
       setRecord(current);
+      setPeriods(academicPeriods);
       setForm({
         name: current.name ?? "",
         timezone: current.timezone ?? "Africa/Lagos",
         contact_email: current.contact_email ?? "",
         contact_phone: current.contact_phone ?? "",
+        address: current.address ?? "",
+        default_academic_period_id: current.default_academic_period_id ?? "",
       });
       setIdentityForm({
         student_id_prefix: current.student_id_prefix ?? "ONT",
         staff_id_prefix: current.staff_id_prefix ?? "STF",
         id_sequence_digits: Number(current.id_sequence_digits ?? 3),
       });
+      setLogoPreview(current.logo_path ? getOrganisationLogoUrl(current.logo_path) : "");
+      setLogoFile(null);
+      setRemoveLogo(false);
       setLastCheckedAt(new Date().toISOString());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load institution settings.");
@@ -56,22 +81,42 @@ export default function LiveInstitutionSettingsPage() {
       return;
     }
     setSaving(true);
+    let uploadedLogoPath: string | null = null;
+    const previousLogoPath = record?.logo_path ?? null;
     try {
-      const updated = await saveOrganisationProfileSettings({
+      if (logoFile && record) {
+        uploadedLogoPath = await uploadOrganisationLogo(logoFile, record.id);
+      }
+      const nextLogoPath = uploadedLogoPath ?? (removeLogo ? null : previousLogoPath);
+      const updated = await saveExtendedOrganisationProfileSettings({
         name: form.name.trim(),
         timezone: form.timezone,
         contact_email: form.contact_email.trim() || null,
         contact_phone: form.contact_phone.trim() || null,
+        address: form.address.trim() || null,
+        default_academic_period_id: form.default_academic_period_id || null,
+        logo_path: nextLogoPath,
       });
-      setRecord(current => current ? { ...current, ...updated } : current);
+      setRecord(updated);
       setForm({
         name: updated.name,
         timezone: updated.timezone,
         contact_email: updated.contact_email ?? "",
         contact_phone: updated.contact_phone ?? "",
+        address: updated.address ?? "",
+        default_academic_period_id: updated.default_academic_period_id ?? "",
       });
-      setSuccess("Institution details saved to the live database and recorded in Audit Logs.");
+      setLogoPreview(updated.logo_path ? getOrganisationLogoUrl(updated.logo_path) : "");
+      setLogoFile(null);
+      setRemoveLogo(false);
+      setSuccess("Institution profile saved. The update has also been recorded in Audit Logs.");
+      if (previousLogoPath && previousLogoPath !== updated.logo_path) {
+        try { await removeOrganisationLogo(previousLogoPath); } catch { /* Keep the saved profile intact if old-file cleanup fails. */ }
+      }
     } catch (cause) {
+      if (uploadedLogoPath) {
+        try { await removeOrganisationLogo(uploadedLogoPath); } catch { /* A later cleanup can remove an orphaned upload. */ }
+      }
       setError(cause instanceof Error ? cause.message : "Unable to save institution settings.");
     } finally {
       setSaving(false);
@@ -127,6 +172,7 @@ export default function LiveInstitutionSettingsPage() {
 
   const year = String(new Date().getFullYear() % 100).padStart(2, "0");
   const sequence = "1".padStart(identityForm.id_sequence_digits, "0");
+  const selectablePeriods = periods.filter(period => period.status === "active" || period.status === "planned");
 
   return (
     <>
@@ -164,18 +210,56 @@ export default function LiveInstitutionSettingsPage() {
       <form className="card settings-card" onSubmit={save}>
         <div className="section-title">
           <span className="section-title__main">Organisation identity</span>
-          <span className="section-title__sub">These values are stored on the institution record.</span>
+          <span className="section-title__sub">These values are stored on the institution record and can be used across the academy.</span>
         </div>
+
+        <div className="field">
+          <span>Institution logo</span>
+          <div className="setting-row">
+            {logoPreview ? <img src={logoPreview} alt="Institution logo preview" style={{ width: 88, height: 88, objectFit: "contain", borderRadius: 10, background: "var(--surface-muted, #f3f4f6)", padding: 8 }} /> : <div className="card" style={{ width: 88, height: 88, display: "grid", placeItems: "center" }}><Icon name="image" size={26} /></div>}
+            <div>
+              <input className="field__control" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => {
+                const file = event.target.files?.[0] ?? null;
+                if (!file) return;
+                if (file.size > 3 * 1024 * 1024) {
+                  setError("The institution logo must be 3 MB or smaller.");
+                  event.target.value = "";
+                  return;
+                }
+                if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+                  setError("Choose a JPG, PNG or WebP image.");
+                  event.target.value = "";
+                  return;
+                }
+                setError("");
+                setLogoFile(file);
+                setLogoPreview(URL.createObjectURL(file));
+                setRemoveLogo(false);
+              }} />
+              <small className="settings-help">PNG, JPG or WebP. Maximum file size: 3 MB.</small>
+              {(record.logo_path || logoFile) && <button type="button" className="action action--secondary" onClick={() => {
+                setLogoFile(null);
+                setLogoPreview("");
+                setRemoveLogo(true);
+              }}>Remove logo</button>}
+            </div>
+          </div>
+        </div>
+
         <label className="field">
           <span>Institution / organisation name</span>
           <input className="field__control" maxLength={120} required value={form.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} placeholder="OnTells Academy" />
+        </label>
+        <label className="field">
+          <span>Institution address</span>
+          <textarea className="field__control" maxLength={250} rows={2} value={form.address} onChange={event => setForm(current => ({ ...current, address: event.target.value }))} placeholder="Enter the institution's address" />
         </label>
         <label className="field">
           <span>Institution time zone</span>
           <select className="field__control" value={form.timezone} onChange={event => setForm(current => ({ ...current, timezone: event.target.value }))}>
             {TIMEZONES.map(timezone => <option key={timezone} value={timezone}>{timezone.replaceAll("_", " ")}</option>)}
           </select>
-          <small className="settings-help">The current database time zone is {record?.timezone || "not set"}. Choose the time zone used for institutional scheduling.</small>
+          <small className="settings-help">The current database time zone is {record.timezone || "not set"}. This is used for institutional scheduling.</small>
         </label>
         <label className="field">
           <span>Contact email</span>
@@ -185,11 +269,20 @@ export default function LiveInstitutionSettingsPage() {
           <span>Contact phone</span>
           <input className="field__control" type="tel" maxLength={40} value={form.contact_phone} onChange={event => setForm(current => ({ ...current, contact_phone: event.target.value }))} placeholder="Institution contact number" />
         </label>
+        <label className="field">
+          <span>Default academic period</span>
+          <select className="field__control" value={form.default_academic_period_id} onChange={event => setForm(current => ({ ...current, default_academic_period_id: event.target.value }))}>
+            <option value="">No default selected</option>
+            {selectablePeriods.map(period => <option key={period.id} value={period.id}>{period.name} ({period.code}) — {period.status}</option>)}
+          </select>
+          <small className="settings-help">Only active or planned periods from this institution can be selected.</small>
+        </label>
+
         {error && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
         {success && <div className="form-message success" role="status"><Icon name="check" size={15}/>{success}</div>}
         <div className="settings-footer">
-          <span>{record?.updated_at ? `Last saved: ${new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(record.updated_at))}` : "Not yet saved"}</span>
-          <button className="action action--primary" type="submit" disabled={saving}><Icon name="check" size={16}/><span>{saving ? "Saving…" : "Save institution details"}</span></button>
+          <span>{record.updated_at ? `Last saved: ${new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(record.updated_at))}` : "Not yet saved"}</span>
+          <button className="action action--primary" type="submit" disabled={saving}><Icon name="check" size={16}/><span>{saving ? "Saving…" : "Save institution profile"}</span></button>
         </div>
       </form>
 
@@ -228,7 +321,7 @@ export default function LiveInstitutionSettingsPage() {
         {identityError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{identityError}</div>}
         {identitySuccess && <div className="form-message success" role="status"><Icon name="check" size={15}/>{identitySuccess}</div>}
         <div className="settings-footer">
-          <span>Current format: {record?.student_id_prefix ?? "ONT"} / {record?.staff_id_prefix ?? "STF"}</span>
+          <span>Current format: {record.student_id_prefix ?? "ONT"} / {record.staff_id_prefix ?? "STF"}</span>
           <button className="action action--primary" type="submit" disabled={savingIdentity}><Icon name="check" size={16}/><span>{savingIdentity ? "Saving…" : "Save ID format settings"}</span></button>
         </div>
       </form>
@@ -241,7 +334,6 @@ export default function LiveInstitutionSettingsPage() {
         <div className="setting-row"><div><strong>Attendance classification and late threshold</strong><span>Must be applied consistently to attendance recording, finalisation and award calculations.</span></div><Badge tone="warning">Not connected</Badge></div>
         <div className="setting-row"><div><strong>QR validity and session timing</strong><span>Must be enforced by server-side QR validation and session lifecycle rules.</span></div><Badge tone="warning">Not connected</Badge></div>
         <div className="setting-row"><div><strong>Notification preferences and audit retention</strong><span>Must be linked to the delivery and retention services before they can be safely changed.</span></div><Badge tone="warning">Not connected</Badge></div>
-        <div className="setting-row"><div><strong>Institution logo upload</strong><span>The current N-Tels logo remains in use; a secure upload and asset replacement workflow is still required.</span></div><Badge tone="warning">Not connected</Badge></div>
       </div>
     </>
   );
