@@ -481,7 +481,7 @@ export default function LiveInstitutionSettingsPage() {
             <strong>Automatic archiving</strong>
             <span>Records remain in the live audit tables; archival has not been enabled.</span>
           </div>
-          <Badge tone="secondary">Not enabled</Badge>
+          <Badge tone="neutral">Not enabled</Badge>
         </div>
         <div className="status-banner">
           <Icon name="shield" />
