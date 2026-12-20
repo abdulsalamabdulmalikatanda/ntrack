@@ -53,9 +53,9 @@ function emailContent(item: Notification): { subject: string; html: string; text
     };
   }
   if (item.event_type === "announcement") {
-    const subject = String(item.payload.subject || "OnTels Academy announcement").replace(/[\\r\\n]/g, " ").slice(0, 180);
+    const subject = String(item.payload.subject || "OnTels Academy announcement").replace(/[\r\n]/g, " ").slice(0, 180);
     const rawBody = String(item.payload.body || "");
-    const safeBody = escapeHtml(rawBody).replace(/\\r?\\n/g, "<br>");
+    const safeBody = escapeHtml(rawBody).replace(/\r?\n/g, "<br>");
     return {
       subject,
       text: rawBody,
