@@ -1439,11 +1439,10 @@ export default function App() {
     const callbackParams = new URLSearchParams(
       window.location.search.slice(1) + "&" + window.location.hash.slice(1),
     );
-    // Supabase invitation links return a verified session with type=invite.
-    // Route invitees through the same secure password-creation screen used for
-    // recovery, rather than opening an account with no password configured.
-    if (callbackParams.get("type") === "invite") setPasswordRecovery(true);
     const callbackError = callbackParams.get("error_description") || callbackParams.get("error");
+    // Supabase invitation links return a verified session with type=invite.
+    // Route successful invitees through the secure password-creation screen.
+    if (callbackParams.get("type") === "invite" && !callbackError) setPasswordRecovery(true);
     if (callbackError) {
       const lowerError = callbackError.toLowerCase();
       setAuthCallbackError(
