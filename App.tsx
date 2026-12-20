@@ -1521,6 +1521,42 @@ export default function App() {
     }
     return () => { active = false; subscription?.unsubscribe(); };
   }, []);
+  // Enforce a 30-minute app inactivity timeout for authenticated accounts.
+  // This signs out the current browser session locally; it is not a server-side
+  // maximum session lifetime and does not revoke other devices or refresh tokens.
+  useEffect(() => {
+    if (!realAccount || !signedIn || passwordRecovery) return;
+    const idleTimeoutMs = 30 * 60 * 1000;
+    let timer: number | undefined;
+    let expired = false;
+    const expireSession = async () => {
+      if (expired) return;
+      expired = true;
+      try {
+        await getSupabaseClient().auth.signOut({ scope: "local" });
+      } catch {
+        // The app still clears its protected workspace if the network is unavailable.
+      }
+      setRealAccount(false);
+      setSignedIn(false);
+      setAccountStatus("approved");
+      setAccountMessage("");
+      setAuthCallbackError("You were signed out after 30 minutes of inactivity. Please sign in again.");
+    };
+    const resetIdleTimer = () => {
+      if (expired) return;
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = window.setTimeout(() => { void expireSession(); }, idleTimeoutMs);
+    };
+    const activityEvents: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "touchstart", "scroll", "wheel"];
+    activityEvents.forEach(eventName => window.addEventListener(eventName, resetIdleTimer, { passive: true }));
+    resetIdleTimer();
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      activityEvents.forEach(eventName => window.removeEventListener(eventName, resetIdleTimer));
+    };
+  }, [realAccount, signedIn, passwordRecovery]);
+
   const navigate=(page:string)=>{setActive(page);setMobileOpen(false);window.scrollTo(0,0);};
   const signOut=async()=>{
     try { await getSupabaseClient().auth.signOut(); } catch { /* Return to sign-in even if the network is unavailable. */ }
