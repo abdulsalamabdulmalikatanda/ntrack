@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, Icon, StateBlock } from "../components/ui";
 import { listMyNotifications, markAllNotificationsRead, markNotificationRead, type AwardAdminNotification } from "../src/services/notificationService";
+import { listMyAnnouncementInbox, markAnnouncementRead, type AnnouncementInboxItem } from "../src/services/announcementService";
 
 type Props = { role: Role };
 function formatTime(value: string) {
@@ -10,6 +11,7 @@ function formatTime(value: string) {
 
 export default function LiveNotificationsPage({ role }: Props) {
   const [items, setItems] = useState<AwardAdminNotification[]>([]);
+  const [announcements, setAnnouncements] = useState<AnnouncementInboxItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -20,13 +22,17 @@ export default function LiveNotificationsPage({ role }: Props) {
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
-    try { setItems(await listMyNotifications()); }
-    catch (cause) { setItems([]); setError(cause instanceof Error ? cause.message : "Unable to load notifications."); }
-    finally { setLoading(false); }
-  }, []);
+    try {
+      if (supportedRole) setItems(await listMyNotifications());
+      else setAnnouncements(await listMyAnnouncementInbox());
+    } catch (cause) {
+      setItems([]); setAnnouncements([]);
+      setError(cause instanceof Error ? cause.message : "Unable to load notifications.");
+    } finally { setLoading(false); }
+  }, [supportedRole]);
   useEffect(() => { if (supportedRole) void load(); else setLoading(false); }, [load, supportedRole]);
 
-  const unread = items.filter(item => !item.read_at).length;
+  const unread = supportedRole ? items.filter(item => !item.read_at).length : announcements.filter(item => !item.read_at).length;
   const filtered = useMemo(() => items.filter(item =>
     (filter === "all" || (filter === "unread" ? !item.read_at : !!item.read_at)) &&
     (item.title + " " + item.message).toLowerCase().includes(query.toLowerCase())
@@ -54,7 +60,15 @@ export default function LiveNotificationsPage({ role }: Props) {
     finally { setSaving(false); }
   };
 
-  if (!supportedRole) return <div className="card"><StateBlock icon="bell" title="Notification feed not connected" detail="This account role does not yet have a live in-app notification source. Sample messages are not shown for real accounts."/></div>;
+  if (!supportedRole) return <>
+    <div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">Announcements sent by your academy's Admin team.</span></div><Action variant="secondary" icon="clock" disabled={loading} onClick={()=>void load()}>Refresh</Action></div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Your institution inbox</strong><span>Only announcements addressed to your account are shown here. Opening a message marks it as read.</span></div><Badge tone="success">Live inbox</Badge></div>
+    <div className="staff-account-summary"><div><strong>{announcements.length}</strong><span>Total announcements</span></div><div><strong>{unread}</strong><span>Unread</span></div><div><strong>{announcements.length-unread}</strong><span>Read</span></div></div>
+    {error&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
+    <div className="card notification-list">{loading?<StateBlock icon="bell" title="Loading announcements" detail="Checking your institution inbox."/>:announcements.length===0?<StateBlock icon="bell" title="No announcements yet" detail="Messages from the Admin team will appear here."/>:announcements.map(item=><div className="notification-row" key={item.recipient_id} role="button" tabIndex={0} style={{cursor:"pointer",opacity:item.read_at?.7:1}} onClick={async()=>{if(!item.read_at){try{await markAnnouncementRead(item.recipient_id);setAnnouncements(current=>current.map(row=>row.recipient_id===item.recipient_id?{...row,read_at:new Date().toISOString()}:row));}catch(cause){setError(cause instanceof Error?cause.message:"Unable to mark announcement as read.");}}}} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();if(!item.read_at){void markAnnouncementRead(item.recipient_id).then(()=>setAnnouncements(current=>current.map(row=>row.recipient_id===item.recipient_id?{...row,read_at:new Date().toISOString()}:row))).catch(cause=>setError(cause instanceof Error?cause.message:"Unable to mark announcement as read."));}}}}>
+      <div className="quick-row__icon"><Icon name="mail"/></div><div style={{flex:1,minWidth:0}}><strong>{item.subject}{!item.read_at&&<span style={{marginLeft:8,color:"#2563eb",fontSize:11}}>NEW</span>}</strong><span style={{whiteSpace:"pre-wrap"}}>{item.body}</span><small>From {item.sender_name} · {formatTime(item.created_at)}</small></div><Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>
+    </div>)}</div>
+  </>;
   return <>
     <div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">Your institution notifications, retrieved from the secure in-app inbox.</span></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Action variant="secondary" icon="clock" disabled={loading} onClick={()=>void load()}>{loading?"Refreshing…":"Refresh"}</Action><Action variant="secondary" disabled={saving||unread===0} onClick={()=>void markAll()}>{saving?"Saving…":"Mark all as read"}</Action></div></div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Personal inbox · Database-backed</strong><span>Only notifications addressed to your signed-in account are returned. Read status is saved in the database. Currently connected event type: Section award calculation updates.</span></div><Badge tone="success">Live inbox</Badge></div>
