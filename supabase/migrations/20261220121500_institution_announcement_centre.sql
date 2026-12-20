@@ -41,27 +41,38 @@ revoke all on public.institution_announcement_recipients from public, anon;
 grant select on public.institution_announcements to authenticated;
 grant select, update on public.institution_announcement_recipients to authenticated;
 
+create or replace function private.can_view_institution_announcement(p_announcement_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select exists(
+    select 1 from public.institution_announcements a
+    where a.id=p_announcement_id and (
+      a.sender_profile_id=auth.uid()
+      or exists(select 1 from public.institution_announcement_recipients r
+        where r.announcement_id=a.id and r.recipient_profile_id=auth.uid() and r.in_app_enabled=true)
+    )
+  );
+$function$;
+
+create or replace function private.is_institution_announcement_sender(p_announcement_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+  select exists(select 1 from public.institution_announcements a
+    where a.id=p_announcement_id and a.sender_profile_id=auth.uid());
+$function$;
+
+revoke all on function private.can_view_institution_announcement(uuid) from public,anon,authenticated;
+revoke all on function private.is_institution_announcement_sender(uuid) from public,anon,authenticated;
+
 create policy institution_announcements_read_sender_or_recipient
 on public.institution_announcements for select to authenticated
-using (
-  sender_profile_id = (select auth.uid())
-  or exists (
-    select 1 from public.institution_announcement_recipients r
-    where r.announcement_id = institution_announcements.id
-      and r.recipient_profile_id = (select auth.uid())
-      and r.in_app_enabled = true
-  )
-);
+using (private.can_view_institution_announcement(id));
 
 create policy institution_announcement_recipients_read_scoped
 on public.institution_announcement_recipients for select to authenticated
 using (
-  recipient_profile_id = (select auth.uid()) and in_app_enabled = true
-  or exists (
-    select 1 from public.institution_announcements a
-    where a.id = institution_announcement_recipients.announcement_id
-      and a.sender_profile_id = (select auth.uid())
-  )
+  (recipient_profile_id = (select auth.uid()) and in_app_enabled = true)
+  or private.is_institution_announcement_sender(announcement_id)
 );
 
 create policy institution_announcement_recipients_mark_own_read
