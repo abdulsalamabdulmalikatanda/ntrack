@@ -1613,7 +1613,8 @@ export default function App() {
     if(active==="Students") return <DirectoryPage page={active} notify={notify} role={role} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterLivePage role={role} notify={notify}/>;
     
-    if(active==="Device Management"||active==="My Devices") return <DeviceManagementPage role={role} records={deviceRecords} setRecords={setDeviceRecords} notify={notify}/>;
+    if(realAccount && active==="Device Management") return <LiveDeviceManagementPage role={role}/>;
+    if(active==="My Devices" || active==="Device Management") return <DeviceManagementPage role={role} records={deviceRecords} setRecords={setDeviceRecords} notify={notify}/>;
     if(active==="Attendance History" && role==="Instructor") return <AttendanceHistoryPage role={role} sessions={sessions} notify={notify}/>;
     if(active.includes("Attendance")||["Check In","Daily Attendance","Session History","QR Attendance Scanner"].includes(active)) return <AttendancePage role={role} page={active} openScanner={(sessionId)=>{setScannerSessionId(sessionId);setScannerOpen(true)}} notify={notify} auditEntries={attendanceAudit} setAuditEntries={setAttendanceAudit} records={attendanceRecords} setRecords={setAttendanceRecords} sessions={sessions} setSessions={setSessions}/>;
     if(active.includes("Report")) return <ReportsPage role={role} notify={notify} sessions={sessions}/>;
