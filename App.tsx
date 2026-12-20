@@ -1422,6 +1422,9 @@ export default function App() {
     const supabase = getSupabaseClient();
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
+    // The invitation/recovery callback has been consumed. Remove its one-time
+    // URL parameters so a refresh cannot reopen the password setup screen.
+    window.history.replaceState(null, "", window.location.pathname);
     await supabase.auth.signOut();
     setPasswordRecovery(false); setRealAccount(false); setSignedIn(false);
   };
@@ -1436,6 +1439,10 @@ export default function App() {
     const callbackParams = new URLSearchParams(
       window.location.search.slice(1) + "&" + window.location.hash.slice(1),
     );
+    // Supabase invitation links return a verified session with type=invite.
+    // Route invitees through the same secure password-creation screen used for
+    // recovery, rather than opening an account with no password configured.
+    if (callbackParams.get("type") === "invite") setPasswordRecovery(true);
     const callbackError = callbackParams.get("error_description") || callbackParams.get("error");
     if (callbackError) {
       const lowerError = callbackError.toLowerCase();
