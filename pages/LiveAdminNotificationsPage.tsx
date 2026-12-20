@@ -104,7 +104,7 @@ export default function LiveAdminNotificationsPage({ role, notify }: Props) {
   return <>
     <div className="hero-row"><div><span className="page-title">Communication Centre</span><span className="page-subtitle">Send institution announcements, monitor email delivery and review notification history.</span></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Action variant="secondary" icon="clock" onClick={()=>void load()}>Refresh</Action></div></div>
     <div className="kpi-grid">
-      <Kpi label="Announcements sent" value={String(sent.length)} change="Created by your account" icon="send" tone="blue"/>
+      <Kpi label="Announcements sent" value={String(sent.length)} change="Created by your account" icon="mail" tone="blue"/>
       <Kpi label="In-app unread" value={String(unread)} change="Award review alerts" icon="mail" tone={unread?"amber":"green"}/>
       <Kpi label="Email recipients" value={String(sent.reduce((sum,item)=>sum+Number(item.recipient_count||0)*(item.channel==="email"||item.channel==="both"?1:0),0))} change="Across sent announcements" icon="users" tone="blue"/>
       <Kpi label="Failed email records" value={String(failed)} change="Includes absence and announcement delivery" icon="alert" tone={failed?"amber":"green"}/>
@@ -141,14 +141,14 @@ export default function LiveAdminNotificationsPage({ role, notify }: Props) {
       <label className="field" style={{display:"block",marginTop:14}}><span className="field__label">Message</span><textarea className="field__control" rows={7} maxLength={10000} placeholder="Write your official announcement…" value={body} onChange={e=>setBody(e.target.value)} style={{resize:"vertical",minHeight:150}}/><small>{body.length}/10,000 characters</small></label>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginTop:16}}>
         <span style={{fontSize:13,opacity:.75}}>{audienceLabel(audience)} · {channelLabel(channel)}{audience==="selected"?` · ${selectedIds.length} selected`:""}</span>
-        <Action icon="send" disabled={sending||!subject.trim()||!body.trim()||(audience==="selected"&&selectedIds.length===0)||loadingRecipients} onClick={()=>void submitAnnouncement()}>{sending?"Sending…":"Send announcement"}</Action>
+        <Action icon="mail" disabled={sending||!subject.trim()||!body.trim()||(audience==="selected"&&selectedIds.length===0)||loadingRecipients} onClick={()=>void submitAnnouncement()}>{sending?"Sending…":"Send announcement"}</Action>
       </div>
       <div className="security-note" style={{marginTop:16}}><Icon name="shield"/><div><strong>Secure recipient handling</strong><span>The server rechecks your Admin role, institution, recipient roles and account status before creating a message. Email delivery is queued; this screen does not claim an email has arrived.</span></div></div>
     </div>}
 
     {tab==="Sent" && <div className="card">
       <SectionTitle title="Sent announcements" subtitle="Messages created by your account, with recipient totals and current email queue outcomes."/>
-      {sent.length===0?<StateBlock icon="send" title="No announcements sent yet" detail="Your institution announcements will appear here after the first message is created."/>:<div className="data-table" style={{marginTop:16}}>
+      {sent.length===0?<StateBlock icon="mail" title="No announcements sent yet" detail="Your institution announcements will appear here after the first message is created."/>:<div className="data-table" style={{marginTop:16}}>
         <div className="data-table__head" style={{gridTemplateColumns:"1.5fr .8fr .8fr .8fr 1fr"}}><span>Announcement</span><span>Audience</span><span>Recipients</span><span>Email sent / failed</span><span>Created</span></div>
         {sent.map(item=><div className="data-table__row" key={item.announcement_id} style={{gridTemplateColumns:"1.5fr .8fr .8fr .8fr 1fr",alignItems:"start"}}>
           <span><strong>{item.subject}</strong><small style={{display:"block",opacity:.7,whiteSpace:"normal",marginTop:4}}>{channelLabel(item.channel)}</small></span><span>{audienceLabel(item.audience)}</span><span>{item.recipient_count}</span><span>{item.email_sent} sent · {item.email_failed} failed{item.email_queued>0?` · ${item.email_queued} queued`:""}</span><span>{dateLabel(item.created_at)}</span>
