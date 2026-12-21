@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Action, Badge, StateBlock } from "../components/ui";
 import { getSupabaseClient } from "../src/lib/supabase";
+import { getCurrentDeviceInstallationHash } from "../src/services/deviceManagementService";
 
 type OpenSession = {
   session_id: string;
@@ -63,9 +64,11 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
     setBusy(true);
     setError("");
     try {
+      const installationIdHash = await getCurrentDeviceInstallationHash();
       const { error: checkInError } = await getSupabaseClient().rpc("student_check_in_via_institution_qr", {
         p_organisation_slug: institutionSlug,
         p_session_id: selected.session_id,
+        p_installation_id_hash: installationIdHash,
       });
       if (checkInError) throw checkInError;
       setComplete(true);
