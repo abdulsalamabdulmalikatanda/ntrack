@@ -140,14 +140,14 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
     };
     return <div className="id-approvals-page">
       <div className="hero-row">
-        <div><span className="page-title">My Digital ID</span><span className="page-subtitle">Your official two-sided nTells identity card.</span></div>
+        <div><span className="page-title">My Digital ID</span><span className="page-subtitle">Your NTrack digital identity card.</span></div>
         {myCard?.status === "approved" && <div className="hero-actions"><Action icon="download" onClick={printBothSides}>Download ID card</Action></div>}
       </div>
       {loading ? <div className="card"><StateBlock icon="clock" title="Loading your ID" detail="Retrieving your secure identity record."/></div>
         : error ? <div className="card"><StateBlock icon="alert" title="Could not load your ID" detail={error}/><Action variant="secondary" onClick={() => void refresh()}>Try again</Action></div>
         : !myCard ? <div className="card"><StateBlock icon="id" title="No digital ID request yet" detail="Your approved account will be able to request an identity card here."/><Action icon="id" disabled={busy} onClick={() => void requestCard()}>{busy ? "Submitting…" : "Request digital ID"}</Action></div>
         : <section className="card id-review-panel">
-          <div className="id-review-panel__heading"><div><span className="page-title">nTells identity card</span><span className="page-subtitle">Issued by nTells · NTrack identity record</span></div><Badge tone={myCard.status === "approved" ? "success" : myCard.status === "rejected" ? "danger" : "warning"}>{statusLabel[myCard.status]}</Badge></div>
+          <div className="id-review-panel__heading"><div><span className="page-title">NTrack identity card</span><span className="page-subtitle">Issued by nTells · NTrack identity record</span></div><Badge tone={myCard.status === "approved" ? "success" : myCard.status === "rejected" ? "danger" : "warning"}>{statusLabel[myCard.status]}</Badge></div>
           <div className="id-layout id-layout--two-sided">
             <div className="id-card-preview">
               <div className="id-side-switch" role="tablist" aria-label="ID card side">
@@ -167,7 +167,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
                 <div className={"student-id student-id--light id-face " + (side === "back" ? "id-face--selected" : "")}>
                   <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="nTells logo"/><span>IDENTITY VERIFICATION</span></div>
                   <div className="id-back-content">{myCard.person_role === "student" ? qrCode ? <img src={qrCode} alt={"Secure student identity QR for " + myCard.id_number}/> : <div className="id-qr-placeholder">{qrError || "Preparing secure identity QR…"}</div> : <div className="id-qr-placeholder">Staff QR verification will be enabled in a later phase.</div>}<div><strong>{myCard.person_role === "student" ? "SCAN TO VERIFY IDENTITY" : "IDENTITY VERIFICATION"}</strong><span>Present this card and its photograph to an authorised nTells staff member.</span><b>{myCard.id_number}</b></div></div>
-                  <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>Powered by nTells</strong></div>
+                  <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>NTrack</strong></div>
                 </div>
               </div>
               <div className="id-side-dots"><button type="button" aria-label="Show front of ID" className={side === "front" ? "active" : ""} onClick={() => setSide("front")}/><button type="button" aria-label="Show back of ID" className={side === "back" ? "active" : ""} onClick={() => setSide("back")}/></div>
