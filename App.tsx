@@ -59,9 +59,9 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Digital ID Management", icon: "id" }, { label: "Students", icon: "users" }, { label: "Student Approvals", icon: "person" },
-    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" },
-    { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Device Management", icon: "id" }, { label: "Reports", icon: "chart" },
-    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" }, { label: "Settings", icon: "settings" },
+    { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" }, { label: "Training Shifts", icon: "clock" },
+    { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" },
+    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" },
   ],
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "Student Approvals", icon: "users" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
@@ -1597,7 +1597,7 @@ export default function App() {
     if(realAccount && role==="Instructor" && active==="Class Sessions") return <LiveClassSessionsPage role="Instructor" notify={notify}/>;
     if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
     // Keep the dedicated live device screen ahead of the student workspace catch-all.
-    if(realAccount && role==="Student" && active==="My Devices") return <LiveMyDevicesPage/>;
+    if(realAccount && (role==="Student" || role==="Admin") && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Academic Periods") return <AcademicPeriodsPage role={role} notify={notify}/>;
