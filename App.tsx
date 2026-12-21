@@ -6,6 +6,7 @@ import AuthScreen from "./pages/AuthScreen";
 import Dashboard from "./pages/Dashboard";
 import { users } from "./data/demoData";
 import { getSupabaseClient } from "./src/lib/supabase";
+import { registerCurrentDevice } from "./src/services/deviceManagementService";
 import { initialTrainingShifts, initialTrainingBatches, initialBatchInstructorAssignments, type TrainingShift, type TrainingBatch, type TrainingBatchInstructorAssignment } from "./data/trainingBatches";
 import TrainingBatchesPage from "./pages/TrainingBatchesPage";
 import LiveTrainingBatchesPage from "./pages/LiveTrainingBatchesPage";
@@ -32,6 +33,7 @@ import LiveTrainingShiftsPage from "./pages/LiveTrainingShiftsPage";
 import LiveAdminNotificationsPage from "./pages/LiveAdminNotificationsPage";
 import LiveNotificationsPage from "./pages/LiveNotificationsPage";
 import LiveDeviceManagementPage from "./pages/LiveDeviceManagementPage";
+import LiveMyDevicesPage from "./pages/LiveMyDevicesPage";
 import LiveAttendanceReportsPage from "./pages/LiveAttendanceReportsPage";
 import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
 import CertificateVerificationPage from "./pages/CertificateVerificationPage";
@@ -1465,6 +1467,10 @@ export default function App() {
       try {
         const account = await loadSupabaseAccount(userId);
         if (!active) return;
+        // Device registration is best-effort: an unavailable device RPC must never block account access.
+        void registerCurrentDevice().catch(() => {
+          if (active) notify("Your account is signed in, but this device could not be registered. Open My Devices and retry.");
+        });
         setRole(account.role);
         setAccountStatus(account.status);
         setAccountMessage("");
@@ -1602,7 +1608,9 @@ export default function App() {
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Training Shifts") return <LiveTrainingShiftsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Notifications") return <LiveAdminNotificationsPage role={role} notify={notify}/>;
     if(realAccount && active==="Notifications") return <LiveNotificationsPage role={role}/>;
-    if(realAccount && (active==="Device Management"||active==="My Devices")) return <LiveDeviceManagementPage role={role}/>;
+    if(realAccount && active==="Device Management" && role==="Super Admin") return <LiveDeviceManagementPage role={role}/>;
+    if(realAccount && active==="Device Management" && role!=="Super Admin") return <LiveMyDevicesPage/>;
+    if(realAccount && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Super Admin" && active==="Attendance Audit History") return <LiveAttendanceAuditPage/>;
     if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections","Instructor Assignments","Enrolments","Audit Logs","Institution Settings","Training Shifts","Device Management","My Devices","Institution QR Poster"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
