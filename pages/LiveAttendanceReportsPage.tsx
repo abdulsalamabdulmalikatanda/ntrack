@@ -68,6 +68,34 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
     excused: filtered.filter(row => row.attendance_status === "excused").length,
   }), [filtered]);
   const rate = filtered.length ? Math.round(((totals.present + totals.late) / filtered.length) * 1000) / 10 : 0;
+  const weeklyTrend = useMemo(() => {
+    const buckets = Array.from({ length: 8 }, (_, index) => {
+      const start = new Date();
+      start.setHours(0,0,0,0);
+      start.setDate(start.getDate() - (7 - index) * 7);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 7);
+      return { label: start.toLocaleDateString("en-NG", { day: "numeric", month: "short" }), start, end, total: 0, attended: 0 };
+    });
+    for (const row of filtered) {
+      const date = new Date(row.session_date + "T12:00:00");
+      const bucket = buckets.find(item => date >= item.start && date < item.end);
+      if (bucket) {
+        bucket.total += 1;
+        if (row.attendance_status === "present" || row.attendance_status === "late") bucket.attended += 1;
+      }
+    }
+    return buckets;
+  }, [filtered]);
+  const courseSummary = useMemo(() => {
+    const grouped = new Map<string, { title: string; present: number; late: number; absent: number; excused: number }>();
+    for (const row of filtered) {
+      const item = grouped.get(row.course_id) ?? { title: row.course_code + " · " + row.course_title, present: 0, late: 0, absent: 0, excused: 0 };
+      item[row.attendance_status] += 1;
+      grouped.set(row.course_id, item);
+    }
+    return Array.from(grouped.values()).sort((a,b) => (b.present+b.late+b.absent+b.excused) - (a.present+a.late+a.absent+a.excused)).slice(0,8);
+  }, [filtered]);
 
   return <div className="live-workspace reports-page">
     <div className="hero-row">
@@ -89,6 +117,26 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
       <Kpi label="Present" value={String(totals.present)} change="Recorded present entries" icon="check" tone="green"/>
       <Kpi label="Late" value={String(totals.late)} change="Recorded late entries" icon="clock" tone="amber"/>
       <Kpi label="Absent / Excused" value={totals.absent + " / " + totals.excused} change="Recorded absences and excusals" icon="alert" tone="coral"/>
+    </div>
+    <div className="analytics-grid report-analytics-grid">
+      <div className="card chart-card">
+        <div className="section-heading"><div><h3>Eight-week attendance trend</h3><p>Recorded entries only · present and late count as attended.</p></div></div>
+        <div className="report-weekly-chart">
+          {weeklyTrend.map((week,index) => {
+            const percentage = week.total ? Math.round(week.attended / week.total * 100) : 0;
+            return <div className="report-week-column" key={index}>
+              <div className="report-week-bar" title={week.total ? percentage + "% of recorded entries" : "No records"}><span style={{height: week.total ? percentage + "%" : "0%"}} /></div>
+              <strong>{week.total ? percentage + "%" : "—"}</strong><small>{week.label}</small>
+            </div>;
+          })}
+        </div>
+      </div>
+      <div className="card quick-card">
+        <div className="section-heading"><div><h3>Course breakdown</h3><p>Filtered attendance records by course.</p></div></div>
+        {courseSummary.length ? courseSummary.map(item => <div className="report-course-row" key={item.title}>
+          <strong>{item.title}</strong><span>Present {item.present} · Late {item.late} · Absent {item.absent} · Excused {item.excused}</span>
+        </div>) : <p className="data-note">No course records match the current filters.</p>}
+      </div>
     </div>
     <div className="card">
       <div className="section-heading"><div><h3>Attendance records</h3><p>{loading ? "Loading records…" : "Showing " + filtered.length + " of " + rows.length + " records. Maximum 5,000 rows per query."}</p></div><Badge tone={loading ? "neutral" : "success"}>{loading ? "Loading" : "Live data"}</Badge></div>
