@@ -88,16 +88,14 @@ Deno.serve(async (req: Request) => {
       .in("status", ["pending", "review_required"])
       .order("created_at", { ascending: true });
 
-    if (reviewer.role === "admin" || reviewer.role === "instructor") {
-      query = query.eq("organisation_id", reviewer.organisation_id!);
-      if (organisationFilter) {
-        return errorResponse("FORBIDDEN_FILTER", "Administrators and instructors cannot choose an organisation.", 403, origin);
-      }
-    } else if (organisationFilter) {
+    query = query.eq("organisation_id", reviewer.organisation_id!);
+    if (organisationFilter) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organisationFilter)) {
         return errorResponse("INVALID_ORGANISATION", "organisation_id must be a valid UUID.", 400, origin);
       }
-      query = query.eq("organisation_id", organisationFilter);
+      if (organisationFilter !== reviewer.organisation_id) {
+        return errorResponse("FORBIDDEN_FILTER", "You cannot choose another institution.", 403, origin);
+      }
     }
 
     if (reviewer.role === "instructor") {
