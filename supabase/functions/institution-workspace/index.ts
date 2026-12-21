@@ -99,6 +99,66 @@ Deno.serve(async (req: Request) => {
       }, 200, origin);
     }
 
+
+    if (resource === "activity") {
+      if (reviewer.role !== "super_admin") {
+        return errorResponse("FORBIDDEN", "Institutional activity feed is available to the Super Admin only.", 403, origin);
+      }
+      const { data: activityRows, error: activityError } = await supabaseAdmin
+        .from("audit_logs")
+        .select("id, actor_profile_id, action, entity_type, outcome, created_at")
+        .eq("organisation_id", organisation.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (activityError) {
+        console.error("Institution activity feed query failed", activityError.code);
+        return errorResponse("ACTIVITY_LOAD_FAILED", "Unable to load institutional activity.", 500, origin);
+      }
+      const actorIds = [...new Set((activityRows ?? []).map((row: { actor_profile_id: string | null }) => row.actor_profile_id).filter(Boolean))] as string[];
+      const { data: actors, error: actorsError } = actorIds.length
+        ? await supabaseAdmin.from("profiles").select("id, full_name").eq("organisation_id", organisation.id).in("id", actorIds)
+        : { data: [], error: null };
+      if (actorsError) {
+        console.error("Institution activity actor lookup failed", actorsError.code);
+        return errorResponse("ACTIVITY_LOAD_FAILED", "Unable to load institutional activity.", 500, origin);
+      }
+      const actorNames = new Map((actors ?? []).map((actor: { id: string; full_name: string }) => [actor.id, actor.full_name]));
+      const labels: Record<string, string> = {
+        "student.registration_submitted": "A student registration was submitted",
+        "student.registration_approved": "A student registration was approved",
+        "student.registration_rejected": "A student registration was declined",
+        "device.register": "A device was registered",
+        "device.approve": "A device reactivation was approved",
+        "device.revoke": "A device was revoked",
+        "device.reactivation_requested": "A device reactivation was requested",
+        "class_session.cancelled": "A class session was cancelled",
+        "section.created": "A new Section was created",
+        "section.status_changed": "A Section status was changed",
+        "instructor_assignment.created": "An instructor was assigned",
+        "account_invitation.created": "A staff invitation was created",
+        "student_account.suspended": "A student account was suspended",
+        "student_account.reactivated": "A student account was reactivated",
+        "instructor_account.suspended": "An instructor account was suspended",
+        "instructor_account.reactivated": "An instructor account was reactivated",
+        "admin_account.suspended": "An administrator account was suspended",
+        "admin_account.reactivated": "An administrator account was reactivated",
+      };
+      return jsonResponse({
+        success: true,
+        data: (activityRows ?? []).map((row: {
+          id: string; actor_profile_id: string | null; action: string; entity_type: string; outcome: string; created_at: string;
+        }) => ({
+          id: row.id,
+          action: row.action,
+          entity_type: row.entity_type,
+          outcome: row.outcome,
+          created_at: row.created_at,
+          actor_name: row.actor_profile_id ? actorNames.get(row.actor_profile_id) ?? "A staff member" : "System",
+          summary: labels[row.action] ?? row.action.replace(/[._]/g, " ").replace(/^./, (letter: string) => letter.toUpperCase()),
+        })),
+      }, 200, origin);
+    }
+
     if (resource === "students") {
       const { data: students, error } = await supabaseAdmin.from("student_profiles")
         .select("profile_id, student_number, admission_date, status, created_at")
@@ -210,7 +270,7 @@ Deno.serve(async (req: Request) => {
       }, 200, origin);
     }
 
-    return errorResponse("UNKNOWN_RESOURCE", "Supported resources are overview, students and instructors.", 400, origin);
+    return errorResponse("UNKNOWN_RESOURCE", "Supported resources are overview, activity, students and instructors.", 400, origin);
   } catch (error) {
     console.error("Unexpected institution workspace error", error instanceof Error ? error.name : "unknown");
     return errorResponse("INTERNAL_ERROR", "An unexpected error occurred.", 500, origin);
