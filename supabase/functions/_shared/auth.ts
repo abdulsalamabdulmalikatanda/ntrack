@@ -18,7 +18,7 @@ export async function requireAdmin(
   req: Request,
   origin: string | null,
 ): Promise<{ value: AuthenticatedAdmin; response?: never } | { value?: never; response: Response }> {
-  const match = (req.headers.get("Authorization") ?? "").match(/^Bearer\s+(.+)$/i);
+  const match = (req.headers.get("Authorization") ?? "").match(/^Bearer\\s+(.+)$/i);
   if (!match?.[1]) {
     return { response: errorResponse("UNAUTHENTICATED", "A valid signed-in session is required.", 401, origin) };
   }
@@ -62,15 +62,15 @@ export async function requireAdmin(
     return { response: errorResponse("FORBIDDEN", "You do not have permission to review student registrations.", 403, origin) };
   }
 
-  if (profile.role === "admin" || profile.role === "instructor") {
-    const { data: organisation, error: organisationError } = await supabaseAdmin
-      .from("organisations")
-      .select("id")
-      .eq("slug", "ontels-academy")
-      .maybeSingle();
-    if (organisationError || !organisation || profile.organisation_id !== organisation.id) {
-      return { response: errorResponse("FORBIDDEN", "This account is not assigned to OnTels Academy.", 403, origin) };
-    }
+  // This endpoint serves OnTells Academy only. Every supported role,
+  // including Super Admin, must belong to that same institution.
+  const { data: organisation, error: organisationError } = await supabaseAdmin
+    .from("organisations")
+    .select("id")
+    .eq("slug", "ontels-academy")
+    .maybeSingle();
+  if (organisationError || !organisation || profile.organisation_id !== organisation.id) {
+    return { response: errorResponse("FORBIDDEN", "This account is not assigned to OnTells Academy.", 403, origin) };
   }
 
   return {
