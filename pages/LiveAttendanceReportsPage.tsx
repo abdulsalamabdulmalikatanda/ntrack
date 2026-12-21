@@ -60,10 +60,10 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
-    try { setRows(await listAttendanceReportRows({ fromDate, throughDate, studentSearch })); }
+    try { setRows(await listAttendanceReportRows({ fromDate, throughDate })); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load attendance reports."); setRows([]); }
     finally { setLoading(false); }
-  }, [fromDate, throughDate, studentSearch, refreshKey]);
+  }, [fromDate, throughDate, refreshKey]);
   useEffect(() => { void load(); }, [load]);
 
   const courses = useMemo(() => Array.from(new Map(rows.map(row => [row.course_id, row.course_title])).entries()), [rows]);
@@ -102,7 +102,7 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
   return <div className="live-workspace reports-page">
     <div className="hero-row">
       <div><span className="page-title">Attendance Reports &amp; Analytics</span><span className="page-subtitle">{role === "Instructor" ? "A visual summary of attendance in your assigned Sections." : "A visual summary of saved attendance records for your organisation."}</span></div>
-      <div className="hero-actions"><Action variant="secondary" icon="arrow" onClick={() => setRefreshKey(value => value + 1)}>Refresh</Action><Action icon="download" disabled={!filtered.length || loading} onClick={() => downloadCsv(detailedRows)}>Export CSV</Action></div>
+      <div className="hero-actions"><Action variant="secondary" icon="arrow" onClick={() => setRefreshKey(value => value + 1)}>Refresh</Action><Action icon="download" disabled={!detailedRows.length || loading} onClick={() => downloadCsv(detailedRows)}>Export CSV</Action></div>
     </div>
     <div className="card report-filters report-filters--visual">
       <div className="report-filter-dates"><label>From date<input type="date" value={fromDate} max={throughDate} onChange={event => setFromDate(event.target.value)} /></label><label>Through date<input type="date" value={throughDate} min={fromDate} onChange={event => setThroughDate(event.target.value)} /></label></div>
