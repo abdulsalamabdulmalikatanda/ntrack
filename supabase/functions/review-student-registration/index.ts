@@ -105,7 +105,7 @@ Deno.serve(async (req: Request) => {
       console.error("Student registration lookup failed", registrationError.code);
       return errorResponse("REGISTRATION_LOOKUP_FAILED", "Unable to verify the registration.", 500, origin);
     }
-    if (!registration || (reviewer.role !== "super_admin" && registration.organisation_id !== reviewer.organisation_id)) {
+    if (!registration || registration.organisation_id !== reviewer.organisation_id) {
       return errorResponse("NOT_FOUND", "Student registration was not found.", 404, origin);
     }
     if (registration.status !== "pending" && registration.status !== "review_required") {
