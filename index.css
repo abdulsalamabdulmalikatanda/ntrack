@@ -3495,10 +3495,6 @@ button {
 
 
 /* Consistent keyboard focus and control sizing across all role workspaces. */
-.main-content,
-.main-content * {
-  min-width: 0;
-}
 .main-content .field,
 .main-content .toolbar,
 .main-content .section-title,
