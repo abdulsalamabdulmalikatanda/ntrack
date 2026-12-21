@@ -15,7 +15,7 @@ type OpenSession = {
   already_checked_in: boolean;
 };
 
-type Props = { institutionSlug: string };
+type Props = { institutionSlug?: string };
 
 function formatTime(value: string, timezone: string) {
   return new Intl.DateTimeFormat("en-NG", {
@@ -40,9 +40,20 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
     try {
       const supabase = getSupabaseClient();
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) throw new Error("Please sign in with your approved student account, then scan the institution QR again.");
+      if (!auth.user) throw new Error("Please sign in with your approved student account before checking in.");
+      let activeInstitutionSlug = institutionSlug?.trim() ?? "";
+      if (!activeInstitutionSlug) {
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles").select("organisation_id").eq("id", auth.user.id).single();
+        if (profileError) throw profileError;
+        if (!profile?.organisation_id) throw new Error("Your student account is not linked to an institution.");
+        const { data: organisation, error: organisationError } = await supabase
+          .from("organisations").select("slug").eq("id", profile.organisation_id).single();
+        if (organisationError) throw organisationError;
+        activeInstitutionSlug = organisation.slug;
+      }
       const { data, error: queryError } = await supabase.rpc("list_student_institution_open_sessions", {
-        p_organisation_slug: institutionSlug,
+        p_organisation_slug: activeInstitutionSlug,
       });
       if (queryError) throw queryError;
       const rows = (data ?? []) as OpenSession[];
