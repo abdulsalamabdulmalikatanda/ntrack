@@ -158,7 +158,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       <div className="kpi-grid">
         <Kpi label="Attendance rate" value={studentAttendance.length ? (Math.round((studentAttendance.filter(row => row.attendance_status === "present" || row.attendance_status === "late").length / studentAttendance.length) * 1000) / 10).toFixed(1) + "%" : "—"} change="Present + late ÷ recorded entries · last 30 days" icon="chart" tone="blue"/>
         <Kpi label="Recorded sessions" value={String(studentAttendance.length)} change="Last 30 days" icon="calendar" tone="green"/>
-        <Kpi label="My courses" value={String(studentTimetable.length)} change="Published timetable entries" icon="book" tone="coral"/>
+        <Kpi label="My courses" value={String(new Set(studentTimetable.map(entry => entry.course_code)).size)} change="Unique courses with published schedules" icon="book" tone="coral"/>
         <Kpi label="Awards earned" value={String(issued.length)} change="Approved certificates" icon="award" tone="amber"/>
       </div>
       {studentWorkspaceError && <div className="data-note">{studentWorkspaceError}</div>}
