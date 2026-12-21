@@ -1272,7 +1272,7 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
 
   let content: React.ReactNode;
   if (page === "Dashboard") {
-    content = <><div className="card"><div className="hero-row"><div><span className="page-title">Welcome, {workspace.instructor.full_name}</span><span className="page-subtitle">{workspace.instructor.department || "Instructor"} · {workspace.organisation.name}</span></div><Badge tone="success">Verified instructor</Badge></div><div className="form-grid"><div><strong>{batches.length}</strong><span className="page-subtitle">Active teaching batches</span></div><div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div><div><strong>{sessions.length}</strong><span className="page-subtitle">Upcoming and recent sessions</span></div></div></div>{noAssignments ? empty("No teaching assignments yet", "Your Admin will assign one or more active batches to your instructor account. Your courses, students and timetable will appear here automatically.") : table(["Course","Batch","Shift","Students","Status"], batches.map(batch => [batch.course?.code || "—", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length), batch.status]), "No active batches", "Your active teaching assignments do not currently contain any available batches.")}</>;
+    content = <><div className="card"><div className="hero-row"><div><span className="page-title">Welcome, {workspace.instructor.full_name}</span><span className="page-subtitle">{workspace.instructor.department || "Instructor"} · {workspace.organisation.name}</span></div><Badge tone="success">Verified instructor</Badge></div><div className="instructor-summary-grid"><div><strong>{batches.length}</strong><span className="page-subtitle">Active teaching batches</span></div><div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div><div><strong>{sessions.length}</strong><span className="page-subtitle">Upcoming and recent sessions</span></div></div></div>{noAssignments ? empty("No teaching assignments yet", "Your Admin will assign one or more active batches to your instructor account. Your courses, students and timetable will appear here automatically.") : table(["Course","Batch","Shift","Students","Status"], batches.map(batch => [batch.course?.code || "—", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length), batch.status]), "No active batches", "Your active teaching assignments do not currently contain any available batches.")}</>;
   } else if (page === "My Courses") {
     content = table(["Course code","Course","Batch","Shift","Students"], batches.map(batch => [batch.course?.code || "—", batch.course?.title || "Course details unavailable", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length)]), "No courses assigned", "Courses will appear here when an Admin assigns you to a training batch.");
   } else if (page === "My Students") {
@@ -1306,7 +1306,7 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
     content = empty(title, detail);
   }
 
-  return <><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">Your assigned OnTells Academy records only. Access is checked by the server.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>{content}</>;
+  return <div className="instructor-workspace"><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">Your assigned nTells records only. Access is checked by the server.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>{content}</div>;
 }
 
 export default function App() {
@@ -1595,10 +1595,14 @@ export default function App() {
     if(realAccount && role==="Instructor" && active==="Attendance History") return <LiveMyAttendanceHistoryPage role="Instructor"/>;
     if(realAccount && role==="Student" && active==="Attendance History") return <LiveMyAttendanceHistoryPage role="Student"/>;
     if(realAccount && (role==="Admin"||role==="Super Admin"||role==="Student") && active==="Awards & Certificates") return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
-        if(realAccount && role==="Instructor" && active==="Notifications") return <LiveNotificationsPage role={role}/>;
-    if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Instructor" && active==="Notifications") return <LiveNotificationsPage role="Instructor"/>;
+    if(realAccount && role==="Instructor" && (active==="QR Attendance Scanner" || active==="Manual Attendance")) return <LiveAttendancePage role="Instructor" notify={notify}/>;
+    if(realAccount && role==="Instructor" && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role="Instructor"/>;
+    if(realAccount && role==="Instructor" && active==="My Devices") return <LiveMyDevicesPage/>;
+    if(realAccount && role==="Instructor" && active==="Reports") return <LiveAttendanceReportsPage role="Instructor"/>;
+    if(realAccount && role==="Instructor" && ["Dashboard","My Courses","My Students","My Timetable","Class Sessions","Student Approvals","Institution QR Poster"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     // Keep the dedicated live device screen ahead of the student workspace catch-all.
-    if(realAccount && (role==="Student" || role==="Admin" || role==="Instructor") && active==="My Devices") return <LiveMyDevicesPage/>;
+    if(realAccount && (role==="Student" || role==="Admin") && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Student" && active==="Check In") return <StudentInstitutionCheckInPage/>;
     if(realAccount && role==="Student" && active==="My Courses") return <LiveStudentCoursesPage/>;
     if(realAccount && role==="Student" && ["Daily Attendance","Session History"].includes(active)) return <LiveMyAttendanceHistoryPage role="Student"/>;
