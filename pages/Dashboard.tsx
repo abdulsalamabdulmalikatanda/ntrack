@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Role, IconName } from "../types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle } from "../components/ui";
 import { users } from "../data/demoData";
-import type { InstitutionOverview } from "../src/services/institutionWorkspaceService";
+import { listInstitutionActivity, type InstitutionActivity, type InstitutionOverview } from "../src/services/institutionWorkspaceService";
 import { listMyCertificates } from "../src/services/awardService";
 import { getSupabaseClient } from "../src/lib/supabase";
 import { listMyAttendanceHistory, type MyAttendanceHistoryRow } from "../src/services/myAttendanceHistoryService";
@@ -42,6 +42,9 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
   const [instructorWorkspace, setInstructorWorkspace] = useState<InstructorWorkspaceData | null>(null);
   const [instructorWorkspaceLoading, setInstructorWorkspaceLoading] = useState(false);
   const [instructorWorkspaceError, setInstructorWorkspaceError] = useState("");
+  const [institutionActivity, setInstitutionActivity] = useState<InstitutionActivity[]>([]);
+  const [institutionActivityLoading, setInstitutionActivityLoading] = useState(false);
+  const [institutionActivityError, setInstitutionActivityError] = useState("");
   useEffect(() => {
     if (!isLiveAccount || role !== "Student") return;
     let active = true;
@@ -90,6 +93,21 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     return () => { active = false; };
   }, [isLiveAccount, role]);
 
+
+  useEffect(() => {
+    if (!isLiveAccount || role !== "Super Admin") return;
+    let active = true;
+    setInstitutionActivityLoading(true);
+    setInstitutionActivityError("");
+    void getSupabaseClient().auth.getSession().then(({ data }) => {
+      if (!data.session?.access_token) throw new Error("Your session has expired. Sign in again.");
+      return listInstitutionActivity(data.session.access_token);
+    }).then(records => { if (active) setInstitutionActivity(records); })
+      .catch(error => { if (active) setInstitutionActivityError(error instanceof Error ? error.message : "Unable to load institutional updates."); })
+      .finally(() => { if (active) setInstitutionActivityLoading(false); });
+    return () => { active = false; };
+  }, [isLiveAccount, role]);
+
   const firstName = (displayName || users[role].name).split(" ")[0].replace("Dr.", "").trim();
   if (liveOverview && role === "Super Admin") return <>
     <div className="hero-row"><div><span className="page-title">Institutional oversight</span><span className="page-subtitle">Live institutional overview for {liveOverview.organisation.name}.</span></div></div>
@@ -104,6 +122,18 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       <Kpi label="Upcoming sessions" value={String(liveOverview.upcoming_sessions)} change="Next seven days" icon="clock" tone="blue"/>
       <Kpi label="Present today" value={String(liveOverview.attendance_today.present)} change="Recorded present entries" icon="check" tone="green"/>
       <Kpi label="Late today" value={String(liveOverview.attendance_today.late)} change="Recorded late entries" icon="clock" tone="coral"/>
+    </div>
+
+    <div className="card super-admin-activity-card">
+      <SectionTitle title="What's happening" subtitle="Recent institutional activity from the audit trail." action={<Action variant="ghost" compact onClick={() => navigate("Audit Logs")}>View audit log <Icon name="arrow" size={15}/></Action>}/>
+      {institutionActivityLoading ? <div className="data-note">Loading recent institutional updates…</div> :
+       institutionActivityError ? <div className="data-note">{institutionActivityError}</div> :
+       institutionActivity.length === 0 ? <div className="data-note">No recent institutional activity has been recorded yet.</div> :
+       <div className="super-admin-activity-list">{institutionActivity.map(item => <div className="super-admin-activity-item" key={item.id}>
+         <span className={item.outcome === "success" ? "super-admin-activity-icon is-success" : "super-admin-activity-icon is-alert"}><Icon name={item.outcome === "success" ? "check" : "alert"} size={15}/></span>
+         <div className="super-admin-activity-copy"><strong>{item.summary}</strong><span>{item.actor_name} · {item.outcome === "success" ? "Completed" : "Needs attention"}</span></div>
+         <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})}</time>
+       </div>)}</div>}
     </div>
     <div className="analytics-grid">
       <div className="card quick-card"><SectionTitle title="Today's recorded attendance" subtitle="Counts reflect saved records only; unrecorded students are not assumed absent."/>
