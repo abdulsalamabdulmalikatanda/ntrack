@@ -33,6 +33,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [complete, setComplete] = useState(false);
+  const [resolvedInstitutionSlug, setResolvedInstitutionSlug] = useState(institutionSlug?.trim() ?? "");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,6 +53,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
         if (organisationError) throw organisationError;
         activeInstitutionSlug = organisation.slug;
       }
+      setResolvedInstitutionSlug(activeInstitutionSlug);
       const { data, error: queryError } = await supabase.rpc("list_student_institution_open_sessions", {
         p_organisation_slug: activeInstitutionSlug,
       });
@@ -77,7 +79,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
     try {
       const installationIdHash = await getCurrentDeviceInstallationHash();
       const { error: checkInError } = await getSupabaseClient().rpc("student_check_in_via_institution_qr", {
-        p_organisation_slug: institutionSlug,
+        p_organisation_slug: resolvedInstitutionSlug,
         p_session_id: selected.session_id,
         p_installation_id_hash: installationIdHash,
       });
