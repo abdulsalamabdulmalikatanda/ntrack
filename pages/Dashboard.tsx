@@ -191,7 +191,8 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     const students = new Set(batches.flatMap(batch => batch.students.map(item => item.student_profile_id))).size;
     const sessions = batches.flatMap(batch => batch.sessions);
     const records = instructorWorkspace?.attendance ?? [];
-    const upcoming = sessions.filter(session => session.status !== "cancelled" && session.status !== "finalized" && new Date(session.ends_at).getTime() >= Date.now()).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).slice(0,4);
+    const upcomingAll = sessions.filter(session => session.status !== "cancelled" && session.status !== "finalized" && new Date(session.ends_at).getTime() >= Date.now()).sort((a,b)=>a.starts_at.localeCompare(b.starts_at));
+    const upcoming = upcomingAll.slice(0,4);
     const present = records.filter(row => row.attendance_status === "present").length;
     const late = records.filter(row => row.attendance_status === "late").length;
     const recorded = records.length;
@@ -203,7 +204,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       <div className="kpi-grid">
         <Kpi label="Assigned Sections" value={String(batches.length)} change="Active teaching assignments" icon="book" tone="blue"/>
         <Kpi label="Assigned students" value={String(students)} change="Unique active enrolments" icon="users" tone="coral"/>
-        <Kpi label="Upcoming sessions" value={String(upcoming.length)} change="Next generated sessions shown below" icon="calendar" tone="amber"/>
+        <Kpi label="Upcoming sessions" value={String(upcomingAll.length)} change="Upcoming generated sessions" icon="calendar" tone="amber"/>
         <Kpi label="Recorded attendance rate" value={rate} change="Present + late ÷ recorded entries" icon="chart" tone="green"/>
       </div>
       <div className="analytics-grid">
