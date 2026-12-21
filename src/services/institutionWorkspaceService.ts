@@ -61,3 +61,16 @@ async function request<T>(accessToken: string, resource: string): Promise<T> {
 export const getInstitutionOverview = (token: string) => request<InstitutionOverview>(token, "overview");
 export const listInstitutionStudents = (token: string) => request<InstitutionStudent[]>(token, "students");
 export const listInstitutionInstructors = (token: string) => request<InstitutionInstructor[]>(token, "instructors");
+
+
+export type InstitutionActivity = {
+  id: string;
+  action: string;
+  entity_type: string;
+  outcome: string;
+  created_at: string;
+  actor_name: string;
+  summary: string;
+};
+
+export const listInstitutionActivity = (token: string) => request<InstitutionActivity[]>(token, "activity");
