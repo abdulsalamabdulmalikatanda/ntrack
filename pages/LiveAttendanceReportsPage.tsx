@@ -79,8 +79,8 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
   const rate = filtered.length ? Math.round(((totals.present + totals.late) / filtered.length) * 1000) / 10 : 0;
   const weeklyTrend = useMemo(() => {
     const rangeEnd = new Date(throughDate + "T12:00:00"); rangeEnd.setDate(rangeEnd.getDate() + 1);
-    return Array.from({ length: 8 }, (_, index) => {
-      const end = new Date(rangeEnd); end.setDate(end.getDate() - (7 - index) * 7);
+    return Array.from({ length: 4 }, (_, index) => {
+      const end = new Date(rangeEnd); end.setDate(end.getDate() - (3 - index) * 7);
       const start = new Date(end); start.setDate(start.getDate() - 7);
       const weekRows = filtered.filter(row => { const date = new Date(row.session_date + "T12:00:00"); return date >= start && date < end; });
       const attended = weekRows.filter(row => row.attendance_status === "present" || row.attendance_status === "late").length;
@@ -124,7 +124,7 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
       <section className="card report-visual-card report-status-card"><div className="report-card-heading"><div><span>ATTENDANCE MIX</span><h3>Recorded status distribution</h3><p>How the saved attendance entries are distributed.</p></div><Badge tone="neutral">Current filters</Badge></div>
         <DonutChart values={[{label:"Present",value:totals.present,color:"#239b70"},{label:"Late",value:totals.late,color:"#e3a12d"},{label:"Absent",value:totals.absent,color:"#e45b58"},{label:"Excused",value:totals.excused,color:"#7183b8"}]} />
       </section>
-      <section className="card report-visual-card report-trend-card"><div className="report-card-heading"><div><span>WEEKLY PERFORMANCE</span><h3>Attendance trend</h3><p>Eight weeks ending on the selected date.</p></div></div>
+      <section className="card report-visual-card report-trend-card"><div className="report-card-heading"><div><span>WEEKLY PERFORMANCE</span><h3>Attendance trend</h3><p>Four weeks ending on the selected date.</p></div></div>
         <div className="report-trend-chart">{weeklyTrend.map((week,index)=><div className="report-trend-item" key={index}><div className="report-trend-track"><span style={{height:week.total ? week.rate+"%" : "0%"}} /></div><strong>{week.total ? week.rate+"%" : "—"}</strong><small>{week.label}</small></div>)}</div>
         <div className="report-chart-footnote">Attended = present + late. Percentages use recorded entries only.</div>
       </section>
