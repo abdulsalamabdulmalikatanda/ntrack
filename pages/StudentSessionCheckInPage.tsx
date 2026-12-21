@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Action, Badge, StateBlock } from "../components/ui";
 import { getSupabaseClient } from "../src/lib/supabase";
+import { getCurrentDeviceInstallationHash } from "../src/services/deviceManagementService";
 
 type Props = { sessionId: string; token: string };
 
@@ -16,9 +17,11 @@ export default function StudentSessionCheckInPage({ sessionId, token }: Props) {
     try {
       const { data: auth } = await getSupabaseClient().auth.getUser();
       if (!auth.user) throw new Error("Please sign in with your approved student account, then return to this page.");
+      const installationIdHash = await getCurrentDeviceInstallationHash();
       const { error: checkInError } = await getSupabaseClient().rpc("student_check_in_with_session_qr", {
         p_session_id: sessionId,
         p_raw_token: token,
+        p_installation_id_hash: installationIdHash,
       });
       if (checkInError) throw checkInError;
       setComplete(true);
