@@ -47,7 +47,7 @@ export default function LiveMyDevicesPage() {
 
   return <>
     <div className="hero-row">
-      <div><span className="page-title">My Devices</span><span className="page-subtitle">Devices registered to your OnTells Academy account (maximum 2 active devices).</span></div>
+      <div><span className="page-title">My Devices</span><span className="page-subtitle">Devices registered to your OnTells Academy account. Student accounts can have up to 2 active devices.</span></div>
       <Action variant="secondary" icon="clock" disabled={loading || registering} onClick={() => void load()}>Refresh</Action>
     </div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Automatic device identification</strong><span>OnTells detects the operating system and browser. It stores a one-way hash of a random installation identifier, not your location or hardware serial number.</span></div><Badge tone="success">Private to you</Badge></div>
