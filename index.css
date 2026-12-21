@@ -3042,3 +3042,40 @@ button {
     min-width:64px;
   }
 }
+
+
+/* Instructor workspace: responsive summaries and readable record cards. */
+.instructor-workspace { display:flex; min-width:0; flex-direction:column; gap:16px; }
+.instructor-workspace > .hero-row { margin-bottom:0; }
+.instructor-workspace .card { min-width:0; }
+.instructor-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:20px; }
+.instructor-summary-grid > div { display:flex; min-width:0; flex-direction:column; gap:5px; padding:14px; border:1px solid var(--border); border-radius:12px; background:#fbfcfe; }
+.instructor-summary-grid > div > strong { color:var(--text); font-size:24px; line-height:1.1; }
+.instructor-workspace .directory-card { min-width:0; padding:16px; }
+.instructor-workspace .directory-card .data-table { min-width:0; margin:0 -16px -16px; }
+.instructor-workspace .directory-card .data-table__head,
+.instructor-workspace .directory-card .data-table__row { min-width:680px; }
+@media(max-width:760px) {
+ .instructor-workspace { gap:12px; }
+ .instructor-workspace > .hero-row { align-items:flex-start; gap:12px; }
+ .instructor-workspace > .hero-row .page-title { font-size:21px; }
+ .instructor-workspace > .hero-row .page-subtitle { max-width:100%; }
+ .instructor-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:15px; }
+ .instructor-summary-grid > div { padding:11px 9px; }
+ .instructor-summary-grid > div > strong { font-size:20px; }
+ .instructor-summary-grid .page-subtitle { font-size:10px; line-height:1.35; }
+ .instructor-workspace .directory-card { padding:13px; }
+ .instructor-workspace .directory-card .data-table { margin:0 -13px -13px; overflow:visible; }
+ .instructor-workspace .directory-card .data-table__head { display:none; }
+ .instructor-workspace .directory-card .data-table__row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px 13px; min-width:0; margin:0; padding:13px; border-bottom:1px solid var(--border); }
+ .instructor-workspace .directory-card .data-table__cell { display:flex; min-width:0; flex-direction:column; align-items:flex-start; gap:4px; overflow-wrap:anywhere; white-space:normal; font-size:11px; line-height:1.45; }
+ .instructor-workspace .directory-card .data-table__cell:before { content:attr(data-label); color:var(--muted); font-size:8px; font-weight:750; letter-spacing:.45px; text-transform:uppercase; }
+ .instructor-workspace .directory-card .data-table__cell:last-child { justify-self:start; }
+ .instructor-workspace .directory-card .data-table__cell .badge { max-width:100%; white-space:normal; }
+}
+@media(max-width:420px) {
+ .instructor-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .instructor-workspace > .hero-row { flex-direction:column; }
+ .instructor-workspace > .hero-row > .action { align-self:flex-start; }
+ .instructor-workspace .directory-card .data-table__row { grid-template-columns:minmax(0,1fr); }
+}
