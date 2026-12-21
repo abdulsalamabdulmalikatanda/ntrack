@@ -3492,3 +3492,80 @@ button {
     line-height: 1.3;
   }
 }
+
+
+/* Consistent keyboard focus and control sizing across all role workspaces. */
+.main-content,
+.main-content * {
+  min-width: 0;
+}
+.main-content .field,
+.main-content .toolbar,
+.main-content .section-title,
+.main-content .hero-row,
+.main-content .hero-actions {
+  box-sizing: border-box;
+}
+.main-content .field__control,
+.main-content input:not([type="checkbox"]):not([type="radio"]),
+.main-content select,
+.main-content textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.main-content .field__control:focus-visible,
+.main-content input:focus-visible,
+.main-content select:focus-visible,
+.main-content textarea:focus-visible,
+.main-content button:focus-visible,
+.main-content [role="button"]:focus-visible,
+.main-content a:focus-visible {
+  outline: 3px solid rgba(13, 110, 253, .28);
+  outline-offset: 2px;
+}
+.main-content .field__control:disabled,
+.main-content input:disabled,
+.main-content select:disabled,
+.main-content textarea:disabled,
+.main-content button:disabled,
+.main-content .action:disabled {
+  cursor: not-allowed;
+  opacity: .62;
+}
+.main-content .field__control,
+.main-content input:not([type="checkbox"]):not([type="radio"]),
+.main-content select,
+.main-content textarea {
+  line-height: 1.45;
+}
+.main-content textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+.main-content .toolbar {
+  flex-wrap: wrap;
+  align-items: end;
+}
+.main-content .toolbar > .field {
+  flex: 1 1 180px;
+}
+.main-content .toolbar > .action {
+  flex: 0 0 auto;
+}
+.main-content .directory-card,
+.main-content .card,
+.main-content .activity-card {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .main-content .toolbar > .field {
+    flex: 1 1 100%;
+  }
+  .main-content .toolbar > .action {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .main-content .section-title {
+    flex-wrap: wrap;
+  }
+}
