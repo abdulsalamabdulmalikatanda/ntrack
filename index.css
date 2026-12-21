@@ -2891,3 +2891,30 @@ button {
  .report-picker-heading { padding:17px 17px 13px; }
  .report-picker-options > button { min-height:56px; font-size:14px; }
 }
+
+
+/* Super Admin activity stream and quiet disclosure for student-level report rows. */
+.super-admin-activity-card { margin:16px 0; padding:18px; }
+.super-admin-activity-list { display:flex; flex-direction:column; }
+.super-admin-activity-item { display:grid; grid-template-columns:34px minmax(0,1fr) auto; align-items:center; gap:11px; padding:13px 0; border-top:1px solid var(--border); }
+.super-admin-activity-icon { width:32px; height:32px; display:grid; place-items:center; border-radius:10px; background:#eaf7f0; color:#21865d; }
+.super-admin-activity-icon.is-alert { background:#fff1e9; color:#bf5c38; }
+.super-admin-activity-copy { display:flex; min-width:0; flex-direction:column; gap:4px; }
+.super-admin-activity-copy strong { color:var(--text); font-size:12px; font-weight:700; }
+.super-admin-activity-copy span { color:var(--muted); font-size:10px; }
+.super-admin-activity-item time { color:var(--muted); font-size:10px; text-align:right; white-space:nowrap; }
+.report-records-details { padding:0; overflow:hidden; }
+.report-records-details > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 18px; cursor:pointer; list-style:none; }
+.report-records-details > summary::-webkit-details-marker { display:none; }
+.report-records-details > summary h3 { margin:0 0 4px; color:var(--text); font-size:14px; }
+.report-records-details > summary p { margin:0; color:var(--muted); font-size:11px; }
+.report-records-toggle { display:flex; align-items:center; gap:8px; color:var(--accent,#c85b4e); font-size:11px; font-weight:750; white-space:nowrap; }
+.report-records-details[open] .report-records-toggle > span { transform:rotate(180deg); }
+.report-records-details > .table-wrap,.report-records-details > .data-note { margin:0 18px 18px; }
+@media(max-width:700px) {
+ .super-admin-activity-card { padding:14px; }
+ .super-admin-activity-item { grid-template-columns:30px minmax(0,1fr); gap:9px; }
+ .super-admin-activity-item time { grid-column:2; text-align:left; font-size:9px; }
+ .report-records-details > summary { padding:15px 13px; }
+ .report-records-details > .table-wrap,.report-records-details > .data-note { margin:0 12px 12px; }
+}
