@@ -78,3 +78,20 @@ export async function revokeInstitutionDevice(deviceId: string): Promise<string>
   if (!result?.revoked_at) throw new Error("The device revocation was not confirmed by the database.");
   return result.revoked_at as string;
 }
+export async function requestCurrentDeviceReactivation(): Promise<MyRegisteredDevice> {
+  const installationIdHash = await getCurrentDeviceInstallationHash();
+  const device = getDeviceDescription();
+  const { data, error } = await getSupabaseClient().rpc("request_device_reactivation", {
+    p_installation_id_hash: installationIdHash,
+    p_platform: device.platform,
+    p_device_label: device.label,
+    p_app_version: WEB_APP_VERSION,
+  });
+  if (error) throw error;
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!result?.device_id) throw new Error("The device review request was not confirmed by OnTells.");
+  const devices = await listMyRegisteredDevices();
+  const updated = devices.find(item => item.id === result.device_id);
+  if (!updated) throw new Error("The review request was submitted, but the device status could not be refreshed.");
+  return updated;
+}
