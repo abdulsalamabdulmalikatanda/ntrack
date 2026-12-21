@@ -42,7 +42,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
       })
       .finally(() => { if (active) { setCatalogueLoading(false); setCatalogueLoaded(true); } });
     return () => { active = false; };
-  }, [mode, catalogueLoaded, catalogueLoading]);
+  }, [mode, catalogueLoaded]);
 
   const changeMode = (next: "login" | "register" | "forgot" | "reset") => {
     setMode(next);
