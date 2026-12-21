@@ -2978,3 +2978,67 @@ button {
  .notification-alert-modal h2 { font-size:19px; }
  .notification-alert-actions button { flex:1; padding:0 10px; }
 }
+
+
+/* Readable expanded attendance records and aligned dashboard shortcuts. */
+.report-records-details[open] > .table-wrap {
+  display:block;
+  width:auto;
+  max-width:100%;
+  overflow-x:auto;
+  color:#243247;
+  background:#fff;
+}
+.report-records-details .data-table {
+  color:#243247;
+  background:#fff;
+}
+.report-records-details .data-table th {
+  color:#526176;
+  background:#f6f8fb;
+}
+.report-records-details .data-table td {
+  color:#354054;
+  background:#fff;
+}
+.report-records-details .data-table td strong {
+  display:block;
+  color:#243247;
+  font-size:12px;
+  font-weight:700;
+  line-height:1.45;
+}
+.report-records-details .data-table td small {
+  display:block;
+  margin-top:3px;
+  color:#68758a;
+  font-size:11px;
+  line-height:1.45;
+}
+.report-records-details .data-table .badge {
+  color:inherit;
+}
+.quick-row > div:nth-child(2) {
+  min-width:0;
+}
+.quick-row > .action {
+  flex:0 0 76px;
+  min-width:76px;
+  justify-content:center;
+  white-space:nowrap;
+}
+@media(max-width:700px) {
+  .report-records-details[open] > .table-wrap {
+    overflow:visible;
+  }
+  .report-records-details .data-table td {
+    color:#354054;
+  }
+  .quick-row {
+    gap:9px;
+  }
+  .quick-row > .action {
+    flex-basis:64px;
+    min-width:64px;
+  }
+}
