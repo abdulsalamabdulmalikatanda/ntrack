@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
     if (actorError || !actor || actor.is_active !== true || !["super_admin", "admin"].includes(actor.role)) return fail("FORBIDDEN", "An active institutional administrator account is required.", 403, origin);
     const { data: org, error: orgError } = await admin.from("organisations").select("id").eq("slug", "ontels-academy").eq("is_active", true).single();
     if (orgError || !org) return fail("ORG_NOT_FOUND", "OnTels Academy is not configured.", 500, origin);
-    if (actor.role === "admin" && actor.organisation_id !== org.id) return fail("FORBIDDEN", "You are not assigned to this institution.", 403, origin);
+    if (actor.organisation_id !== org.id) return fail("FORBIDDEN", "You are not assigned to this institution.", 403, origin);
 
     if (req.method === "GET") {
       const requestedRole = new URL(req.url).searchParams.get("role") ?? "admin";
