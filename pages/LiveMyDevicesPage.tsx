@@ -23,7 +23,17 @@ export default function LiveMyDevicesPage() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const requestReview = async () => {\n    setRequestingReview(true); setError(""); setMessage("");\n    try {\n      await requestCurrentDeviceReactivation();\n      setMessage("Your request has been sent. This device is pending Super Admin approval; QR attendance remains unavailable until approval.");\n      await load();\n    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to request device review."); }\n    finally { setRequestingReview(false); }\n  };\n\n  const registerThisDevice = async () => {
+  const requestReview = async () => {
+    setRequestingReview(true); setError(""); setMessage("");
+    try {
+      await requestCurrentDeviceReactivation();
+      setMessage("Your request has been sent. This device is pending Super Admin approval; QR attendance remains unavailable until approval.");
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to request device review."); }
+    finally { setRequestingReview(false); }
+  };
+
+  const registerThisDevice = async () => {
     setRegistering(true); setError(""); setMessage("");
     try {
       const device = await registerCurrentDevice();
@@ -49,7 +59,13 @@ export default function LiveMyDevicesPage() {
     </div>
     {message && <div className="form-message success" role="status"><Icon name="check" size={15}/>{message}</div>}
     {error && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}<Action compact variant="secondary" onClick={() => void load()}>Retry</Action></div>}
-    {devices.some(device => !!device.revoked_at) && <div className="card" style={{padding:16,marginBottom:14}}>\n      <div className="hero-row" style={{marginBottom:0}}>\n        <div><strong>Previously revoked device?</strong><div className="page-subtitle">If this is the same browser or app installation that was revoked, you can ask your Super Admin to review it again.</div></div>\n        <Action icon="shield" disabled={requestingReview} onClick={() => void requestReview()}>{requestingReview ? "Sending request…" : "Request device review"}</Action>\n      </div>\n    </div>}\n    <div className="card device-list-card">
+    {devices.some(device => !!device.revoked_at) && <div className="card" style={{padding:16,marginBottom:14}}>
+      <div className="hero-row" style={{marginBottom:0}}>
+        <div><strong>Previously revoked device?</strong><div className="page-subtitle">If this is the same browser or app installation that was revoked, you can ask your Super Admin to review it again.</div></div>
+        <Action icon="shield" disabled={requestingReview} onClick={() => void requestReview()}>{requestingReview ? "Sending request…" : "Request device review"}</Action>
+      </div>
+    </div>}
+    <div className="card device-list-card">
       <div className="section-title"><div><span className="section-title__main">Your registered devices</span><span className="page-subtitle">Only devices linked to your signed-in profile are shown.</span></div></div>
       {loading ? <StateBlock icon="id" title="Loading your devices" detail="Checking your private device register."/> :
        devices.length === 0 ? <StateBlock icon="id" title="No registered devices yet" detail="Register this browser or app installation to see it listed here."/> :
