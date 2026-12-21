@@ -3,29 +3,46 @@ import { Action, Badge, Kpi, StateBlock } from "../components/ui";
 import { listAttendanceReportRows, type AttendanceReportRow } from "../src/services/attendanceService";
 
 type Props = { role: "Admin" | "Super Admin" | "Instructor" };
+type Choice = { value: string; label: string };
 const isoDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 const statusLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const csvCell = (value: unknown) => '"' + String(value ?? "").replaceAll('"', '""') + '"';
 function downloadCsv(rows: AttendanceReportRow[]) {
   const headers = ["Date","Course code","Course","Section","Student number","Student name","Status","Check-in time","Method","Recorded by","Session status"];
-  const lines = rows.map(row => [
-    row.session_date,row.course_code,row.course_title,row.section_name,row.student_number,row.student_name,
-    row.attendance_status,row.check_in_at ? new Date(row.check_in_at).toISOString() : "",
-    row.check_in_method,row.recorded_by_name,row.session_status
-  ].map(csvCell).join(","));
+  const lines = rows.map(row => [row.session_date,row.course_code,row.course_title,row.section_name,row.student_number,row.student_name,row.attendance_status,row.check_in_at ? new Date(row.check_in_at).toISOString() : "",row.check_in_method,row.recorded_by_name,row.session_status].map(csvCell).join(","));
   const blob = new Blob([[headers.map(csvCell).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = "ontells-attendance-report.csv";
-  anchor.click();
-  URL.revokeObjectURL(url);
+  const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = "ontells-attendance-report.csv"; anchor.click(); URL.revokeObjectURL(url);
 }
-function displayDate(value: string) {
-  return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value + "T12:00:00"));
+function displayDate(value: string) { return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value + "T12:00:00")); }
+function displayTime(value: string | null) { return value ? new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)) : "—"; }
+
+function ModalPicker({ label, value, options, onChange }: { label: string; value: string; options: Choice[]; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find(option => option.value === value)?.label ?? options[0]?.label ?? "Select";
+  return <>
+    <button type="button" className="report-picker-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <span><small>{label}</small><strong>{selected}</strong></span><span className="report-picker-chevron">⌄</span>
+    </button>
+    {open && <div className="report-picker-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section className="report-picker-modal" role="dialog" aria-modal="true" aria-label={label + " options"}>
+        <div className="report-picker-heading"><div><small>FILTER BY</small><h3>{label}</h3></div><button type="button" aria-label="Close" onClick={() => setOpen(false)}>×</button></div>
+        <div className="report-picker-options">{options.map(option => <button type="button" key={option.value} className={option.value === value ? "is-selected" : ""} onClick={() => { onChange(option.value); setOpen(false); }}>
+          <span>{option.label}</span><span className="report-picker-radio">{option.value === value ? "✓" : ""}</span>
+        </button>)}</div>
+      </section>
+    </div>}
+  </>;
 }
-function displayTime(value: string | null) {
-  return value ? new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)) : "—";
+
+function DonutChart({ values }: { values: { label: string; value: number; color: string }[] }) {
+  const total = values.reduce((sum, item) => sum + item.value, 0);
+  let cursor = 0;
+  const segments = values.map(item => { const start = cursor; cursor += total ? item.value / total * 100 : 0; return { ...item, start, end: cursor }; });
+  const gradient = total ? segments.map(item => `${item.color} ${item.start}% ${item.end}%`).join(", ") : "#edf0f4 0% 100%";
+  return <div className="report-donut-layout">
+    <div className="report-donut" style={{ background: `conic-gradient(${gradient})` }}><div><strong>{total.toLocaleString("en-NG")}</strong><span>records</span></div></div>
+    <div className="report-donut-legend">{values.map(item => <div key={item.label}><i style={{ background: item.color }} /><span>{item.label}</span><strong>{item.value.toLocaleString("en-NG")}</strong></div>)}</div>
+  </div>;
 }
 
 export default function LiveAttendanceReportsPage({ role }: Props) {
@@ -43,24 +60,15 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
-    try {
-      const result = await listAttendanceReportRows({ fromDate, throughDate, studentSearch });
-      setRows(result);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load attendance reports.");
-      setRows([]);
-    } finally { setLoading(false); }
+    try { setRows(await listAttendanceReportRows({ fromDate, throughDate, studentSearch })); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load attendance reports."); setRows([]); }
+    finally { setLoading(false); }
   }, [fromDate, throughDate, studentSearch, refreshKey]);
-
   useEffect(() => { void load(); }, [load]);
 
   const courses = useMemo(() => Array.from(new Map(rows.map(row => [row.course_id, row.course_title])).entries()), [rows]);
   const sections = useMemo(() => Array.from(new Map(rows.filter(row => courseFilter === "all" || row.course_id === courseFilter).map(row => [row.batch_id, row.section_name])).entries()), [rows, courseFilter]);
-  const filtered = useMemo(() => rows.filter(row =>
-    (statusFilter === "all" || row.attendance_status === statusFilter) &&
-    (courseFilter === "all" || row.course_id === courseFilter) &&
-    (batchFilter === "all" || row.batch_id === batchFilter)
-  ), [rows, statusFilter, courseFilter, batchFilter]);
+  const filtered = useMemo(() => rows.filter(row => (statusFilter === "all" || row.attendance_status === statusFilter) && (courseFilter === "all" || row.course_id === courseFilter) && (batchFilter === "all" || row.batch_id === batchFilter)), [rows, statusFilter, courseFilter, batchFilter]);
   const totals = useMemo(() => ({
     present: filtered.filter(row => row.attendance_status === "present").length,
     late: filtered.filter(row => row.attendance_status === "late").length,
@@ -69,84 +77,65 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
   }), [filtered]);
   const rate = filtered.length ? Math.round(((totals.present + totals.late) / filtered.length) * 1000) / 10 : 0;
   const weeklyTrend = useMemo(() => {
-    const rangeEnd = new Date(throughDate + "T12:00:00");
-    rangeEnd.setDate(rangeEnd.getDate() + 1);
-    const buckets = Array.from({ length: 8 }, (_, index) => {
-      const end = new Date(rangeEnd);
-      end.setDate(end.getDate() - (7 - index) * 7);
-      const start = new Date(end);
-      start.setDate(start.getDate() - 7);
-      return { label: start.toLocaleDateString("en-NG", { day: "numeric", month: "short" }), start, end, total: 0, attended: 0 };
+    const rangeEnd = new Date(throughDate + "T12:00:00"); rangeEnd.setDate(rangeEnd.getDate() + 1);
+    return Array.from({ length: 8 }, (_, index) => {
+      const end = new Date(rangeEnd); end.setDate(end.getDate() - (7 - index) * 7);
+      const start = new Date(end); start.setDate(start.getDate() - 7);
+      const weekRows = filtered.filter(row => { const date = new Date(row.session_date + "T12:00:00"); return date >= start && date < end; });
+      const attended = weekRows.filter(row => row.attendance_status === "present" || row.attendance_status === "late").length;
+      return { label: start.toLocaleDateString("en-NG", { day: "numeric", month: "short" }), total: weekRows.length, attended, rate: weekRows.length ? Math.round(attended / weekRows.length * 100) : 0 };
     });
-    for (const row of filtered) {
-      const date = new Date(row.session_date + "T12:00:00");
-      const bucket = buckets.find(item => date >= item.start && date < item.end);
-      if (bucket) {
-        bucket.total += 1;
-        if (row.attendance_status === "present" || row.attendance_status === "late") bucket.attended += 1;
-      }
-    }
-    return buckets;
   }, [filtered, throughDate]);
   const courseSummary = useMemo(() => {
-    const grouped = new Map<string, { title: string; present: number; late: number; absent: number; excused: number }>();
+    const grouped = new Map<string, { id: string; title: string; total: number; attended: number }>();
     for (const row of filtered) {
-      const item = grouped.get(row.course_id) ?? { title: row.course_code + " · " + row.course_title, present: 0, late: 0, absent: 0, excused: 0 };
-      item[row.attendance_status] += 1;
-      grouped.set(row.course_id, item);
+      const item = grouped.get(row.course_id) ?? { id: row.course_id, title: row.course_code + " · " + row.course_title, total: 0, attended: 0 };
+      item.total += 1; if (row.attendance_status === "present" || row.attendance_status === "late") item.attended += 1; grouped.set(row.course_id, item);
     }
-    return Array.from(grouped.values()).sort((a,b) => (b.present+b.late+b.absent+b.excused) - (a.present+a.late+a.absent+a.excused)).slice(0,8);
+    return Array.from(grouped.values()).sort((a,b) => b.total - a.total).slice(0,8);
   }, [filtered]);
+  const statusOptions = [{value:"all",label:"All statuses"},{value:"present",label:"Present"},{value:"late",label:"Late"},{value:"absent",label:"Absent"},{value:"excused",label:"Excused"}];
+  const courseOptions = [{value:"all",label:"All courses"}, ...courses.map(([id,title])=>({value:id,label:title}))];
+  const sectionOptions = [{value:"all",label:"All sections"}, ...sections.map(([id,name])=>({value:id,label:name}))];
 
   return <div className="live-workspace reports-page">
     <div className="hero-row">
-      <div><span className="page-title">Attendance Reports &amp; Analytics</span><span className="page-subtitle">{role === "Instructor" ? "Attendance records for your assigned Sections." : role === "Admin" ? "Attendance records for your organisation." : "Attendance records across authorised institutions."}</span></div>
+      <div><span className="page-title">Attendance Reports &amp; Analytics</span><span className="page-subtitle">{role === "Instructor" ? "A visual summary of attendance in your assigned Sections." : "A visual summary of saved attendance records for your organisation."}</span></div>
       <div className="hero-actions"><Action variant="secondary" icon="arrow" onClick={() => setRefreshKey(value => value + 1)}>Refresh</Action><Action icon="download" disabled={!filtered.length || loading} onClick={() => downloadCsv(filtered)}>Export CSV</Action></div>
     </div>
-    <div className="card report-filters">
-      <label>From date<input type="date" value={fromDate} max={throughDate} onChange={event => setFromDate(event.target.value)} /></label>
-      <label>Through date<input type="date" value={throughDate} min={fromDate} onChange={event => setThroughDate(event.target.value)} /></label>
-      <label>Find student<input type="search" value={studentSearch} placeholder="Name or student number" onChange={event => setStudentSearch(event.target.value)} /></label>
-      <label>Course<select value={courseFilter} onChange={event => { setCourseFilter(event.target.value); setBatchFilter("all"); }}><option value="all">All courses</option>{courses.map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
-      <label>Section<select value={batchFilter} onChange={event => setBatchFilter(event.target.value)}><option value="all">All Sections</option>{sections.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-      <label>Status<select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="excused">Excused</option></select></label>
-      <Action onClick={() => setRefreshKey(value => value + 1)} disabled={loading || !fromDate || !throughDate}>Apply filters</Action>
+    <div className="card report-filters report-filters--visual">
+      <div className="report-filter-dates"><label>From date<input type="date" value={fromDate} max={throughDate} onChange={event => setFromDate(event.target.value)} /></label><label>Through date<input type="date" value={throughDate} min={fromDate} onChange={event => setThroughDate(event.target.value)} /></label></div>
+      <label className="report-search-field">Find student<input type="search" value={studentSearch} placeholder="Name or student number" onChange={event => setStudentSearch(event.target.value)} /></label>
+      <div className="report-modal-pickers">
+        <ModalPicker label="Course" value={courseFilter} options={courseOptions} onChange={value => {setCourseFilter(value);setBatchFilter("all");}} />
+        <ModalPicker label="Section" value={batchFilter} options={sectionOptions} onChange={setBatchFilter} />
+        <ModalPicker label="Attendance status" value={statusFilter} options={statusOptions} onChange={setStatusFilter} />
+      </div>
+      <div className="report-filter-foot"><span>{filtered.length.toLocaleString("en-NG")} matching records</span><Action variant="secondary" onClick={() => {setStatusFilter("all");setCourseFilter("all");setBatchFilter("all");setStudentSearch("");}}>Clear filters</Action></div>
     </div>
     {error && <StateBlock icon="alert" title="Reports could not be loaded" detail={error} />}
     <div className="kpi-grid">
-      <Kpi label="Attendance rate" value={filtered.length ? rate.toFixed(1) + "%" : "—"} change="Present + late ÷ recorded attendance" icon="chart" tone="blue"/>
-      <Kpi label="Present" value={String(totals.present)} change="Recorded present entries" icon="check" tone="green"/>
-      <Kpi label="Late" value={String(totals.late)} change="Recorded late entries" icon="clock" tone="amber"/>
-      <Kpi label="Absent / Excused" value={totals.absent + " / " + totals.excused} change="Recorded absences and excusals" icon="alert" tone="coral"/>
+      <Kpi label="Attendance rate" value={filtered.length ? rate.toFixed(1) + "%" : "—"} change="Present + late · recorded entries" icon="chart" tone="blue"/>
+      <Kpi label="Present" value={String(totals.present)} change="Saved present entries" icon="check" tone="green"/>
+      <Kpi label="Late" value={String(totals.late)} change="Saved late entries" icon="clock" tone="amber"/>
+      <Kpi label="Absent / Excused" value={totals.absent + " / " + totals.excused} change="Saved absence / excusal entries" icon="alert" tone="coral"/>
     </div>
-    <div className="analytics-grid report-analytics-grid">
-      <div className="card chart-card">
-        <div className="section-heading"><div><h3>Eight-week attendance trend</h3><p>Eight weeks ending on the selected through-date · recorded entries only.</p></div></div>
-        <div className="report-weekly-chart">
-          {weeklyTrend.map((week,index) => {
-            const percentage = week.total ? Math.round(week.attended / week.total * 100) : 0;
-            return <div className="report-week-column" key={index}>
-              <div className="report-week-bar" title={week.total ? percentage + "% of recorded entries" : "No records"}><span style={{height: week.total ? percentage + "%" : "0%"}} /></div>
-              <strong>{week.total ? percentage + "%" : "—"}</strong><small>{week.label}</small>
-            </div>;
-          })}
-        </div>
-      </div>
-      <div className="card quick-card">
-        <div className="section-heading"><div><h3>Course breakdown</h3><p>Filtered attendance records by course.</p></div></div>
-        {courseSummary.length ? courseSummary.map(item => <div className="report-course-row" key={item.title}>
-          <strong>{item.title}</strong><span>Present {item.present} · Late {item.late} · Absent {item.absent} · Excused {item.excused}</span>
-        </div>) : <p className="data-note">No course records match the current filters.</p>}
-      </div>
+    <div className="report-visual-grid">
+      <section className="card report-visual-card report-status-card"><div className="report-card-heading"><div><span>ATTENDANCE MIX</span><h3>Recorded status distribution</h3><p>How the saved attendance entries are distributed.</p></div><Badge tone="neutral">Current filters</Badge></div>
+        <DonutChart values={[{label:"Present",value:totals.present,color:"#239b70"},{label:"Late",value:totals.late,color:"#e3a12d"},{label:"Absent",value:totals.absent,color:"#e45b58"},{label:"Excused",value:totals.excused,color:"#7183b8"}]} />
+      </section>
+      <section className="card report-visual-card report-trend-card"><div className="report-card-heading"><div><span>WEEKLY PERFORMANCE</span><h3>Attendance trend</h3><p>Eight weeks ending on the selected date.</p></div></div>
+        <div className="report-trend-chart">{weeklyTrend.map((week,index)=><div className="report-trend-item" key={index}><div className="report-trend-track"><span style={{height:week.total ? week.rate+"%" : "0%"}} /></div><strong>{week.total ? week.rate+"%" : "—"}</strong><small>{week.label}</small></div>)}</div>
+        <div className="report-chart-footnote">Attended = present + late. Percentages use recorded entries only.</div>
+      </section>
     </div>
-    <div className="card">
-      <div className="section-heading"><div><h3>Attendance records</h3><p>{loading ? "Loading records…" : "Showing " + filtered.length + " of " + rows.length + " records. Maximum 5,000 rows per query."}</p></div><Badge tone={loading ? "neutral" : "success"}>{loading ? "Loading" : "Live data"}</Badge></div>
-      {loading ? <StateBlock icon="clock" title="Loading attendance report" detail="Fetching authorised attendance records from OnTells Academy."/> :
-       filtered.length === 0 ? <StateBlock icon="file" title="No attendance records found" detail="Try a wider date range or clear the student/status filters. Only recorded attendance entries appear here."/> :
-       <div className="table-wrap"><table className="data-table"><thead><tr><th>Date</th><th>Course / Section</th><th>Student</th><th>Status</th><th>Check-in</th><th>Method</th><th>Recorded by</th></tr></thead><tbody>
-        {filtered.map(row => <tr key={row.attendance_record_id}><td data-label="Date">{displayDate(row.session_date)}</td><td data-label="Course / Section"><strong>{row.course_code} · {row.course_title}</strong><small>{row.section_name}</small></td><td data-label="Student"><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td data-label="Status"><Badge tone={row.attendance_status === "present" ? "success" : row.attendance_status === "late" ? "warning" : row.attendance_status === "absent" ? "danger" : "neutral"}>{statusLabel(row.attendance_status)}</Badge></td><td data-label="Check-in">{displayTime(row.check_in_at)}</td><td data-label="Method">{row.check_in_method?.replaceAll("_", " ") || "—"}</td><td data-label="Recorded by">{row.recorded_by_name || "System / unavailable"}</td></tr>)}
-       </tbody></table></div>}
-    </div>
-    <p className="page-subtitle">Reports use saved attendance records. Sessions without a recorded attendance entry are not counted as present or absent. Cancelled sessions are not included unless an attendance record exists.</p>
+    <section className="card report-visual-card report-course-card"><div className="report-card-heading"><div><span>COURSE OVERVIEW</span><h3>Course attendance</h3><p>Compare the recorded attendance rate across courses.</p></div></div>
+      {courseSummary.length ? <div className="report-course-visual-list">{courseSummary.map(item=><div className="report-course-visual" key={item.id}><div className="report-course-visual-top"><strong>{item.title}</strong><span>{item.total ? Math.round(item.attended/item.total*100)+"%" : "—"}</span></div><div className="report-course-track"><span style={{width:item.total ? item.attended/item.total*100+"%" : "0%"}} /></div><small>{item.attended} attended of {item.total} recorded entries</small></div>)}</div> : <p className="data-note">No course records match the current filters.</p>}
+    </section>
+    <section className="card report-records-card"><div className="section-heading"><div><h3>Attendance records</h3><p>{loading ? "Loading records…" : "Showing " + filtered.length + " of " + rows.length + " saved records."}</p></div><Badge tone={loading ? "neutral" : "success"}>{loading ? "Loading" : "Live data"}</Badge></div>
+      {loading ? <StateBlock icon="clock" title="Loading attendance report" detail="Fetching authorised attendance records from OnTells Academy."/> : filtered.length === 0 ? <StateBlock icon="file" title="No attendance records found" detail="Try a wider date range or clear the filters. Only saved attendance entries appear here."/> :
+      <div className="table-wrap"><table className="data-table"><thead><tr><th>Date</th><th>Course / Section</th><th>Student</th><th>Status</th><th>Check-in</th><th>Method</th><th>Recorded by</th></tr></thead><tbody>{filtered.map(row=><tr key={row.attendance_record_id}><td data-label="Date">{displayDate(row.session_date)}</td><td data-label="Course / Section"><strong>{row.course_code} · {row.course_title}</strong><small>{row.section_name}</small></td><td data-label="Student"><strong>{row.student_name}</strong><small>{row.student_number}</small></td><td data-label="Status"><Badge tone={row.attendance_status==="present"?"success":row.attendance_status==="late"?"warning":row.attendance_status==="absent"?"danger":"neutral"}>{statusLabel(row.attendance_status)}</Badge></td><td data-label="Check-in">{displayTime(row.check_in_at)}</td><td data-label="Method">{row.check_in_method?.replaceAll("_"," ")||"—"}</td><td data-label="Recorded by">{row.recorded_by_name||"System / unavailable"}</td></tr>)}</tbody></table></div>}
+    </section>
+    <p className="page-subtitle">This page presents saved attendance records. Sessions without a saved attendance entry are not counted as present or absent.</p>
   </div>;
 }
