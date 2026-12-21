@@ -123,7 +123,7 @@ export default function InstitutionNotificationCenter({ enabled, navigate }: Pro
               {!item.read_at && <span className="notification-unread-dot"/>}
             </button>)}
         </div>
-        <div className="notification-popover-foot"><button type="button" onClick={() => { setOpen(false); navigate("Notifications"); }}>Open notification centre <Icon name="arrow" size={13}/></button></div>
+        <div className="notification-popover-foot"><button type="button" onClick={() => { setOpen(false); navigate("Audit Logs"); }}>View full audit history <Icon name="arrow" size={13}/></button></div>
       </div>}
     </div>
     {popup && <div className="notification-alert-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) void dismissPopup(); }}>
