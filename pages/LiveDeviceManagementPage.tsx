@@ -65,13 +65,13 @@ export default function LiveDeviceManagementPage({ role }: { role: Role }) {
 
   return <>
     <div className="hero-row">
-      <div><span className="page-title">Device Management</span><span className="page-subtitle">Review new student devices and manage institution registrations.</span></div>
+      <div><span className="page-title">Device Management</span><span className="page-subtitle">Monitor institution devices, enforce student device limits and revoke suspicious devices.</span></div>
       <Action variant="secondary" icon="clock" disabled={loading || !!savingId} onClick={() => void load()}>{loading ? "Refreshing…" : "Refresh"}</Action>
     </div>
-    <div className="status-banner"><Icon name="shield"/><div><strong>Super Admin security controls</strong><span>New student devices are registered automatically and remain pending until approved. Device identity is detected by the system; users cannot rename it.</span></div><Badge tone="success">Protected</Badge></div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Super Admin security controls</strong><span>New student devices are automatically approved. Students can have up to 2 active devices; only reactivation of a previously revoked device requires review.</span></div><Badge tone="success">Protected</Badge></div>
     <div className="kpi-grid">
       <Kpi label="Registered devices" value={String(devices.length)} change="Across this institution" icon="id" tone="blue"/>
-      <Kpi label="Awaiting approval" value={String(pending)} change="New student devices" icon="clock" tone={pending ? "amber" : "green"}/>
+      <Kpi label="Reactivation reviews" value={String(pending)} change="Previously revoked devices only" icon="clock" tone={pending ? "amber" : "green"}/>
       <Kpi label="Approved devices" value={String(active)} change="Not revoked" icon="shield" tone="green"/>
       <Kpi label="Revoked devices" value={String(revoked)} change="No longer authorised" icon="alert" tone={revoked ? "amber" : "green"}/>
     </div>
@@ -80,26 +80,26 @@ export default function LiveDeviceManagementPage({ role }: { role: Role }) {
       <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
         <input className="field__control" aria-label="Search devices" placeholder="Search person, email or device…" value={search} onChange={event => setSearch(event.target.value)} style={{flex:1,minWidth:200}}/>
         <select className="field__control" aria-label="Filter device status" value={filter} onChange={event => setFilter(event.target.value)} style={{maxWidth:190}}>
-          <option value="all">All devices</option><option value="pending">Awaiting approval</option><option value="active">Approved</option><option value="revoked">Revoked</option>
+          <option value="all">All devices</option><option value="pending">Reactivation review</option><option value="active">Approved</option><option value="revoked">Revoked</option>
         </select>
       </div>
     </div>
     <div className="card device-list-card">
-      <div className="section-title"><div><span className="section-title__main">Institution device register</span><span className="page-subtitle">Includes registered student, instructor, admin and Super Admin devices.</span></div></div>
+      <div className="section-title"><div><span className="section-title__main">Institution device register</span><span className="page-subtitle">Includes registered student, instructor, admin and Super Admin devices. New student devices are approved automatically.</span></div></div>
       {loading ? <StateBlock icon="id" title="Loading institution devices" detail="Checking the protected device register."/> :
        filtered.length === 0 ? <StateBlock icon="id" title={devices.length === 0 ? "No registered devices yet" : "No matching devices"} detail={devices.length === 0 ? "Devices appear here when users sign in on a browser or phone." : "Try a different search or status filter."}/> :
        <div className="device-record-list">{filtered.map(device => <div className="device-record" key={device.id}>
          <div className="device-record__icon"><Icon name="id" size={21}/></div>
          <div className="device-record__main"><strong>{device.device_label || "Unnamed device"}</strong><span>{device.full_name} · {device.role.replaceAll("_", " ")} · {device.email}</span><small>{device.platform}{device.app_version ? " · App " + device.app_version : ""}</small><small>Last seen: {formatDate(device.last_seen_at)} · Registered: {formatDate(device.created_at)}</small></div>
          <div className="device-record__status">
-           <Badge tone={device.revoked_at ? "danger" : device.approval_status === "approved" ? "success" : device.approval_status === "pending" ? "warning" : "danger"}>{device.revoked_at ? "Revoked" : device.approval_status === "pending" ? "Awaiting approval" : device.approval_status === "approved" ? "Approved" : "Rejected"}</Badge>
-           {!device.revoked_at && device.approval_status === "pending" && <Action compact disabled={!!savingId} onClick={() => void approve(device)}>{savingId === device.id ? "Approving…" : "Approve device"}</Action>}
+           <Badge tone={device.revoked_at ? "danger" : device.approval_status === "approved" ? "success" : device.approval_status === "pending" ? "warning" : "danger"}>{device.revoked_at ? "Revoked" : device.approval_status === "pending" ? "Reactivation review" : device.approval_status === "approved" ? "Approved" : "Rejected"}</Badge>
+           {!device.revoked_at && device.approval_status === "pending" && <Action compact disabled={!!savingId} onClick={() => void approve(device)}>{savingId === device.id ? "Approving…" : "Approve reactivation"}</Action>}
            {!device.revoked_at && <Action compact variant="secondary" disabled={!!savingId || device.profile_id === ""} onClick={() => void revoke(device)}>{savingId === device.id ? "Saving…" : "Revoke"}</Action>}
            {device.approved_at && <small>Approved: {formatDate(device.approved_at)}</small>}
            {device.revoked_at && <small>Revoked: {formatDate(device.revoked_at)}</small>}
          </div>
        </div>)}</div>}
     </div>
-    <div className="security-note"><Icon name="shield"/><div><strong>Audited administrative action</strong><span>Approvals and revocations are recorded in the institution audit log. Existing device records remain approved so current users are not unexpectedly locked out.</span></div></div>
+    <div className="security-note"><Icon name="shield"/><div><strong>Audited administrative action</strong><span>Approvals and revocations are recorded in the institution audit log. New registrations are automatic. Exceptional reactivation approvals and revocations are recorded in the institution audit log.</span></div></div>
   </>;
 }
