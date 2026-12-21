@@ -92,7 +92,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
         setPhotoUrl("");
       }
 
-      if (record.role === "super_admin" && record.organisation_id) {
+      if (record.organisation_id) {
         const { data: org, error: orgError } = await supabase
           .from("organisations")
           .select("name,slug,timezone,contact_email,contact_phone,is_active")
@@ -361,8 +361,8 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
         </div>
       </section>
 
-      {isSuperAdmin && <section className="card profile-card profile-card--account">
-        <div className="section-title"><div><span className="section-title__main">Institution association</span><span className="section-title__sub">The organisation this Super Admin account is authorised to manage.</span></div></div>
+      {profile.organisation_id && <section className="card profile-card profile-card--account">
+        <div className="section-title"><div><span className="section-title__main">Institution association</span><span className="section-title__sub">The institution linked to your authenticated account.</span></div></div>
         {organisation ? <div className="profile-account-grid">
           <div><span>Institution</span><strong>{organisation.name}</strong></div>
           <div><span>Organisation code</span><strong>{organisation.slug}</strong></div>
@@ -373,6 +373,22 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
         </div> : <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>{orgMessage || "No organisation details are available for this account."}</span></div>}
       </section>}
 
+      {role === "Super Admin" && <section className="card profile-card profile-card--account">
+        <div className="section-title"><div><span className="section-title__main">Governance access</span><span className="section-title__sub">Your highest-level institutional administration responsibilities.</span></div></div>
+        <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>You can oversee institution administration, Admin accounts, institutional security policies, organisation settings and audit history. These privileges are enforced by the application and database, not by profile settings.</span></div>
+      </section>}
+      {role === "Admin" && <section className="card profile-card profile-card--account">
+        <div className="section-title"><div><span className="section-title__main">Administrative responsibilities</span><span className="section-title__sub">Your access is limited to the institution linked to your account.</span></div></div>
+        <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>You can manage student applications, student and instructor records, academic programmes, courses, sections, enrolments, schedules, attendance, reports and announcements. You cannot create or manage Admin accounts, change institution-wide security settings, or access unrestricted audit history.</span></div>
+      </section>}
+      {role === "Instructor" && <section className="card profile-card profile-card--account">
+        <div className="section-title"><div><span className="section-title__main">Teaching profile</span><span className="section-title__sub">Your teaching access follows the active assignments approved by your institution.</span></div></div>
+        <div className="profile-readonly-note"><Icon name="book" size={16}/><span>Your assigned courses, sections, students and timetable are available in My Courses, My Students and My Timetable. Attendance actions are limited to sessions you are authorised to teach.</span></div>
+      </section>}
+      {role === "Student" && <section className="card profile-card profile-card--account">
+        <div className="section-title"><div><span className="section-title__main">Learner profile</span><span className="section-title__sub">Your academic identity and access are managed by OnTells Academy.</span></div></div>
+        <div className="profile-readonly-note"><Icon name="book" size={16}/><span>Your programme, approved course enrolments, timetable, attendance history and certificates are available in your student workspace when records are assigned to your account.</span></div>
+      </section>}
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
         <form className="profile-security-form" onSubmit={changePassword}>
