@@ -69,12 +69,13 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
   }), [filtered]);
   const rate = filtered.length ? Math.round(((totals.present + totals.late) / filtered.length) * 1000) / 10 : 0;
   const weeklyTrend = useMemo(() => {
+    const rangeEnd = new Date(throughDate + "T12:00:00");
+    rangeEnd.setDate(rangeEnd.getDate() + 1);
     const buckets = Array.from({ length: 8 }, (_, index) => {
-      const start = new Date();
-      start.setHours(0,0,0,0);
-      start.setDate(start.getDate() - (7 - index) * 7);
-      const end = new Date(start);
-      end.setDate(end.getDate() + 7);
+      const end = new Date(rangeEnd);
+      end.setDate(end.getDate() - (7 - index) * 7);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 7);
       return { label: start.toLocaleDateString("en-NG", { day: "numeric", month: "short" }), start, end, total: 0, attended: 0 };
     });
     for (const row of filtered) {
@@ -86,7 +87,7 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
       }
     }
     return buckets;
-  }, [filtered]);
+  }, [filtered, throughDate]);
   const courseSummary = useMemo(() => {
     const grouped = new Map<string, { title: string; present: number; late: number; absent: number; excused: number }>();
     for (const row of filtered) {
@@ -113,14 +114,14 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
     </div>
     {error && <StateBlock icon="alert" title="Reports could not be loaded" detail={error} />}
     <div className="kpi-grid">
-      <Kpi label="Attendance rate" value={rows.length ? rate.toFixed(1) + "%" : "—"} change="Present + late ÷ recorded attendance" icon="chart" tone="blue"/>
+      <Kpi label="Attendance rate" value={filtered.length ? rate.toFixed(1) + "%" : "—"} change="Present + late ÷ recorded attendance" icon="chart" tone="blue"/>
       <Kpi label="Present" value={String(totals.present)} change="Recorded present entries" icon="check" tone="green"/>
       <Kpi label="Late" value={String(totals.late)} change="Recorded late entries" icon="clock" tone="amber"/>
       <Kpi label="Absent / Excused" value={totals.absent + " / " + totals.excused} change="Recorded absences and excusals" icon="alert" tone="coral"/>
     </div>
     <div className="analytics-grid report-analytics-grid">
       <div className="card chart-card">
-        <div className="section-heading"><div><h3>Eight-week attendance trend</h3><p>Recorded entries only · present and late count as attended.</p></div></div>
+        <div className="section-heading"><div><h3>Eight-week attendance trend</h3><p>Eight weeks ending on the selected through-date · recorded entries only.</p></div></div>
         <div className="report-weekly-chart">
           {weeklyTrend.map((week,index) => {
             const percentage = week.total ? Math.round(week.attended / week.total * 100) : 0;
