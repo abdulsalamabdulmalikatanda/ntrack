@@ -1595,6 +1595,8 @@ export default function App() {
     if(realAccount && (role==="Admin"||role==="Super Admin"||role==="Student") && active==="Awards & Certificates") return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
     if(realAccount && role==="Instructor" && active==="Class Sessions") return <LiveClassSessionsPage role="Instructor" notify={notify}/>;
     if(realAccount && role==="Instructor" && active!=="Student Approvals") return <InstructorWorkspacePage page={active} notify={notify}/>;
+    // Keep the dedicated live device screen ahead of the student workspace catch-all.
+    if(realAccount && role==="Student" && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Academic Periods") return <AcademicPeriodsPage role={role} notify={notify}/>;
@@ -1610,7 +1612,6 @@ export default function App() {
     if(realAccount && active==="Notifications") return <LiveNotificationsPage role={role}/>;
     if(realAccount && active==="Device Management" && role==="Super Admin") return <LiveDeviceManagementPage role={role}/>;
     if(realAccount && active==="Device Management" && role!=="Super Admin") return <LiveMyDevicesPage/>;
-    if(realAccount && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Super Admin" && active==="Attendance Audit History") return <LiveAttendanceAuditPage/>;
     if(realAccount && role!=="Student" && role!=="Instructor" && !["Student Approvals","Students","Instructors","Admin Management","Digital ID Management","Programmes","Courses","Sections","Instructor Assignments","Enrolments","Audit Logs","Institution Settings","Training Shifts","Device Management","My Devices","Institution QR Poster"].includes(active)) return <LiveFeaturePlaceholder page={active} role={role}/>;
     if(active==="Training Batches" && (role==="Admin"||role==="Super Admin")) return <TrainingBatchesPage batches={trainingBatches} setBatches={setTrainingBatches} shifts={trainingShifts} courses={initialAcademicCourses} role={role} notify={notify}/>;
