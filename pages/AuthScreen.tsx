@@ -13,6 +13,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
   const [programmes, setProgrammes] = useState<PublicProgramme[]>([]);
   const [catalogueCourses, setCatalogueCourses] = useState<PublicCourse[]>([]);
   const [catalogueLoading, setCatalogueLoading] = useState(false);
+  const [catalogueLoaded, setCatalogueLoaded] = useState(false);
   const [catalogueError, setCatalogueError] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -26,7 +27,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
   useEffect(() => { if (passwordRecovery) { setMode("reset"); setMessage(""); setResetPreviewSubmitted(false); } }, [passwordRecovery]);
 
   useEffect(() => {
-    if (mode !== "register" || programmes.length > 0 || catalogueLoading) return;
+    if (mode !== "register" || catalogueLoaded || catalogueLoading) return;
     let active = true;
     setCatalogueLoading(true);
     setCatalogueError("");
@@ -39,9 +40,9 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
       .catch(cause => {
         if (active) setCatalogueError(cause instanceof Error ? cause.message : "Unable to load available programmes and courses.");
       })
-      .finally(() => { if (active) setCatalogueLoading(false); });
+      .finally(() => { if (active) { setCatalogueLoading(false); setCatalogueLoaded(true); } });
     return () => { active = false; };
-  }, [mode, programmes.length, catalogueLoading]);
+  }, [mode, catalogueLoaded, catalogueLoading]);
 
   const changeMode = (next: "login" | "register" | "forgot" | "reset") => {
     setMode(next);
@@ -148,7 +149,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
           {mode !== "reset" && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
           {mode === "register" && <>
             <label className="field"><span>Programme</span><select className="field__control" value={programmeId} required disabled={catalogueLoading || Boolean(catalogueError)} onChange={event => { setProgrammeId(event.target.value); setCourseIds([]); }}><option value="">{catalogueLoading ? "Loading programmes…" : "Select your programme"}</option>{programmes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-            {catalogueError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{catalogueError}<button type="button" onClick={() => { setProgrammes([]); setCatalogueCourses([]); setCatalogueError(""); }}>Retry</button></div>}
+            {catalogueError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{catalogueError}<button type="button" onClick={() => { setProgrammes([]); setCatalogueCourses([]); setCatalogueLoaded(false); setCatalogueError(""); }}>Retry</button></div>}
             {programmeId && <fieldset className="course-picker"><legend>Course selection</legend><span className="course-picker__hint">Select the courses you are applying to enrol in.</span>{availableCourses.length === 0 ? <span className="course-picker__hint">No active courses are currently available under this programme.</span> : availableCourses.map(course => <label className="course-option" key={course.id}><input type="checkbox" checked={courseIds.includes(course.id)} onChange={() => toggleCourse(course.id)}/><span>{course.title}</span></label>)}</fieldset>}
           </>}
           {(mode === "login" || mode === "register" || mode === "reset") && <Field label="Password" value={password} placeholder={mode === "register" || mode === "reset" ? "At least 8 characters" : "Enter your password"} onChange={setPassword} secret autoComplete={mode === "login" ? "current-password" : "new-password"} required />}
