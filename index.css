@@ -2918,3 +2918,11 @@ button {
  .report-records-details > summary { padding:15px 13px; }
  .report-records-details > .table-wrap,.report-records-details > .data-note { margin:0 12px 12px; }
 }
+
+.dashboard-activity-actions { display:flex; align-items:center; gap:6px; }
+.report-detail-search { display:flex; flex-direction:column; gap:7px; margin:0 18px 14px; color:var(--muted); font-size:11px; font-weight:650; }
+.report-detail-search input { width:100%; min-height:42px; padding:0 12px; border:1px solid var(--border); border-radius:10px; background:#fbfcfe; color:var(--text); font:inherit; font-size:13px; }
+@media(max-width:700px) {
+ .dashboard-activity-actions { gap:2px; }
+ .report-detail-search { margin:0 12px 12px; }
+}
