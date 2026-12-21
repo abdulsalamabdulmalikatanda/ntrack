@@ -30,7 +30,7 @@ export default function LiveNotificationsPage({ role }: Props) {
       setError(cause instanceof Error ? cause.message : "Unable to load notifications.");
     } finally { setLoading(false); }
   }, [supportedRole]);
-  useEffect(() => { if (supportedRole) void load(); else setLoading(false); }, [load, supportedRole]);
+  useEffect(() => { void load(); }, [load]);
 
   const unread = supportedRole ? items.filter(item => !item.read_at).length : announcements.filter(item => !item.read_at).length;
   const filtered = useMemo(() => items.filter(item =>
