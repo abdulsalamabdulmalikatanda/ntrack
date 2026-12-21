@@ -3105,3 +3105,129 @@ button {
   .instructor-overview-heading .badge { align-self:flex-start; }
   .instructor-workspace .directory-card .data-table__row { grid-template-columns:minmax(0,1fr); }
 }
+
+
+/* Instructor workspace: consistent page rhythm, card padding and aligned summaries. */
+.instructor-workspace {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  gap: 22px;
+}
+.instructor-workspace > .hero-row {
+  align-items: center;
+  margin-bottom: 0;
+  padding: 2px 0 4px;
+}
+.instructor-workspace > .hero-row > div:first-child {
+  min-width: 0;
+  gap: 6px;
+}
+.instructor-workspace > .hero-row .page-title {
+  line-height: 1.2;
+}
+.instructor-workspace > .hero-row .page-subtitle {
+  max-width: 680px;
+}
+.instructor-workspace .instructor-overview-card {
+  padding: 24px;
+  gap: 0;
+}
+.instructor-workspace .instructor-overview-heading {
+  padding: 0 0 18px;
+  align-items: center;
+}
+.instructor-workspace .instructor-summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.instructor-workspace .instructor-summary-grid > div {
+  min-height: 112px;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  background: #f8f9fc;
+  border-color: #edf0f4;
+}
+.instructor-workspace .instructor-summary-grid > div > strong {
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: -.6px;
+}
+.instructor-workspace .instructor-summary-grid .page-subtitle {
+  font-size: 11px;
+  line-height: 1.4;
+}
+.instructor-workspace > .card:not(.instructor-overview-card) {
+  padding: 22px;
+}
+.instructor-workspace .directory-card {
+  padding: 0;
+}
+.instructor-workspace .directory-card .data-table {
+  margin: 0;
+}
+.instructor-workspace .directory-card .data-table__head,
+.instructor-workspace .directory-card .data-table__row {
+  padding-inline: 22px;
+}
+.instructor-workspace .directory-card .data-table__head {
+  min-height: 46px;
+}
+.instructor-workspace .directory-card .data-table__row {
+  min-height: 66px;
+}
+.instructor-workspace .directory-card .data-table__cell {
+  line-height: 1.45;
+}
+@media (max-width: 900px) {
+  .instructor-workspace { gap: 18px; }
+  .instructor-workspace .instructor-overview-card { padding: 20px; }
+  .instructor-workspace .instructor-summary-grid { gap: 11px; }
+  .instructor-workspace .instructor-summary-grid > div { padding: 15px; }
+}
+@media (max-width: 640px) {
+  .instructor-workspace { gap: 14px; }
+  .instructor-workspace > .hero-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .instructor-workspace > .hero-row .action { align-self: flex-start; }
+  .instructor-workspace .instructor-overview-card { padding: 17px; }
+  .instructor-workspace .instructor-overview-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 15px;
+  }
+  .instructor-workspace .instructor-summary-grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin-top: 14px;
+  }
+  .instructor-workspace .instructor-summary-grid > div {
+    min-height: 0;
+    padding: 14px 15px;
+  }
+  .instructor-workspace .instructor-summary-grid > div > strong { font-size: 24px; }
+  .instructor-workspace > .card:not(.instructor-overview-card) { padding: 16px; }
+  .instructor-workspace .directory-card { padding: 0; }
+  .instructor-workspace .directory-card .data-table__head,
+  .instructor-workspace .directory-card .data-table__row { padding-inline: 16px; }
+  .instructor-workspace .directory-card .data-table__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+    padding-block: 15px;
+  }
+  .instructor-workspace .directory-card .data-table__cell {
+    overflow-wrap: anywhere;
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .instructor-workspace .directory-card .data-table__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
