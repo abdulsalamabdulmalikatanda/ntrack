@@ -313,7 +313,6 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
   if (!profile) return <div className="card profile-state"><StateBlock icon="alert" title="Profile unavailable" detail={error || "Your signed-in profile could not be loaded."}/><div className="profile-state__action"><Action variant="secondary" onClick={() => void loadProfile()}>Try again</Action></div></div>;
 
   const status = profile.is_active ? profile.approval_status === "approved" ? "Active" : profile.approval_status : "Inactive";
-  const isSuperAdmin = role === "Super Admin";
   return <div className="profile-page">
     <div className="hero-row">
       <div><span className="page-title">My Profile</span><span className="page-subtitle">Manage your personal account details for OnTells Academy.</span></div>
