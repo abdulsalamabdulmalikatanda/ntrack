@@ -46,7 +46,7 @@ export default function LiveMyDevicesPage() {
   return <>
     <div className="hero-row">
       <div><span className="page-title">My Devices</span><span className="page-subtitle">Devices registered to your OnTells Academy account.</span></div>
-      <Action variant="secondary" icon="refresh" disabled={loading || registering} onClick={() => void load()}>Refresh</Action>
+      <Action variant="secondary" icon="clock" disabled={loading || registering} onClick={() => void load()}>Refresh</Action>
     </div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Account device register</strong><span>OnTells stores a random installation identifier as a one-way hash. It does not collect device location or a hardware serial number.</span></div><Badge tone="success">Private to you</Badge></div>
     <div className="card" style={{padding:16,marginBottom:14}}>
