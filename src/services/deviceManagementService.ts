@@ -4,10 +4,12 @@ export type RegisteredDevice = {
   id: string; profile_id: string; full_name: string; email: string; role: string;
   platform: string; device_label: string | null; app_version: string | null;
   last_seen_at: string; revoked_at: string | null; created_at: string;
+  approval_status: "pending" | "approved" | "rejected"; approved_at: string | null;
 };
 export type MyRegisteredDevice = {
   id: string; platform: string; device_label: string | null; app_version: string | null;
   last_seen_at: string; revoked_at: string | null; created_at: string;
+  approval_status: "pending" | "approved" | "rejected"; approved_at: string | null;
 };
 const INSTALLATION_STORAGE_KEY = "ontells.device-installation.v1";
 const WEB_APP_VERSION = "web";
@@ -26,6 +28,9 @@ async function hashInstallationId(installationId: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(installationId));
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
 }
+export async function getCurrentDeviceInstallationHash(): Promise<string> {
+  return hashInstallationId(getInstallationId());
+}
 function getDeviceDescription(): { platform: "web" | "android" | "ios"; label: string } {
   const ua = navigator.userAgent;
   const isIOS = ua.includes("iPhone") || ua.includes("iPad") || ua.includes("iPod") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -36,7 +41,7 @@ function getDeviceDescription(): { platform: "web" | "android" | "ios"; label: s
   return { platform, label: os + " · " + browser };
 }
 export async function registerCurrentDevice(): Promise<MyRegisteredDevice> {
-  const installationIdHash = await hashInstallationId(getInstallationId());
+  const installationIdHash = await getCurrentDeviceInstallationHash();
   const device = getDeviceDescription();
   const { data, error } = await getSupabaseClient().rpc("register_current_device", {
     p_installation_id_hash: installationIdHash, p_platform: device.platform,
@@ -48,14 +53,21 @@ export async function registerCurrentDevice(): Promise<MyRegisteredDevice> {
   return result as MyRegisteredDevice;
 }
 export async function listMyRegisteredDevices(): Promise<MyRegisteredDevice[]> {
-  const { data, error } = await getSupabaseClient().rpc("list_my_device_registrations");
+  const { data, error } = await getSupabaseClient().rpc("list_my_device_registrations_with_approval");
   if (error) throw error;
   return (data ?? []) as MyRegisteredDevice[];
 }
 export async function listInstitutionRegisteredDevices(): Promise<RegisteredDevice[]> {
-  const { data, error } = await getSupabaseClient().rpc("list_institution_device_registrations");
+  const { data, error } = await getSupabaseClient().rpc("list_institution_device_approvals");
   if (error) throw error;
   return (data ?? []) as RegisteredDevice[];
+}
+export async function approveInstitutionDevice(deviceId: string): Promise<string> {
+  const { data, error } = await getSupabaseClient().rpc("approve_institution_device", { p_device_id: deviceId });
+  if (error) throw error;
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!result?.approved_at) throw new Error("The device approval was not confirmed by the database.");
+  return result.approved_at as string;
 }
 export async function revokeInstitutionDevice(deviceId: string): Promise<string> {
   const { data, error } = await getSupabaseClient().rpc("revoke_institution_device", { p_device_id: deviceId });
