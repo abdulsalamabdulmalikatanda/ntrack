@@ -4,6 +4,9 @@ export type InstitutionOverview = {
   active_instructors: number;
   active_classes: number;
   sessions_today: number;
+  pending_approvals: number;
+  attendance_today: { present: number; late: number; absent: number; excused: number; recorded: number };
+  upcoming_sessions: number;
 };
 
 export type InstitutionStudent = {
