@@ -4,6 +4,10 @@ import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle } from "../com
 import { users } from "../data/demoData";
 import type { InstitutionOverview } from "../src/services/institutionWorkspaceService";
 import { listMyCertificates } from "../src/services/awardService";
+import { getSupabaseClient } from "../src/lib/supabase";
+import { listMyAttendanceHistory, type MyAttendanceHistoryRow } from "../src/services/myAttendanceHistoryService";
+import { listMyTimetable, type MyTimetableEntry } from "../src/services/myTimetableService";
+import { getInstructorWorkspace, type InstructorWorkspaceData } from "../src/services/instructorWorkspaceService";
 
 const sessionRows = [
   ["CSC-201", "Computer Studies", "Today · 09:00", "34 / 42", "In progress"],
@@ -31,6 +35,13 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
   const [studentCertificates, setStudentCertificates] = useState<StudentDashboardCertificate[]>([]);
   const [studentCertificatesLoading, setStudentCertificatesLoading] = useState(false);
   const [studentCertificatesError, setStudentCertificatesError] = useState("");
+  const [studentAttendance, setStudentAttendance] = useState<MyAttendanceHistoryRow[]>([]);
+  const [studentTimetable, setStudentTimetable] = useState<MyTimetableEntry[]>([]);
+  const [studentWorkspaceLoading, setStudentWorkspaceLoading] = useState(false);
+  const [studentWorkspaceError, setStudentWorkspaceError] = useState("");
+  const [instructorWorkspace, setInstructorWorkspace] = useState<InstructorWorkspaceData | null>(null);
+  const [instructorWorkspaceLoading, setInstructorWorkspaceLoading] = useState(false);
+  const [instructorWorkspaceError, setInstructorWorkspaceError] = useState("");
   useEffect(() => {
     if (!isLiveAccount || role !== "Student") return;
     let active = true;
@@ -45,40 +56,98 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     });
     return () => { active = false; };
   }, [isLiveAccount, role]);
+  useEffect(() => {
+    if (!isLiveAccount || role !== "Student") return;
+    let active = true;
+    setStudentWorkspaceLoading(true);
+    setStudentWorkspaceError("");
+    const today = new Date();
+    const fromDate = [today.getFullYear(), String(today.getMonth()+1).padStart(2,"0"), String(today.getDate()).padStart(2,"0")].join("-");
+    const start = new Date(today.getTime() - 29 * 86400000);
+    const since = [start.getFullYear(), String(start.getMonth()+1).padStart(2,"0"), String(start.getDate()).padStart(2,"0")].join("-");
+    void Promise.all([
+      listMyAttendanceHistory({ fromDate: since, throughDate: fromDate }),
+      listMyTimetable(),
+    ]).then(([attendance, timetable]) => {
+      if (active) { setStudentAttendance(attendance); setStudentTimetable(timetable); }
+    }).catch(error => {
+      if (active) setStudentWorkspaceError(error instanceof Error ? error.message : "Unable to load your learning summary.");
+    }).finally(() => { if (active) setStudentWorkspaceLoading(false); });
+    return () => { active = false; };
+  }, [isLiveAccount, role]);
+
+  useEffect(() => {
+    if (!isLiveAccount || role !== "Instructor") return;
+    let active = true;
+    setInstructorWorkspaceLoading(true);
+    setInstructorWorkspaceError("");
+    void getSupabaseClient().auth.getSession().then(({ data }) => {
+      if (!data.session?.access_token) throw new Error("Your session has expired. Sign in again.");
+      return getInstructorWorkspace(data.session.access_token);
+    }).then(data => { if (active) setInstructorWorkspace(data); })
+      .catch(error => { if (active) setInstructorWorkspaceError(error instanceof Error ? error.message : "Unable to load your teaching summary."); })
+      .finally(() => { if (active) setInstructorWorkspaceLoading(false); });
+    return () => { active = false; };
+  }, [isLiveAccount, role]);
+
   const firstName = (displayName || users[role].name).split(" ")[0].replace("Dr.", "").trim();
   if (liveOverview && role === "Super Admin") return <>
     <div className="hero-row"><div><span className="page-title">Institutional oversight</span><span className="page-subtitle">Live institutional overview for {liveOverview.organisation.name}.</span></div></div>
     <div className="kpi-grid">
-      <Kpi label="Active students" value={String(liveOverview.active_students)} change="Live OnTells records" icon="users" tone="coral"/>
+      <Kpi label="Active students" value={String(liveOverview.active_students)} change="Live student records" icon="users" tone="coral"/>
       <Kpi label="Active instructors" value={String(liveOverview.active_instructors)} change="Live staff records" icon="person" tone="amber"/>
-      <Kpi label="Active classes" value={String(liveOverview.active_classes)} change="Live academic records" icon="book" tone="blue"/>
-      <Kpi label="Sessions today" value={String(liveOverview.sessions_today)} change="Current institution schedule" icon="calendar" tone="green"/>
+      <Kpi label="Active Sections" value={String(liveOverview.active_classes)} change="Planned and active Sections" icon="book" tone="blue"/>
+      <Kpi label="Sessions today" value={String(liveOverview.sessions_today)} change="Scheduled for today" icon="calendar" tone="green"/>
+    </div>
+    <div className="kpi-grid">
+      <Kpi label="Pending applications" value={String(liveOverview.pending_approvals)} change="Awaiting student review" icon="alert" tone="amber"/>
+      <Kpi label="Upcoming sessions" value={String(liveOverview.upcoming_sessions)} change="Next seven days" icon="clock" tone="blue"/>
+      <Kpi label="Present today" value={String(liveOverview.attendance_today.present)} change="Recorded present entries" icon="check" tone="green"/>
+      <Kpi label="Late today" value={String(liveOverview.attendance_today.late)} change="Recorded late entries" icon="clock" tone="coral"/>
     </div>
     <div className="analytics-grid">
-      <div className="card quick-card"><SectionTitle title="Live institutional directories" subtitle="Records retrieved from the OnTells workspace"/>
-        <Quick icon="users" title="Student directory" detail={liveOverview.active_students + " active student records"} action="Open" onClick={() => navigate("Students")}/>
-        <Quick icon="person" title="Instructor directory" detail={liveOverview.active_instructors + " active instructor records"} action="Open" onClick={() => navigate("Instructors")}/>
+      <div className="card quick-card"><SectionTitle title="Today's recorded attendance" subtitle="Counts reflect saved records only; unrecorded students are not assumed absent."/>
+        <div className="dashboard-stat-row"><span>Present</span><strong>{liveOverview.attendance_today.present}</strong></div>
+        <div className="dashboard-stat-row"><span>Late</span><strong>{liveOverview.attendance_today.late}</strong></div>
+        <div className="dashboard-stat-row"><span>Absent</span><strong>{liveOverview.attendance_today.absent}</strong></div>
+        <div className="dashboard-stat-row"><span>Excused</span><strong>{liveOverview.attendance_today.excused}</strong></div>
+        <div className="dashboard-stat-row"><span>Total recorded</span><strong>{liveOverview.attendance_today.recorded}</strong></div>
       </div>
-      <div className="card quick-card"><SectionTitle title="Workspace connection" subtitle="Current backend integration status"/>
-        <div className="data-note">Authentication and the institutional overview are connected. Student and instructor directories are read from live OnTells records. Other modules will be enabled after their database and permission workflows are connected.</div>
+      <div className="card quick-card"><SectionTitle title="Institutional priorities" subtitle="Live operational shortcuts"/>
+        <Quick icon="users" title="Student applications" detail={liveOverview.pending_approvals + " pending applications"} action="Review" onClick={() => navigate("Student Approvals")}/>
+        <Quick icon="calendar" title="Class sessions" detail={liveOverview.sessions_today + " sessions scheduled today"} action="Open" onClick={() => navigate("Class Sessions")}/>
+        <Quick icon="chart" title="Attendance reports" detail="Review recorded attendance and trends" action="View" onClick={() => navigate("Reports & Analytics")}/>
+        <Quick icon="file" title="Audit trail" detail="Review institutional changes" action="Open" onClick={() => navigate("Audit Logs")}/>
       </div>
     </div>
   </>;
   if (liveOverview && role === "Admin") return <>
     <div className="hero-row"><div><span className="page-title">Good day, {firstName}</span><span className="page-subtitle">Live operational overview for {liveOverview.organisation.name}.</span></div></div>
     <div className="kpi-grid">
-      <Kpi label="Active students" value={String(liveOverview.active_students)} change="Live OnTells records" icon="users" tone="coral"/>
+      <Kpi label="Active students" value={String(liveOverview.active_students)} change="Live student records" icon="users" tone="coral"/>
       <Kpi label="Active instructors" value={String(liveOverview.active_instructors)} change="Live staff records" icon="person" tone="amber"/>
-      <Kpi label="Active classes" value={String(liveOverview.active_classes)} change="Live academic records" icon="book" tone="blue"/>
-      <Kpi label="Sessions today" value={String(liveOverview.sessions_today)} change="Current institution schedule" icon="calendar" tone="green"/>
+      <Kpi label="Active Sections" value={String(liveOverview.active_classes)} change="Planned and active Sections" icon="book" tone="blue"/>
+      <Kpi label="Sessions today" value={String(liveOverview.sessions_today)} change="Scheduled for today" icon="calendar" tone="green"/>
+    </div>
+    <div className="kpi-grid">
+      <Kpi label="Pending applications" value={String(liveOverview.pending_approvals)} change="Awaiting student review" icon="alert" tone="amber"/>
+      <Kpi label="Upcoming sessions" value={String(liveOverview.upcoming_sessions)} change="Next seven days" icon="clock" tone="blue"/>
+      <Kpi label="Present today" value={String(liveOverview.attendance_today.present)} change="Recorded present entries" icon="check" tone="green"/>
+      <Kpi label="Late today" value={String(liveOverview.attendance_today.late)} change="Recorded late entries" icon="clock" tone="coral"/>
     </div>
     <div className="analytics-grid">
-      <div className="card quick-card"><SectionTitle title="Daily administration" subtitle="Live institutional records"/>
-        <Quick icon="users" title="Student directory" detail={liveOverview.active_students + " active student records"} action="Open" onClick={() => navigate("Students")}/>
-        <Quick icon="person" title="Instructor directory" detail={liveOverview.active_instructors + " active instructor records"} action="Open" onClick={() => navigate("Instructors")}/>
+      <div className="card quick-card"><SectionTitle title="Today's recorded attendance" subtitle="Counts reflect saved records only; unrecorded students are not assumed absent."/>
+        <div className="dashboard-stat-row"><span>Present</span><strong>{liveOverview.attendance_today.present}</strong></div>
+        <div className="dashboard-stat-row"><span>Late</span><strong>{liveOverview.attendance_today.late}</strong></div>
+        <div className="dashboard-stat-row"><span>Absent</span><strong>{liveOverview.attendance_today.absent}</strong></div>
+        <div className="dashboard-stat-row"><span>Excused</span><strong>{liveOverview.attendance_today.excused}</strong></div>
+        <div className="dashboard-stat-row"><span>Total recorded</span><strong>{liveOverview.attendance_today.recorded}</strong></div>
       </div>
-      <div className="card quick-card"><SectionTitle title="Workspace connection" subtitle="Current backend integration status"/>
-        <div className="data-note">Your account is connected to the OnTells workspace. Other operational modules will appear when their live database workflows and role permissions are ready.</div>
+      <div className="card quick-card"><SectionTitle title="Institutional priorities" subtitle="Live operational shortcuts"/>
+        <Quick icon="users" title="Student applications" detail={liveOverview.pending_approvals + " pending applications"} action="Review" onClick={() => navigate("Student Approvals")}/>
+        <Quick icon="calendar" title="Class sessions" detail={liveOverview.sessions_today + " sessions scheduled today"} action="Open" onClick={() => navigate("Class Sessions")}/>
+        <Quick icon="chart" title="Attendance reports" detail="Review recorded attendance and trends" action="View" onClick={() => navigate("Reports & Analytics")}/>
+        <Quick icon="file" title="Institution audit trail" detail="Review institutional changes" action="Open" onClick={() => navigate("Audit Logs")}/>
       </div>
     </div>
   </>;
@@ -87,7 +156,22 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     return <>
       <div className="hero-row"><div><span className="page-title">Welcome, {firstName}</span><span className="page-subtitle">Your OnTells Academy learning and achievement overview.</span></div><Action variant="secondary" icon="award" onClick={() => navigate("Awards & Certificates")}>My awards</Action></div>
       <div className="kpi-grid">
+        <Kpi label="Attendance rate" value={studentAttendance.length ? (Math.round((studentAttendance.filter(row => row.attendance_status === "present" || row.attendance_status === "late").length / studentAttendance.length) * 1000) / 10).toFixed(1) + "%" : "—"} change="Present + late ÷ recorded entries · last 30 days" icon="chart" tone="blue"/>
+        <Kpi label="Recorded sessions" value={String(studentAttendance.length)} change="Last 30 days" icon="calendar" tone="green"/>
+        <Kpi label="My courses" value={String(studentTimetable.length)} change="Published timetable entries" icon="book" tone="coral"/>
         <Kpi label="Awards earned" value={String(issued.length)} change="Approved certificates" icon="award" tone="amber"/>
+      </div>
+      {studentWorkspaceError && <div className="data-note">{studentWorkspaceError}</div>}
+      {studentWorkspaceLoading && <div className="data-note">Loading your attendance and timetable summary…</div>}
+      <div className="analytics-grid">
+        <div className="card quick-card"><SectionTitle title="Upcoming classes" subtitle="From your published timetable"/>
+          {studentTimetable.flatMap(entry => entry.sessions.filter(session => session.status !== "cancelled" && session.status !== "finalized" && new Date(session.ends_at).getTime() >= Date.now()).map(session => ({entry,session}))).sort((a,b)=>a.session.starts_at.localeCompare(b.session.starts_at)).slice(0,4).map(({entry,session}) => <Quick key={session.id} icon="calendar" title={entry.course_code + " · " + entry.course_title} detail={entry.section_name + " · " + new Date(session.starts_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})} action="Timetable" onClick={() => navigate("My Timetable")}/> )}
+          {!studentWorkspaceLoading && studentTimetable.length === 0 && <div className="data-note">No published timetable entries are available yet.</div>}
+        </div>
+        <div className="card quick-card"><SectionTitle title="Attendance snapshot" subtitle="Your recorded attendance in the last 30 days"/>
+          {(["present","late","absent","excused"] as const).map(status => <div className="dashboard-stat-row" key={status}><span>{status.charAt(0).toUpperCase()+status.slice(1)}</span><strong>{studentAttendance.filter(row=>row.attendance_status===status).length}</strong></div>)}
+          <Quick icon="clock" title="Full attendance history" detail="Review your saved attendance records" action="Open" onClick={() => navigate("Session History")}/>
+        </div>
       </div>
       <div className="card quick-card">
         <SectionTitle title="My awards & certificates" subtitle="Awards approved by your administrator appear here." action={<Action variant="ghost" compact onClick={() => navigate("Awards & Certificates")}>View all <Icon name="arrow" size={15}/></Action>}/>
@@ -102,7 +186,42 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       </div>
     </>;
   }
-  if (isLiveAccount) return <div className="card directory-card"><SectionTitle title="Live workspace setup" subtitle="This role is authenticated, but its live dashboard data has not been connected yet."/><div className="data-note">Your live course, timetable and attendance workspace will appear here once those services are connected to OnTells records.</div></div>;
+  if (isLiveAccount && role === "Instructor") {
+    const batches = instructorWorkspace?.batches ?? [];
+    const students = new Set(batches.flatMap(batch => batch.students.map(item => item.student_profile_id))).size;
+    const sessions = batches.flatMap(batch => batch.sessions);
+    const records = instructorWorkspace?.attendance ?? [];
+    const upcoming = sessions.filter(session => session.status !== "cancelled" && session.status !== "finalized" && new Date(session.ends_at).getTime() >= Date.now()).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).slice(0,4);
+    const present = records.filter(row => row.attendance_status === "present").length;
+    const late = records.filter(row => row.attendance_status === "late").length;
+    const recorded = records.length;
+    const rate = recorded ? ((present + late) / recorded * 100).toFixed(1) + "%" : "—";
+    return <>
+      <div className="hero-row"><div><span className="page-title">Welcome, {firstName}</span><span className="page-subtitle">Your assigned teaching activity and student attendance.</span></div><Action variant="secondary" icon="arrow" onClick={() => navigate("My Timetable")}>My timetable</Action></div>
+      {instructorWorkspaceError && <div className="data-note">{instructorWorkspaceError}</div>}
+      {instructorWorkspaceLoading && <div className="data-note">Loading your assigned teaching records…</div>}
+      <div className="kpi-grid">
+        <Kpi label="Assigned Sections" value={String(batches.length)} change="Active teaching assignments" icon="book" tone="blue"/>
+        <Kpi label="Assigned students" value={String(students)} change="Unique active enrolments" icon="users" tone="coral"/>
+        <Kpi label="Upcoming sessions" value={String(upcoming.length)} change="Next generated sessions shown below" icon="calendar" tone="amber"/>
+        <Kpi label="Recorded attendance rate" value={rate} change="Present + late ÷ recorded entries" icon="chart" tone="green"/>
+      </div>
+      <div className="analytics-grid">
+        <div className="card quick-card"><SectionTitle title="Upcoming teaching sessions" subtitle="Only sessions from your active assigned Sections"/>
+          {upcoming.map(session => { const batch=batches.find(item=>item.sessions.some(candidate=>candidate.id===session.id)); return <Quick key={session.id} icon="calendar" title={batch?.course?.code+" · "+(batch?.course?.title ?? "Class session")} detail={(batch?.display_name ?? "Assigned Section")+" · "+new Date(session.starts_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})} action="Open" onClick={()=>navigate("Class Sessions")}/>; })}
+          {!instructorWorkspaceLoading && upcoming.length===0 && <div className="data-note">No upcoming generated sessions are available for your active assignments.</div>}
+        </div>
+        <div className="card quick-card"><SectionTitle title="Teaching overview" subtitle="Based on your assigned Sections"/>
+          <div className="dashboard-stat-row"><span>Recorded present</span><strong>{present}</strong></div>
+          <div className="dashboard-stat-row"><span>Recorded late</span><strong>{late}</strong></div>
+          <div className="dashboard-stat-row"><span>All attendance records</span><strong>{recorded}</strong></div>
+          <Quick icon="users" title="My students" detail={students+" students across your Sections"} action="View" onClick={()=>navigate("My Students")}/>
+          <Quick icon="chart" title="Attendance reports" detail="Review your assigned Section records" action="Open" onClick={()=>navigate("Reports")}/>
+        </div>
+      </div>
+    </>;
+  }
+  if (isLiveAccount) return <div className="card directory-card"><SectionTitle title="Live workspace setup" subtitle="This role's live dashboard is not yet connected."/><div className="data-note">Your live workspace data is not available for this role yet.</div></div>;
 
   const action = role === "Student" ? ["Check in now","Check In","scan"] : role === "Instructor" ? ["Open scanner","QR Attendance Scanner","scan"] : ["Open attendance", role === "Admin" ? "Attendance Management" : "Attendance","plus"];
   if (role === "Super Admin") return <>
