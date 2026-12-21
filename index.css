@@ -2776,3 +2776,23 @@ button {
  .certificate.certificate--premium { min-height:95vh; box-shadow:none !important; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
  .certificate-print-overlay .modal__actions { display:none !important; }
 }
+
+/* Live dashboard and attendance analytics */
+.dashboard-stat-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line,#eceef2); color:var(--muted,#687386); font-size:13px; }
+.dashboard-stat-row:last-child { border-bottom:0; }
+.dashboard-stat-row strong { color:var(--ink,#202b3c); font-size:15px; font-variant-numeric:tabular-nums; }
+.report-weekly-chart { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); align-items:end; gap:10px; min-height:190px; padding:18px 4px 4px; }
+.report-week-column { display:flex; min-width:0; height:170px; flex-direction:column; justify-content:flex-end; align-items:center; gap:7px; }
+.report-week-column strong { color:var(--ink,#202b3c); font-size:11px; }
+.report-week-column small { color:var(--muted,#7b8493); font-size:10px; white-space:nowrap; }
+.report-week-bar { display:flex; align-items:flex-end; width:min(100%,34px); height:125px; overflow:hidden; border-radius:8px 8px 3px 3px; background:#eef1f5; }
+.report-week-bar span { display:block; width:100%; min-height:0; border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,#4c8bce,#2865a5); transition:height .2s ease; }
+.report-course-row { display:flex; flex-direction:column; gap:5px; padding:12px 0; border-bottom:1px solid var(--line,#eceef2); }
+.report-course-row:last-child { border-bottom:0; }
+.report-course-row strong { color:var(--ink,#202b3c); font-size:12px; }
+.report-course-row span { color:var(--muted,#7b8493); font-size:11px; line-height:1.5; }
+@media(max-width:700px) {
+ .report-weekly-chart { gap:5px; }
+ .report-week-column small { font-size:9px; }
+ .report-week-bar { width:min(100%,25px); }
+}
