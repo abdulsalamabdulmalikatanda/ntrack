@@ -242,12 +242,12 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
             {selected.cancellation_reason && <div className="form-message info">Cancellation reason: {selected.cancellation_reason}</div>}
             <div className="data-note"><Icon name="scan" size={15}/> Students use the single Institution QR Poster for every class. This session opens and closes attendance according to its timetable.</div>
             <div className="session-actions">
-              {(selected.status === "closed" || selected.status === "finalized") && !selected.attendance_finalized_at && (
+              {role !== "Instructor" && (selected.status === "closed" || selected.status === "finalized") && !selected.attendance_finalized_at && (
                 <Action disabled={finalizeBusy} onClick={() => void handleFinalize()}>
                   {finalizeBusy ? "Finalising…" : "Finalise attendance"}
                 </Action>
               )}
-              {["scheduled", "open", "closed"].includes(selected.status) && !selected.attendance_finalized_at && (
+              {role !== "Instructor" && ["scheduled", "open", "closed"].includes(selected.status) && !selected.attendance_finalized_at && (
                 <Action variant="danger" disabled={cancelBusy} onClick={() => { setCancelTarget(selected); setCancelReason(""); }}>
                   Cancel session
                 </Action>
