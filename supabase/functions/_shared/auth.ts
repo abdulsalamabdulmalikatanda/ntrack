@@ -18,7 +18,7 @@ export async function requireAdmin(
   req: Request,
   origin: string | null,
 ): Promise<{ value: AuthenticatedAdmin; response?: never } | { value?: never; response: Response }> {
-  const match = (req.headers.get("Authorization") ?? "").match(/^Bearer\\s+(.+)$/i);
+  const match = (req.headers.get("Authorization") ?? "").match(/^Bearer\s+(.+)$/i);
   if (!match?.[1]) {
     return { response: errorResponse("UNAUTHENTICATED", "A valid signed-in session is required.", 401, origin) };
   }
