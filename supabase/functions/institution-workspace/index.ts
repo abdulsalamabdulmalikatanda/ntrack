@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
       console.error("Institution workspace organisation lookup failed", organisationError?.code);
       return errorResponse("ORGANISATION_NOT_FOUND", "The institution workspace is not configured.", 404, origin);
     }
-    if (reviewer.role === "admin" && reviewer.organisation_id !== organisation.id) {
+    if (reviewer.organisation_id !== organisation.id) {
       return errorResponse("FORBIDDEN", "You are not assigned to this institution.", 403, origin);
     }
 
