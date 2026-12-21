@@ -27,7 +27,7 @@ export default function LiveMyDevicesPage() {
     setRequestingReview(true); setError(""); setMessage("");
     try {
       await requestCurrentDeviceReactivation();
-      setMessage("Your request has been sent. This device is pending Super Admin approval; QR attendance remains unavailable until approval.");
+      setMessage("Your request has been sent. Your previously revoked device is awaiting Super Admin review; QR attendance remains unavailable until it is reactivated.");
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to request device review."); }
     finally { setRequestingReview(false); }
@@ -38,8 +38,8 @@ export default function LiveMyDevicesPage() {
     try {
       const device = await registerCurrentDevice();
       setMessage(device.approval_status === "pending"
-        ? "This device is registered. It is waiting for your institution Super Admin to approve it."
-        : "This device is registered to your OnTells account.");
+        ? "This device is registered and automatically approved."
+        : "This device is registered and automatically approved for your OnTells account.");
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to register this device."); }
     finally { setRegistering(false); }
@@ -47,7 +47,7 @@ export default function LiveMyDevicesPage() {
 
   return <>
     <div className="hero-row">
-      <div><span className="page-title">My Devices</span><span className="page-subtitle">Devices registered to your OnTells Academy account.</span></div>
+      <div><span className="page-title">My Devices</span><span className="page-subtitle">Devices registered to your OnTells Academy account (maximum 2 active devices).</span></div>
       <Action variant="secondary" icon="clock" disabled={loading || registering} onClick={() => void load()}>Refresh</Action>
     </div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Automatic device identification</strong><span>OnTells detects the operating system and browser. It stores a one-way hash of a random installation identifier, not your location or hardware serial number.</span></div><Badge tone="success">Private to you</Badge></div>
@@ -61,7 +61,7 @@ export default function LiveMyDevicesPage() {
     {error && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}<Action compact variant="secondary" onClick={() => void load()}>Retry</Action></div>}
     {devices.some(device => !!device.revoked_at) && <div className="card" style={{padding:16,marginBottom:14}}>
       <div className="hero-row" style={{marginBottom:0}}>
-        <div><strong>Previously revoked device?</strong><div className="page-subtitle">If this is the same browser or app installation that was revoked, you can ask your Super Admin to review it again.</div></div>
+        <div><strong>Previously revoked device?</strong><div className="page-subtitle">A device revoked by your institution requires Super Admin review before it can be used again.</div></div>
         <Action icon="shield" disabled={requestingReview} onClick={() => void requestReview()}>{requestingReview ? "Sending request…" : "Request device review"}</Action>
       </div>
     </div>}
@@ -75,6 +75,6 @@ export default function LiveMyDevicesPage() {
          <div className="device-record__status"><Badge tone={device.revoked_at ? "danger" : device.approval_status === "approved" ? "success" : device.approval_status === "pending" ? "warning" : "danger"}>{device.revoked_at ? "Revoked" : device.approval_status === "pending" ? "Awaiting approval" : device.approval_status === "approved" ? "Approved" : "Not approved"}</Badge>{device.revoked_at && <small>Revoked: {formatDate(device.revoked_at)}</small>}</div>
        </div>)}</div>}
     </div>
-    <div className="security-note"><Icon name="shield"/><div><strong>New device review</strong><span>New student devices are marked as awaiting approval. If your current device was revoked, request a review above. The Super Admin must approve it before QR attendance is available again. Contact the institution if a device is not recognised or if you need help.</span></div></div>
+    <div className="security-note"><Icon name="shield"/><div><strong>New device review</strong><span>New student devices are automatically approved, up to 2 active devices per student. Only a previously revoked device needs Super Admin review before QR attendance is restored. Contact the institution if a device is not recognised or if you need help.</span></div></div>
   </>;
 }
