@@ -46,7 +46,10 @@ Deno.serve(async (req: Request) => {
 
     if (resource === "overview") {
       const today = localDate(organisation.timezone ?? "Africa/Lagos");
-      const [students, instructors, batches, sessions] = await Promise.all([
+      const tomorrow = new Date(`${today}T12:00:00Z`);
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 7);
+      const throughDate = tomorrow.toISOString().slice(0, 10);
+      const [students, instructors, batches, sessions, pending, todaySessions, upcoming] = await Promise.all([
         supabaseAdmin.from("student_profiles").select("profile_id", { count: "exact", head: true })
           .eq("organisation_id", organisation.id).eq("status", "active"),
         supabaseAdmin.from("profiles").select("id", { count: "exact", head: true })
@@ -55,11 +58,31 @@ Deno.serve(async (req: Request) => {
           .eq("organisation_id", organisation.id).in("status", ["planned", "active"]),
         supabaseAdmin.from("batch_sessions").select("id", { count: "exact", head: true })
           .eq("organisation_id", organisation.id).eq("session_date", today),
+        supabaseAdmin.from("student_registrations").select("id", { count: "exact", head: true })
+          .eq("organisation_id", organisation.id).eq("status", "pending"),
+        supabaseAdmin.from("batch_sessions").select("id")
+          .eq("organisation_id", organisation.id).eq("session_date", today),
+        supabaseAdmin.from("batch_sessions").select("id", { count: "exact", head: true })
+          .eq("organisation_id", organisation.id).gt("session_date", today).lte("session_date", throughDate)
+          .in("status", ["scheduled", "open"]),
       ]);
-      const failed = [students, instructors, batches, sessions].find((result) => result.error);
+      const failed = [students, instructors, batches, sessions, pending, todaySessions, upcoming].find((result) => result.error);
       if (failed?.error) {
         console.error("Institution workspace overview query failed", failed.error.code);
         return errorResponse("OVERVIEW_LOAD_FAILED", "Unable to load institutional overview.", 500, origin);
+      }
+      const todaySessionIds = (todaySessions.data ?? []).map((row: { id: string }) => row.id);
+      const { data: attendanceRows, error: attendanceError } = todaySessionIds.length
+        ? await supabaseAdmin.from("attendance_records").select("attendance_status")
+            .eq("organisation_id", organisation.id).in("session_id", todaySessionIds)
+        : { data: [], error: null };
+      if (attendanceError) {
+        console.error("Institution attendance summary query failed", attendanceError.code);
+        return errorResponse("OVERVIEW_LOAD_FAILED", "Unable to load today's attendance summary.", 500, origin);
+      }
+      const attendance = { present: 0, late: 0, absent: 0, excused: 0 };
+      for (const row of attendanceRows ?? []) {
+        if (row.attendance_status in attendance) attendance[row.attendance_status as keyof typeof attendance] += 1;
       }
       return jsonResponse({
         success: true,
@@ -69,6 +92,9 @@ Deno.serve(async (req: Request) => {
           active_instructors: instructors.count ?? 0,
           active_classes: batches.count ?? 0,
           sessions_today: sessions.count ?? 0,
+          pending_approvals: pending.count ?? 0,
+          attendance_today: { ...attendance, recorded: attendance.present + attendance.late + attendance.absent + attendance.excused },
+          upcoming_sessions: upcoming.count ?? 0,
         },
       }, 200, origin);
     }
