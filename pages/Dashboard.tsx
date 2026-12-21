@@ -45,6 +45,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
   const [institutionActivity, setInstitutionActivity] = useState<InstitutionActivity[]>([]);
   const [institutionActivityLoading, setInstitutionActivityLoading] = useState(false);
   const [institutionActivityError, setInstitutionActivityError] = useState("");
+  const [activityRefresh, setActivityRefresh] = useState(0);
   useEffect(() => {
     if (!isLiveAccount || role !== "Student") return;
     let active = true;
@@ -97,16 +98,20 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
   useEffect(() => {
     if (!isLiveAccount || role !== "Super Admin") return;
     let active = true;
-    setInstitutionActivityLoading(true);
-    setInstitutionActivityError("");
-    void getSupabaseClient().auth.getSession().then(({ data }) => {
-      if (!data.session?.access_token) throw new Error("Your session has expired. Sign in again.");
-      return listInstitutionActivity(data.session.access_token);
-    }).then(records => { if (active) setInstitutionActivity(records); })
-      .catch(error => { if (active) setInstitutionActivityError(error instanceof Error ? error.message : "Unable to load institutional updates."); })
-      .finally(() => { if (active) setInstitutionActivityLoading(false); });
-    return () => { active = false; };
-  }, [isLiveAccount, role]);
+    const loadActivity = () => {
+      setInstitutionActivityLoading(true);
+      setInstitutionActivityError("");
+      void getSupabaseClient().auth.getSession().then(({ data }) => {
+        if (!data.session?.access_token) throw new Error("Your session has expired. Sign in again.");
+        return listInstitutionActivity(data.session.access_token);
+      }).then(records => { if (active) setInstitutionActivity(records); })
+        .catch(error => { if (active) setInstitutionActivityError(error instanceof Error ? error.message : "Unable to load institutional updates."); })
+        .finally(() => { if (active) setInstitutionActivityLoading(false); });
+    };
+    loadActivity();
+    const interval = window.setInterval(loadActivity, 60000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [isLiveAccount, role, activityRefresh]);
 
   const firstName = (displayName || users[role].name).split(" ")[0].replace("Dr.", "").trim();
   if (liveOverview && role === "Super Admin") return <>
@@ -125,13 +130,13 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     </div>
 
     <div className="card super-admin-activity-card">
-      <SectionTitle title="What's happening" subtitle="Recent institutional activity from the audit trail." action={<Action variant="ghost" compact onClick={() => navigate("Audit Logs")}>View audit log <Icon name="arrow" size={15}/></Action>}/>
+      <SectionTitle title="What's happening" subtitle="Recent institutional activity from the audit trail." action={<div className="dashboard-activity-actions"><Action variant="ghost" compact onClick={() => setActivityRefresh(value => value + 1)}>Refresh</Action><Action variant="ghost" compact onClick={() => navigate("Audit Logs")}>View audit log <Icon name="arrow" size={15}/></Action></div>}/>
       {institutionActivityLoading ? <div className="data-note">Loading recent institutional updates…</div> :
        institutionActivityError ? <div className="data-note">{institutionActivityError}</div> :
        institutionActivity.length === 0 ? <div className="data-note">No recent institutional activity has been recorded yet.</div> :
        <div className="super-admin-activity-list">{institutionActivity.map(item => <div className="super-admin-activity-item" key={item.id}>
-         <span className={item.outcome === "success" ? "super-admin-activity-icon is-success" : "super-admin-activity-icon is-alert"}><Icon name={item.outcome === "success" ? "check" : "alert"} size={15}/></span>
-         <div className="super-admin-activity-copy"><strong>{item.summary}</strong><span>{item.actor_name} · {item.outcome === "success" ? "Completed" : "Needs attention"}</span></div>
+         <span className={item.action === "student.registration_submitted" || item.action === "device.reactivation_requested" || item.outcome !== "success" ? "super-admin-activity-icon is-alert" : "super-admin-activity-icon is-success"}><Icon name={item.action === "student.registration_submitted" || item.action === "device.reactivation_requested" || item.outcome !== "success" ? "alert" : "check"} size={15}/></span>
+         <div className="super-admin-activity-copy"><strong>{item.summary}</strong><span>{item.actor_name} · {item.action === "student.registration_submitted" || item.action === "device.reactivation_requested" || item.outcome !== "success" ? "Needs review" : "Completed"}</span></div>
          <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})}</time>
        </div>)}</div>}
     </div>
