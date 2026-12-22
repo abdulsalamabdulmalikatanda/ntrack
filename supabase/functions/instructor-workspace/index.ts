@@ -65,15 +65,19 @@ Deno.serve(async (req: Request) => {
     const authClient = createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
-    const { data: authData, error: authError } = await authClient.auth.getUser(token);
-    if (authError || !authData.user) return fail("UNAUTHENTICATED", "Your session could not be verified. Sign in again.", 401, origin);
+    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
+    const authenticatedUserId = claimsData?.claims?.sub;
+    if (claimsError || !authenticatedUserId) {
+      console.error("Instructor workspace token verification failed", claimsError?.code ?? "MISSING_SUBJECT");
+      return fail("UNAUTHENTICATED", "Your session could not be verified. Sign in again.", 401, origin);
+    }
 
     const db = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
     const { data: profile, error: profileError } = await db.from("profiles")
       .select("id, role, organisation_id, full_name, department, is_active, approval_status")
-      .eq("id", authData.user.id).maybeSingle();
+      .eq("id", authenticatedUserId).maybeSingle();
     if (profileError) {
       console.error("Instructor profile lookup failed", profileError.code);
       return fail("PROFILE_LOOKUP_FAILED", "Unable to verify instructor access.", 500, origin);
