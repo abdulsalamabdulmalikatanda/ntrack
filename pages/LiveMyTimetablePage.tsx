@@ -54,30 +54,53 @@ export default function LiveMyTimetablePage({ role }: Props) {
     </div>
     {loading ? <StateBlock icon="clock" title="Loading your timetable" detail="Checking published schedules and generated class sessions."/> :
       entries.length === 0 ? <StateBlock icon="calendar" title="No published timetable yet" detail={isStudent ? "A timetable will appear here when your active Section has a published schedule." : "A timetable will appear here when a published schedule is linked to one of your active Section assignments."}/> :
-      <div className="live-timetable-grid">
-        {entries.map(entry => {
-          const sessions = nextSessions(entry);
-          return <div className="card live-timetable-card" key={entry.id}>
-            <div className="live-timetable-card__top"><div><Badge tone="success">Published</Badge><h3>{entry.course_title}</h3><p>{entry.course_code} · {entry.section_name}</p></div><Badge tone="neutral">{entry.delivery_mode.replaceAll("_", " ")}</Badge></div>
-            <div className="live-timetable-time"><strong>{formatTime(entry.start_time)} – {formatTime(entry.end_time)}</strong><span>{entry.schedule_type === "weekly" ? weekDays(entry) : entry.one_time_date ? formatDate(entry.one_time_date) : "One-time session"}</span></div>
-            <div className="live-timetable-details">
-              <div><span>Schedule period</span><strong>{effectiveRange(entry)}</strong></div>
-              <div><span>Instructor</span><strong>{entry.instructor_name ?? "Assigned instructor"}</strong></div>
-              <div><span>Academic period</span><strong>{entry.academic_period_name ?? "—"}</strong></div>
-              <div><span>Venue</span><strong>{entry.room ?? (entry.delivery_mode === "online" ? "Online class" : "To be confirmed")}</strong></div>
-              <div><span>Institution timezone</span><strong>{entry.timezone}</strong></div>
-            </div>
-            {entry.meeting_url && <a className="live-timetable-meeting-link" href={entry.meeting_url} target="_blank" rel="noopener noreferrer">Open class meeting</a>}
-            <div className="live-timetable-sessions">
-              <div className="section-heading"><div><h4>Next generated sessions</h4><p>Session dates created from the published timetable.</p></div></div>
-              {sessions.length ? sessions.map(session => <div className="live-timetable-session" key={session.id}>
-                <div><strong>{formatSessionTime(session.starts_at, entry.timezone)}</strong><small>Ends {new Intl.DateTimeFormat("en-NG", { timeStyle: "short", timeZone: entry.timezone }).format(new Date(session.ends_at))}</small></div>
-                <Badge tone={statusTone(session.status)}>{session.status.replaceAll("_", " ")}</Badge>
-              </div>) : <p className="live-timetable-no-sessions">No upcoming generated sessions are currently available.</p>}
-            </div>
+      <>
+        {(() => {
+          const weeklyEntries = entries.filter(entry => entry.schedule_type === "weekly");
+          const oneTimeEntries = entries.filter(entry => entry.schedule_type === "one_time");
+          const timeSlots = Array.from(new Map(weeklyEntries.map(entry => [entry.start_time + "|" + entry.end_time, { start: entry.start_time, end: entry.end_time }])).values()).sort((a,b) => a.start.localeCompare(b.start));
+          const days = [1,2,3,4,5,6,7];
+          const classesFor = (day: number, slot: {start:string;end:string}) => weeklyEntries.filter(entry => (entry.weekday_numbers ?? []).includes(day) && entry.start_time === slot.start && entry.end_time === slot.end);
+          const renderClass = (entry: MyTimetableEntry) => <div className="timetable-class-item" key={entry.id}>
+            <strong>{entry.course_title}</strong>
+            <span className="timetable-class-code">{entry.course_code} · {entry.section_name}</span>
+            <span className="timetable-class-place">{entry.room ?? (entry.delivery_mode === "online" ? "Online class" : "Venue to be confirmed")}</span>
+            {entry.meeting_url && <a href={entry.meeting_url} target="_blank" rel="noopener noreferrer">Join class</a>}
           </div>;
-        })}
-      </div>}
+          return <>
+            {weeklyEntries.length > 0 && <section className="card timetable-weekly-card">
+              <div className="timetable-section-heading"><div><h3>Weekly timetable</h3><p>Your recurring teaching schedule, arranged by day and time.</p></div><Badge tone="success">Published</Badge></div>
+              <div className="timetable-table-scroll">
+                <table className="timetable-week-table">
+                  <thead><tr><th>Time</th>{days.map(day => <th key={day}>{["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][day]}</th>)}</tr></thead>
+                  <tbody>{timeSlots.map(slot => <tr key={slot.start+"|"+slot.end}>
+                    <th><strong>{formatTime(slot.start)}</strong><span>{formatTime(slot.end)}</span></th>
+                    {days.map(day => <td key={day}>{classesFor(day,slot).map(renderClass)}</td>)}
+                  </tr>)}</tbody>
+                </table>
+              </div>
+              <div className="timetable-mobile-days">{days.map(day => {
+                const dayEntries = weeklyEntries.filter(entry => (entry.weekday_numbers ?? []).includes(day)).sort((a,b) => a.start_time.localeCompare(b.start_time));
+                if (!dayEntries.length) return null;
+                return <section className="timetable-mobile-day" key={day}><h4>{["","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][day]}</h4>
+                  {dayEntries.map(entry => <div className="timetable-mobile-class" key={entry.id}>
+                    <div className="timetable-mobile-class__time">{formatTime(entry.start_time)} – {formatTime(entry.end_time)}</div>
+                    {renderClass(entry)}
+                  </div>)}
+                </section>;
+              })}</div>
+            </section>}
+            {oneTimeEntries.length > 0 && <section className="card timetable-one-time-card">
+              <div className="timetable-section-heading"><div><h3>One-time classes</h3><p>Special sessions scheduled outside the weekly timetable.</p></div></div>
+              <div className="timetable-one-time-list">{oneTimeEntries.sort((a,b) => (a.one_time_date ?? "").localeCompare(b.one_time_date ?? "")).map(entry => <div className="timetable-one-time-item" key={entry.id}>
+                <div className="timetable-one-time-date"><strong>{entry.one_time_date ? formatDate(entry.one_time_date) : "Date not set"}</strong><span>{formatTime(entry.start_time)} – {formatTime(entry.end_time)}</span></div>
+                <div className="timetable-one-time-copy"><strong>{entry.course_title}</strong><span>{entry.course_code} · {entry.section_name}</span><small>{entry.room ?? (entry.delivery_mode === "online" ? "Online class" : "Venue to be confirmed")}</small></div>
+                {entry.meeting_url && <a href={entry.meeting_url} target="_blank" rel="noopener noreferrer">Join class</a>}
+              </div>)}</div>
+            </section>}
+          </>;
+        })()}
+      </>}
     <p className="page-subtitle">Only published schedules for your active enrolments or active instructor assignments are shown. Session dates and statuses come from the live class-session records.</p>
   </div>;
 }
