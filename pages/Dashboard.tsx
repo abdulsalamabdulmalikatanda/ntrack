@@ -246,9 +246,15 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       </div>
       <AnnouncementDashboardPreview navigate={navigate}/>
       <div className="analytics-grid">
-        <div className="card quick-card"><SectionTitle title="Upcoming teaching sessions" subtitle="Only sessions from your active assigned Sections"/>
-          {upcoming.map(session => { const batch=batches.find(item=>item.sessions.some(candidate=>candidate.id===session.id)); return <Quick key={session.id} icon="calendar" title={batch?.course?.code+" · "+(batch?.course?.title ?? "Class session")} detail={(batch?.display_name ?? "Assigned Section")+" · "+new Date(session.starts_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})} action="Open" onClick={()=>navigate("Class Sessions")}/>; })}
-          {!instructorWorkspaceLoading && upcoming.length===0 && <div className="data-note">No upcoming generated sessions are available for your active assignments.</div>}
+        <div className="card instructor-upcoming-card"><SectionTitle title="Upcoming teaching sessions" subtitle="Your next classes from active assigned Sections" action={<Action compact variant="ghost" onClick={()=>navigate("Class Sessions")}>View all <Icon name="arrow" size={15}/></Action>}/>
+          <div className="instructor-upcoming-list">
+            {upcoming.map(session => { const batch=batches.find(item=>item.sessions.some(candidate=>candidate.id===session.id)); const start=new Date(session.starts_at); return <button type="button" className="instructor-session-card" key={session.id} onClick={()=>navigate("Class Sessions")}>
+              <div className="instructor-session-date"><strong>{start.toLocaleDateString("en-NG",{day:"2-digit"})}</strong><span>{start.toLocaleDateString("en-NG",{month:"short"})}</span></div>
+              <div className="instructor-session-main"><strong>{batch?.course?.title ?? "Class session"}</strong><span className="instructor-session-code">{batch?.course?.code ?? "Course"} · {batch?.display_name ?? "Assigned Section"}</span><span className="instructor-session-time"><Icon name="clock" size={13}/>{start.toLocaleString("en-NG",{weekday:"short",hour:"2-digit",minute:"2-digit"})}</span></div>
+              <span className="instructor-session-open">Open <Icon name="arrow" size={13}/></span>
+            </button>; })}
+            {!instructorWorkspaceLoading && upcoming.length===0 && <div className="data-note">No upcoming generated sessions are available for your active assignments.</div>}
+          </div>
         </div>
         <div className="card quick-card"><SectionTitle title="Teaching overview" subtitle="Based on your assigned Sections"/>
           <div className="dashboard-stat-row"><span>Recorded present</span><strong>{present}</strong></div>
