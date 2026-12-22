@@ -84,7 +84,7 @@ export default function LiveNotificationsPage({ role }: Props) {
        announcements.length===0 ? <StateBlock icon="bell" title="No announcements yet" detail="Messages from the Admin team will appear here."/> :
        announcements.map(item=><button type="button" className={`announcement-inbox-row ${item.read_at ? "is-read" : "is-unread"}`} key={item.recipient_id} onClick={()=>void openAnnouncement(item)}>
          <span className="announcement-inbox-icon"><Icon name="mail"/></span>
-         <span className="announcement-inbox-copy"><strong>{item.subject}</strong><span>{item.body.replace(/\\s+/g," ").slice(0,170)}{item.body.length>170?"…":""}</span><small>From {item.sender_name} · {formatTime(item.created_at)}</small></span>
+         <span className="announcement-inbox-copy"><strong>{item.subject}</strong><span>{item.body.replace(/\s+/g," ").slice(0,170)}{item.body.length>170?"…":""}</span><small>From {item.sender_name} · {formatTime(item.created_at)}</small></span>
          <Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>
          {!item.read_at&&<span className="announcement-inbox-dot"/>}
        </button>)}
