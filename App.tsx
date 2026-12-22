@@ -1297,6 +1297,18 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
         })
       : [];
     content = <div className="instructor-session-workspace">
+      <div className="card directory-card" style={{marginBottom:14}}>
+        <SectionTitle title="Your assigned sections" subtitle="Your current teaching sections and course details appear here before session records."/>
+        {batches.length ? <div className="instructor-summary-grid" style={{marginTop:12}}>
+          {batches.map(batch => <div className="card" key={batch.id} style={{padding:14}}>
+            <strong>{batch.display_name || batch.batch_code}</strong>
+            <span className="page-subtitle">{batch.course?.code || "Course"} · {batch.course?.title || "Course details unavailable"}</span>
+            <span className="page-subtitle">Shift: {batch.shift?.name || "Not set"}</span>
+            <span className="page-subtitle">{batch.students.length} assigned student(s)</span>
+            <span className="page-subtitle">{batch.timetable.length} published timetable item(s)</span>
+          </div>)}
+        </div> : <StateBlock icon="book" title="No active sections assigned" detail="Your section details will appear here when an Admin assigns you to a section."/>}
+      </div>
       <div className="session-management-grid">
         <div className="card directory-card">
           <SectionTitle title="Your class sessions" subtitle="Only sessions from your active teaching assignments are listed."/>
