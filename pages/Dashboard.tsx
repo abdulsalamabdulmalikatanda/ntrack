@@ -256,12 +256,22 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
             {!instructorWorkspaceLoading && upcoming.length===0 && <div className="data-note">No upcoming generated sessions are available for your active assignments.</div>}
           </div>
         </div>
-        <div className="card quick-card"><SectionTitle title="Teaching overview" subtitle="Based on your assigned Sections"/>
-          <div className="dashboard-stat-row"><span>Recorded present</span><strong>{present}</strong></div>
-          <div className="dashboard-stat-row"><span>Recorded late</span><strong>{late}</strong></div>
-          <div className="dashboard-stat-row"><span>All attendance records</span><strong>{recorded}</strong></div>
-          <Quick icon="users" title="My students" detail={students+" students across your Sections"} action="View" onClick={()=>navigate("My Students")}/>
-          <Quick icon="chart" title="Attendance reports" detail="Review your assigned Section records" action="Open" onClick={()=>navigate("Reports")}/>
+        <div className="card instructor-overview-card">
+          <SectionTitle title="Teaching overview" subtitle="Your recorded attendance at a glance"/>
+          <div className="instructor-overview-rate">
+            <div><span>Attendance rate</span><strong>{rate}</strong></div>
+            <span className="instructor-overview-rate-note">{recorded ? "Based on saved attendance records" : "No attendance records yet"}</span>
+            <div className="instructor-overview-progress" role="presentation"><span style={{width: recorded ? rate : "0%"}}/></div>
+          </div>
+          <div className="instructor-overview-stats">
+            <div><span>Present</span><strong>{present}</strong></div>
+            <div><span>Late</span><strong>{late}</strong></div>
+            <div><span>Total records</span><strong>{recorded}</strong></div>
+          </div>
+          <div className="instructor-overview-links">
+            <Quick icon="users" title="My students" detail={students+" students across your Sections"} action="View" onClick={()=>navigate("My Students")}/>
+            <Quick icon="chart" title="Attendance reports" detail="Review your assigned Section records" action="Open" onClick={()=>navigate("Reports")}/>
+          </div>
         </div>
       </div>
     </>;
