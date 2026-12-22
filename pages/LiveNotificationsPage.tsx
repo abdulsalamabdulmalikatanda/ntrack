@@ -59,6 +59,7 @@ export default function LiveNotificationsPage({ role }: Props) {
       const now = new Date().toISOString();
       setAnnouncements(current => current.map(row => row.recipient_id === item.recipient_id ? { ...row, read_at: now } : row));
       setSelectedAnnouncement(current => current?.recipient_id === item.recipient_id ? { ...current, read_at: now } : current);
+      window.dispatchEvent(new CustomEvent("ntrack:announcements-read"));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to mark announcement as read.");
     }
