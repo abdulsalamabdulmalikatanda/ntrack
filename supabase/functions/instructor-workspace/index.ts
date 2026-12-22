@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authorization = req.headers.get("Authorization") ?? "";
-    const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) return fail("UNAUTHENTICATED", "A signed-in session is required.", 401, origin);
 
     const url = Deno.env.get("SUPABASE_URL");
