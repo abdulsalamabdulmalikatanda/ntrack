@@ -3676,3 +3676,21 @@ button {
 .instructor-session-open{display:flex;align-items:center;gap:4px;flex:0 0 auto;color:var(--primary);font-size:11px;font-weight:700}
 @media(max-width:760px){.instructor-upcoming-list{grid-template-columns:minmax(0,1fr)}.instructor-session-card{padding:12px}}
 @media(max-width:390px){.instructor-session-open{font-size:0;gap:0}.instructor-session-open svg{width:16px;height:16px}}
+
+
+/* Instructor dashboard: focused teaching overview with a clear attendance summary. */
+.instructor-overview-card{min-width:0;overflow:hidden}
+.instructor-overview-rate{padding:15px 16px;margin:10px 0 12px;border:1px solid rgba(237,38,56,.14);border-radius:12px;background:linear-gradient(135deg,rgba(237,38,56,.055),rgba(16,43,82,.025))}
+.instructor-overview-rate>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.instructor-overview-rate>div:first-child span{color:var(--muted-foreground);font-size:12px;font-weight:650}
+.instructor-overview-rate>div:first-child strong{color:var(--text);font-size:25px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.instructor-overview-rate-note{display:block;margin-top:5px;color:var(--muted-foreground);font-size:10px;line-height:1.4}
+.instructor-overview-progress{height:7px;margin-top:13px;border-radius:99px;background:rgba(16,43,82,.1);overflow:hidden}
+.instructor-overview-progress>span{display:block;height:100%;max-width:100%;border-radius:inherit;background:#ED2638;transition:width .2s ease}
+.instructor-overview-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.instructor-overview-stats>div{display:flex;min-width:0;flex-direction:column;gap:5px;padding:11px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#fff)}
+.instructor-overview-stats span{color:var(--muted-foreground);font-size:10px;line-height:1.3}
+.instructor-overview-stats strong{color:var(--text);font-size:19px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.instructor-overview-links{display:flex;flex-direction:column}
+.instructor-overview-links .quick-row:last-child{border-bottom:0}
+@media(max-width:390px){.instructor-overview-rate{padding:13px}.instructor-overview-stats{gap:6px}.instructor-overview-stats>div{padding:9px 7px}.instructor-overview-stats span{font-size:9px}.instructor-overview-stats strong{font-size:17px}}
