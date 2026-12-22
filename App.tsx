@@ -44,6 +44,7 @@ import StudentInstitutionCheckInPage from "./pages/StudentInstitutionCheckInPage
 import LiveStudentCoursesPage from "./pages/LiveStudentCoursesPage";
 import InstitutionQrPosterLivePage from "./pages/InstitutionQrPosterPage";
 import InstitutionNotificationCenter from "./components/InstitutionNotificationCenter";
+import AnnouncementNotificationBell from "./components/AnnouncementNotificationBell";
 
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
@@ -1733,7 +1734,7 @@ export default function App() {
       <div className="sidebar-footer"><div className="sync-state"><span className="live-dot"/><div><strong>Account authenticated</strong><span>OnTells Academy account</span></div></div><span className="version">OnTells Academy · NTrack</span></div>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>OnTells account</span></div><InstitutionNotificationCenter enabled={realAccount && role==="Super Admin"} navigate={navigate}/><div className="profile"><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
+      <header className="topbar"><div className="mobile-menu" role="button" tabIndex={0} onClick={()=>setMobileOpen(!mobileOpen)}><Icon name={mobileOpen?"close":"menu"}/></div><div className="breadcrumbs"><span>{role}</span><Icon name="arrow" size={14}/><strong>{active}</strong></div><div className="topbar__right"><div className="backend-pill"><span className="live-dot"/><span>OnTells account</span></div>{realAccount && (role==="Instructor" || role==="Student") ? <AnnouncementNotificationBell navigate={navigate}/> : <InstitutionNotificationCenter enabled={realAccount && role==="Super Admin"} navigate={navigate}/>}<div className="profile"><span className="avatar avatar--admin">{user.initials}</span><div><strong>{user.name}</strong><span>{role}</span></div><Icon name="arrow" size={14}/></div></div></header>
       <main className="main-content">{page}</main>
       <div className="mobile-nav">{nav.slice(0,4).map(item=><div className={active===item.label?"active":""} key={item.label} onClick={()=>navigate(item.label)}><Icon name={item.icon}/><span>{item.label.replace(" Management","").replace("Student ","")}</span></div>)}</div>
     </div>
