@@ -3644,20 +3644,22 @@ button {
 .timetable-one-time-copy{flex:1}
 @media(max-width:760px){
  .timetable-table-scroll{display:none}
- .timetable-mobile-days{display:flex;flex-direction:column;gap:14px}
- .timetable-mobile-day{display:flex;flex-direction:column;gap:9px}
- .timetable-mobile-day h4{margin:0;font-size:13px;color:var(--text)}
- .timetable-mobile-class{display:grid;grid-template-columns:minmax(104px,auto) minmax(0,1fr);align-items:start;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#fff)}
- .timetable-mobile-class__time{padding-top:2px;color:var(--muted-foreground);font-size:11px;font-weight:700;white-space:nowrap}
- .timetable-mobile-class .timetable-class-item{padding:0;border:0;background:transparent}
+ .timetable-mobile-days{display:flex;flex-direction:column;gap:20px}
+ .timetable-mobile-day{display:flex;flex-direction:column;gap:0}
+ .timetable-mobile-day h4{margin:0 0 7px;font-size:14px;font-weight:750;color:var(--text)}
+ .timetable-mobile-class{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:14px 0;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;min-width:0}
+ .timetable-mobile-class:last-child{border-bottom:0}
+ .timetable-mobile-class__time{padding:0;color:var(--muted-foreground);font-size:12px;font-weight:700;white-space:normal;line-height:1.4}
+ .timetable-mobile-class .timetable-class-item{display:flex;min-width:0;flex-direction:column;gap:5px;padding:0;border:0;border-radius:0;background:transparent;overflow-wrap:normal}
+ .timetable-mobile-class .timetable-class-item strong{font-size:15px;line-height:1.4}
+ .timetable-mobile-class .timetable-class-code,.timetable-mobile-class .timetable-class-place{font-size:12px;line-height:1.5}
  .timetable-mobile-class .timetable-class-item+.timetable-class-item{margin-top:0}
- .timetable-one-time-item{align-items:flex-start;flex-wrap:wrap;gap:8px 12px}
- .timetable-one-time-date{flex:0 0 120px}
- .timetable-one-time-copy{flex:1 1 150px}
- .timetable-one-time-item>a{margin-left:132px}
+ .timetable-mobile-class .timetable-class-item a{font-size:12px;align-self:flex-start;margin-top:2px}
+ .timetable-one-time-item{align-items:flex-start;flex-direction:column;gap:6px;padding:14px 0}
+ .timetable-one-time-date,.timetable-one-time-copy{flex:1 1 auto}
+ .timetable-one-time-item>a{margin-left:0}
 }
 @media(max-width:390px){
- .timetable-mobile-class{grid-template-columns:minmax(0,1fr);gap:5px}
  .timetable-one-time-item>a{margin-left:0}
 }
 
