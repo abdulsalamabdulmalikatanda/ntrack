@@ -3611,3 +3611,52 @@ button {
   .announcement-inbox-row > .badge { flex:0 0 auto; }
   .announcement-detail-modal { width:calc(100vw - 24px); }
 }
+
+/* Personal timetable: familiar weekly grid on desktop, readable day cards on mobile. */
+.timetable-weekly-card,.timetable-one-time-card{min-width:0;overflow:hidden}
+.timetable-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.timetable-section-heading h3{margin:0;color:var(--text);font-size:17px;font-weight:750}
+.timetable-section-heading p{margin:5px 0 0;color:var(--muted-foreground);font-size:13px;line-height:1.45}
+.timetable-table-scroll{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+.timetable-week-table{width:100%;min-width:850px;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.timetable-week-table th,.timetable-week-table td{padding:10px 9px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.timetable-week-table tr:last-child th,.timetable-week-table tr:last-child td{border-bottom:0}
+.timetable-week-table th:last-child,.timetable-week-table td:last-child{border-right:0}
+.timetable-week-table thead th{background:var(--surface-subtle,#f4f6fa);color:var(--text);font-size:12px;font-weight:750}
+.timetable-week-table thead th:first-child{width:112px}
+.timetable-week-table tbody th{background:var(--surface-subtle,#f8f9fb);font-weight:650}
+.timetable-week-table tbody th strong,.timetable-week-table tbody th span{display:block;white-space:nowrap;font-size:12px}
+.timetable-week-table tbody th span{margin-top:4px;color:var(--muted-foreground);font-weight:450}
+.timetable-week-table td{height:90px;background:var(--surface,#fff)}
+.timetable-class-item{display:flex;min-width:0;flex-direction:column;gap:5px;padding:9px;border:1px solid rgba(237,38,56,.18);border-left:3px solid #ED2638;border-radius:8px;background:rgba(237,38,56,.045);overflow-wrap:normal;word-break:normal}
+.timetable-class-item+.timetable-class-item{margin-top:7px}
+.timetable-class-item strong,.timetable-class-item span{display:block;min-width:0;white-space:normal;overflow-wrap:break-word;word-break:normal;line-height:1.35}
+.timetable-class-item strong{color:var(--text);font-size:12px}
+.timetable-class-code,.timetable-class-place{color:var(--muted-foreground);font-size:11px}
+.timetable-class-item a,.timetable-one-time-item>a{color:var(--primary);font-size:11px;font-weight:700;text-decoration:none}
+.timetable-mobile-days{display:none}
+.timetable-one-time-list{display:flex;flex-direction:column}
+.timetable-one-time-item{display:flex;align-items:center;gap:16px;padding:13px 0;border-top:1px solid var(--border);min-width:0}
+.timetable-one-time-date,.timetable-one-time-copy{display:flex;min-width:0;flex-direction:column;gap:4px}
+.timetable-one-time-date{flex:0 0 150px}
+.timetable-one-time-date strong,.timetable-one-time-copy strong{font-size:13px;color:var(--text)}
+.timetable-one-time-date span,.timetable-one-time-copy span,.timetable-one-time-copy small{font-size:12px;color:var(--muted-foreground);overflow-wrap:break-word;word-break:normal}
+.timetable-one-time-copy{flex:1}
+@media(max-width:760px){
+ .timetable-table-scroll{display:none}
+ .timetable-mobile-days{display:flex;flex-direction:column;gap:14px}
+ .timetable-mobile-day{display:flex;flex-direction:column;gap:9px}
+ .timetable-mobile-day h4{margin:0;font-size:13px;color:var(--text)}
+ .timetable-mobile-class{display:grid;grid-template-columns:minmax(104px,auto) minmax(0,1fr);align-items:start;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#fff)}
+ .timetable-mobile-class__time{padding-top:2px;color:var(--muted-foreground);font-size:11px;font-weight:700;white-space:nowrap}
+ .timetable-mobile-class .timetable-class-item{padding:0;border:0;background:transparent}
+ .timetable-mobile-class .timetable-class-item+.timetable-class-item{margin-top:0}
+ .timetable-one-time-item{align-items:flex-start;flex-wrap:wrap;gap:8px 12px}
+ .timetable-one-time-date{flex:0 0 120px}
+ .timetable-one-time-copy{flex:1 1 150px}
+ .timetable-one-time-item>a{margin-left:132px}
+}
+@media(max-width:390px){
+ .timetable-mobile-class{grid-template-columns:minmax(0,1fr);gap:5px}
+ .timetable-one-time-item>a{margin-left:0}
+}
