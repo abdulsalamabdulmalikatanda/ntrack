@@ -9,7 +9,7 @@ export default function AnnouncementDashboardPreview({ navigate }: { navigate: (
   useEffect(() => {
     let active = true;
     void listMyAnnouncementInbox().then(records => {
-      if (active) setItems(records.slice(0, 2));
+      if (active) setItems(records);
     }).catch(() => {
       if (active) setItems([]);
     }).finally(() => {
@@ -26,7 +26,7 @@ export default function AnnouncementDashboardPreview({ navigate }: { navigate: (
     </div>
     {loading ? <div className="announcement-preview-empty">Checking your inbox…</div> :
       items.length === 0 ? <div className="announcement-preview-empty">No announcements yet. New institutional messages will appear here.</div> :
-      <div className="announcement-preview-list">{items.map(item => <button type="button" className="announcement-preview-item" key={item.recipient_id} onClick={() => navigate("Notifications")}>
+      <div className="announcement-preview-list">{items.slice(0, 2).map(item => <button type="button" className="announcement-preview-item" key={item.recipient_id} onClick={() => navigate("Notifications")}>
         <span className={`announcement-preview-status ${item.read_at ? "is-read" : "is-unread"}`}/>
         <span className="announcement-preview-copy"><strong>{item.subject}</strong><span>{item.body.replace(/\s+/g, " ").slice(0, 150)}{item.body.length > 150 ? "…" : ""}</span><small>{item.read_at ? "Read" : "Unread"} · {new Date(item.created_at).toLocaleDateString("en-NG", { dateStyle: "medium" })}</small></span>
         <Icon name="arrow" size={16}/>
