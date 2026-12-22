@@ -126,18 +126,18 @@ export default function InstitutionNotificationCenter({ enabled, navigate }: Pro
         <div className="notification-popover-foot"><button type="button" onClick={() => { setOpen(false); navigate("Audit Logs"); }}>View full audit history <Icon name="arrow" size={13}/></button></div>
       </div>}
     </div>
-    {popup && <div className="notification-alert-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) void dismissPopup(); }}>
-      <section className="notification-alert-modal" role="alertdialog" aria-modal="true" aria-labelledby="institution-alert-title">
-        <div className={`notification-alert-symbol priority-${popup.priority}`}><Icon name="bell" size={22}/></div>
-        <span className="notification-alert-eyebrow">INSTITUTIONAL UPDATE</span>
-        <h2 id="institution-alert-title">{popup.title}</h2>
-        <p>{popup.message}</p>
-        <div className="notification-alert-meta">{popup.category} · {formatTime(popup.created_at)}</div>
-        <div className="notification-alert-actions">
-          <button type="button" className="notification-alert-secondary" onClick={() => void dismissPopup()}>Dismiss</button>
-          <button type="button" className="notification-alert-primary" onClick={() => void openNotification(popup)}>Review update <Icon name="arrow" size={14}/></button>
-        </div>
-      </section>
-    </div>}
+    {popup && <section className={`institution-notification-banner priority-${popup.priority}`} role="status" aria-live="polite" aria-labelledby="institution-alert-title">
+      <span className="institution-notification-banner-icon"><Icon name="bell" size={19}/></span>
+      <div className="institution-notification-banner-copy">
+        <span className="institution-notification-banner-eyebrow">{popup.category} · {popup.priority === "critical" ? "Critical alert" : popup.priority === "warning" ? "Attention required" : "Institutional update"}</span>
+        <strong id="institution-alert-title">{popup.title}</strong>
+        <span>{popup.message}</span>
+        <small>{formatTime(popup.created_at)}</small>
+      </div>
+      <div className="institution-notification-banner-actions">
+        <button type="button" className="notification-alert-secondary" onClick={() => void dismissPopup()}>Dismiss</button>
+        <button type="button" className="notification-alert-primary" onClick={() => void openNotification(popup)}>View details <Icon name="arrow" size={14}/></button>
+      </div>
+    </section>}
   </>;
 }
