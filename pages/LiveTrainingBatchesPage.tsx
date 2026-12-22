@@ -359,7 +359,7 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
         <SectionTitle title="Section overview" subtitle="Current section details and academic placement."/>
         <div className="kpi-grid" style={{gridTemplateColumns:"repeat(3,minmax(0,1fr))",marginTop:12}}>
           <Kpi label="Course" value={courses.find(row => row.id === workspaceBatch.course_id)?.code ?? "—"} change={courses.find(row => row.id === workspaceBatch.course_id)?.title ?? "Course unavailable"} icon="book" tone="blue"/>
-          <Kpi label="Academic period" value={periods.find(row => row.id === workspaceBatch.academic_period_id)?.name ?? "—"} change={periods.find(row => row => row.id === workspaceBatch.academic_period_id)?.code ?? "Academic period"} icon="calendar" tone="green"/>
+          <Kpi label="Academic period" value={periods.find(row => row.id === workspaceBatch.academic_period_id)?.name ?? "—"} change={periods.find(row => row.id === workspaceBatch.academic_period_id)?.code ?? "Academic period"} icon="calendar" tone="green"/>
           <Kpi label="Section status" value={statusLabels[workspaceBatch.status]} change={workspaceBatch.capacity === null ? "No capacity limit" : "Capacity: " + workspaceBatch.capacity} icon="check" tone="amber"/>
         </div>
         <div className="section-overview-meta" style={{display:"flex",flexWrap:"wrap",gap:16,marginTop:12}}>
