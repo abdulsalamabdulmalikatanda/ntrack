@@ -355,15 +355,28 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
 
     {workspaceBatch && <div className="modal-backdrop"><div className="modal training-batch-modal" style={{width:"min(920px, calc(100vw - 32px))",maxHeight:"90vh",overflowY:"auto"}}>
       <div className="modal__head"><div><span className="section-title__main">{workspaceBatch.display_name}</span><span>{workspaceBatch.batch_code} · Section workspace</span></div><button className="icon-action" type="button" onClick={() => setWorkspaceBatch(null)} aria-label="Close Section workspace"><Icon name="close"/></button></div>
-      <div className="kpi-grid" style={{gridTemplateColumns:"repeat(3,minmax(0,1fr))"}}>
-        <Kpi label="Student records" value={String(workspaceStudents.length)} change="Includes transfer history" icon="users" tone="blue"/>
-        <Kpi label="Active students" value={String(workspaceStudents.filter(row => row.status === "active").length)} change="Currently enrolled here" icon="check" tone="green"/>
-        <Kpi label="Active instructors" value={String(workspaceInstructors.filter(row => row.status === "active").length)} change="Current assignments" icon="award" tone="amber"/>
+      <div className="card directory-card" style={{marginTop:14}}>
+        <SectionTitle title="Section overview" subtitle="Current section details and academic placement."/>
+        <div className="kpi-grid" style={{gridTemplateColumns:"repeat(3,minmax(0,1fr))",marginTop:12}}>
+          <Kpi label="Course" value={courses.find(row => row.id === workspaceBatch.course_id)?.code ?? "—"} change={courses.find(row => row.id === workspaceBatch.course_id)?.title ?? "Course unavailable"} icon="book" tone="blue"/>
+          <Kpi label="Academic period" value={periods.find(row => row.id === workspaceBatch.academic_period_id)?.name ?? "—"} change={periods.find(row => row => row.id === workspaceBatch.academic_period_id)?.code ?? "Academic period"} icon="calendar" tone="green"/>
+          <Kpi label="Section status" value={statusLabels[workspaceBatch.status]} change={workspaceBatch.capacity === null ? "No capacity limit" : "Capacity: " + workspaceBatch.capacity} icon="check" tone="amber"/>
+        </div>
+        <div className="section-overview-meta" style={{display:"flex",flexWrap:"wrap",gap:16,marginTop:12}}>
+          <span><strong>Section code:</strong> {workspaceBatch.batch_code}</span>
+          <span><strong>Grouping:</strong> {shifts.find(row => row.id === workspaceBatch.shift_id)?.name ?? "No fixed shift"}</span>
+          <span><strong>Dates:</strong> {workspaceBatch.starts_on ?? "Not set"} – {workspaceBatch.ends_on ?? "Not set"}</span>
+        </div>
+      </div>
+      <div className="kpi-grid" style={{gridTemplateColumns:"repeat(3,minmax(0,1fr))",marginTop:14}}>
+        <Kpi label="Active students" value={String(workspaceStudents.filter(row => row.status === "active").length)} change="Currently enrolled here" icon="users" tone="green"/>
+        <Kpi label="Active instructors" value={String(workspaceInstructors.filter(row => row.status === "active").length)} change="Current assignments" icon="award" tone="blue"/>
+        <Kpi label="Historical records" value={String(workspaceStudents.filter(row => row.status !== "active").length + workspaceInstructors.filter(row => row.status !== "active").length)} change="Previous enrolments and assignments" icon="clock" tone="amber"/>
       </div>
       {workspaceError && <div className="form-message error"><Icon name="alert" size={15}/>{workspaceError}</div>}
-      {workspaceLoading ? <StateBlock icon="clock" title="Loading Section records" detail="Retrieving student enrolments and instructor assignment history."/> : <>
+      {workspaceLoading ? <StateBlock icon="clock" title="Loading Section records" detail="Retrieving the section overview, current members and Section History."/> : <>
         <div className="card directory-card" style={{marginTop:14}}>
-          <SectionTitle title="Students" subtitle="Active enrolments and previous transfers are shown together." action={<Action compact icon="plus" disabled={workspaceBatch.status !== "active"} onClick={() => { setEnrolmentError(""); setSelectedStudentId(""); setEnrolmentStartDate(""); setTransferReason(""); setEnrolmentOpen(true); }}>Enrol student</Action>}/>
+          <SectionTitle title="Students" subtitle="Current enrolments are listed first. Previous transfers are kept separately in Section History." action={<Action compact icon="plus" disabled={workspaceBatch.status !== "active"} onClick={() => { setEnrolmentError(""); setSelectedStudentId(""); setEnrolmentStartDate(""); setTransferReason(""); setEnrolmentOpen(true); }}>Enrol student</Action>}/>
           {workspaceBatch.status !== "active" && <div className="security-note" style={{marginTop:12}}><Icon name="alert"/><div><strong>Enrolment is unavailable</strong><span>This Section must be Active before students can be enrolled or transferred.</span></div></div>}
           {enrolmentOpen && <div className="card" style={{marginTop:12,padding:14}}>
             <strong>Enrol an approved student</strong>
@@ -374,29 +387,49 @@ export default function LiveTrainingBatchesPage({ role, notify }: Props) {
             {enrolmentError && <div className="form-message error">{enrolmentError}</div>}
             <div className="modal__actions"><Action compact variant="secondary" onClick={() => setEnrolmentOpen(false)}>Cancel</Action><Action compact onClick={() => void submitEnrolment()} disabled={enrolmentSaving || !selectedStudentId || enrolmentCandidates.length === 0}>{enrolmentSaving ? "Enrolling…" : "Confirm enrolment"}</Action></div>
           </div>}
-          {workspaceStudents.length === 0 ? <StateBlock icon="users" title="No enrolment records" detail="No students are currently or historically linked to this Section."/> :
+          {workspaceStudents.filter(row => row.status === "active").length === 0 ? <StateBlock icon="users" title="No active students" detail="There are currently no students enrolled in this Section."/> :
             <div className="data-table" style={{marginTop:12}}>
               <div className="data-table__head" style={{gridTemplateColumns:"1.4fr 1fr .8fr 1fr"}}><span>Student</span><span>Student ID</span><span>Status</span><span>Dates</span></div>
-              {workspaceStudents.map(row => <div className="data-table__row" key={row.id} style={{gridTemplateColumns:"1.4fr 1fr .8fr 1fr"}}>
+              {workspaceStudents.filter(row => row.status === "active").map(row => <div className="data-table__row" key={row.id} style={{gridTemplateColumns:"1.4fr 1fr .8fr 1fr"}}>
                 <span><strong className="strong-cell">{row.full_name}</strong><small style={{display:"block",opacity:.65}}>{row.email || row.student_profile_id}</small></span>
-                <span>{row.student_number || "Not assigned"}</span>
-                <span><Badge tone={row.status === "active" ? "success" : "neutral"}>{row.status}</Badge></span>
+                <span>{row.student_number || "Not assigned"}</span><span><Badge tone="success">Active</Badge></span>
                 <span>{row.starts_on || "—"}{row.ends_on ? " – " + row.ends_on : ""}</span>
               </div>)}
             </div>}
+          {workspaceStudents.some(row => row.status !== "active") && <div style={{marginTop:18}}>
+            <SectionTitle title="Section History" subtitle="Previous student enrolments and transfers; these are not current enrolments."/>
+            <div className="data-table" style={{marginTop:10}}>
+              <div className="data-table__head" style={{gridTemplateColumns:"1.4fr 1fr .8fr 1fr"}}><span>Student</span><span>Student ID</span><span>Record</span><span>Dates</span></div>
+              {workspaceStudents.filter(row => row.status !== "active").map(row => <div className="data-table__row" key={row.id} style={{gridTemplateColumns:"1.4fr 1fr .8fr 1fr"}}>
+                <span><strong className="strong-cell">{row.full_name}</strong><small style={{display:"block",opacity:.65}}>{row.email || row.student_profile_id}</small></span>
+                <span>{row.student_number || "Not assigned"}</span><span><Badge tone="neutral">{row.status}</Badge></span>
+                <span>{row.starts_on || "—"}{row.ends_on ? " – " + row.ends_on : ""}</span>
+              </div>)}
+            </div>
+          </div>}
         </div>
         <div className="card directory-card" style={{marginTop:14}}>
-          <SectionTitle title="Instructors" subtitle="Current and previous instructor assignments for this Section."/>
-          {workspaceInstructors.length === 0 ? <StateBlock icon="users" title="No instructor assignments" detail="Assign an instructor from the Instructor Assignments page."/> :
+          <SectionTitle title="Instructors" subtitle="Active instructors are listed first; previous assignments appear in Section History."/>
+          {workspaceInstructors.filter(row => row.status === "active").length === 0 ? <StateBlock icon="users" title="No active instructors" detail="No instructors are currently assigned to this Section."/> :
             <div className="data-table" style={{marginTop:12}}>
               <div className="data-table__head" style={{gridTemplateColumns:"1.5fr 1fr .8fr 1fr"}}><span>Instructor</span><span>Assignment</span><span>Status</span><span>Dates</span></div>
-              {workspaceInstructors.map(row => <div className="data-table__row" key={row.id} style={{gridTemplateColumns:"1.5fr 1fr .8fr 1fr"}}>
+              {workspaceInstructors.filter(row => row.status === "active").map(row => <div className="data-table__row" key={row.id} style={{gridTemplateColumns:"1.5fr 1fr .8fr 1fr"}}>
                 <span><strong className="strong-cell">{row.full_name}</strong><small style={{display:"block",opacity:.65}}>{row.email || row.instructor_profile_id}</small></span>
-                <span>{row.assignment_role === "lead" ? "Lead instructor" : "Assistant instructor"}</span>
-                <span><Badge tone={row.status === "active" ? "success" : "neutral"}>{row.status}</Badge></span>
+                <span>{row.assignment_role === "lead" ? "Lead instructor" : "Assistant instructor"}</span><span><Badge tone="success">Active</Badge></span>
                 <span>{row.starts_on || "—"}{row.ends_on ? " – " + row.ends_on : ""}</span>
               </div>)}
             </div>}
+          {workspaceInstructors.some(row => row.status !== "active") && <div style={{marginTop:18}}>
+            <SectionTitle title="Section History" subtitle="Previous instructor assignments retained for reference."/>
+            <div className="data-table" style={{marginTop:10}}>
+              <div className="data-table__head" style={{gridTemplateColumns:"1.5fr 1fr .8fr 1fr"}}><span>Instructor</span><span>Assignment</span><span>Record</span><span>Dates</span></div>
+              {workspaceInstructors.filter(row => row.status !== "active").map(row => <div className="data-table__row" key={row.id} style={{gridTemplateColumns:"1.5fr 1fr .8fr 1fr"}}>
+                <span><strong className="strong-cell">{row.full_name}</strong><small style={{display:"block",opacity:.65}}>{row.email || row.instructor_profile_id}</small></span>
+                <span>{row.assignment_role === "lead" ? "Lead instructor" : "Assistant instructor"}</span><span><Badge tone="neutral">{row.status}</Badge></span>
+                <span>{row.starts_on || "—"}{row.ends_on ? " – " + row.ends_on : ""}</span>
+              </div>)}
+            </div>
+          </div>}
         </div>
       </>}
       <div className="modal__actions"><Action variant="secondary" onClick={() => setWorkspaceBatch(null)}>Close workspace</Action></div>
