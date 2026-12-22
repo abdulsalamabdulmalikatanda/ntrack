@@ -18,6 +18,7 @@ export default function LiveNotificationsPage({ role }: Props) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
   const [selected, setSelected] = useState<AwardAdminNotification | null>(null);
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState<AnnouncementInboxItem | null>(null);
   const supportedRole = role === "Admin" || role === "Super Admin";
 
   const load = useCallback(async () => {
@@ -50,6 +51,18 @@ export default function LiveNotificationsPage({ role }: Props) {
       setError(cause instanceof Error ? cause.message : "Unable to mark notification as read.");
     }
   };
+  const openAnnouncement = async (item: AnnouncementInboxItem) => {
+    setSelectedAnnouncement(item);
+    if (item.read_at) return;
+    try {
+      await markAnnouncementRead(item.recipient_id);
+      const now = new Date().toISOString();
+      setAnnouncements(current => current.map(row => row.recipient_id === item.recipient_id ? { ...row, read_at: now } : row));
+      setSelectedAnnouncement(current => current?.recipient_id === item.recipient_id ? { ...current, read_at: now } : current);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to mark announcement as read.");
+    }
+  };
   const markAll = async () => {
     setSaving(true); setError("");
     try {
@@ -62,12 +75,27 @@ export default function LiveNotificationsPage({ role }: Props) {
 
   if (!supportedRole) return <>
     <div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">Announcements sent by your academy's Admin team.</span></div><Action variant="secondary" icon="clock" disabled={loading} onClick={()=>void load()}>Refresh</Action></div>
-    <div className="status-banner"><Icon name="shield"/><div><strong>Your institution inbox</strong><span>Only announcements addressed to your account are shown here. Opening a message marks it as read.</span></div><Badge tone="success">Live inbox</Badge></div>
+    <div className="status-banner"><Icon name="shield"/><div><strong>Your institution inbox</strong><span>Only announcements addressed to your account are shown here. Open a message to read it and clear its unread status.</span></div><Badge tone="success">Live inbox</Badge></div>
     <div className="staff-account-summary"><div><strong>{announcements.length}</strong><span>Total announcements</span></div><div><strong>{unread}</strong><span>Unread</span></div><div><strong>{announcements.length-unread}</strong><span>Read</span></div></div>
     {error&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
-    <div className="card notification-list">{loading?<StateBlock icon="bell" title="Loading announcements" detail="Checking your institution inbox."/>:announcements.length===0?<StateBlock icon="bell" title="No announcements yet" detail="Messages from the Admin team will appear here."/>:announcements.map(item=><div className="notification-row" key={item.recipient_id} role="button" tabIndex={0} style={{cursor:"pointer",opacity:item.read_at ? .7 : 1}} onClick={async()=>{if(!item.read_at){try{await markAnnouncementRead(item.recipient_id);setAnnouncements(current=>current.map(row=>row.recipient_id===item.recipient_id?{...row,read_at:new Date().toISOString()}:row));}catch(cause){setError(cause instanceof Error?cause.message:"Unable to mark announcement as read.");}}}} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();if(!item.read_at){void markAnnouncementRead(item.recipient_id).then(()=>setAnnouncements(current=>current.map(row=>row.recipient_id===item.recipient_id?{...row,read_at:new Date().toISOString()}:row))).catch(cause=>setError(cause instanceof Error?cause.message:"Unable to mark announcement as read."));}}}}>
-      <div className="quick-row__icon"><Icon name="mail"/></div><div style={{flex:1,minWidth:0}}><strong>{item.subject}{!item.read_at&&<span style={{marginLeft:8,color:"#2563eb",fontSize:11}}>NEW</span>}</strong><span style={{whiteSpace:"pre-wrap"}}>{item.body}</span><small>From {item.sender_name} · {formatTime(item.created_at)}</small></div><Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>
-    </div>)}</div>
+    <div className="card notification-list">
+      {loading ? <StateBlock icon="bell" title="Loading announcements" detail="Checking your institution inbox."/> :
+       announcements.length===0 ? <StateBlock icon="bell" title="No announcements yet" detail="Messages from the Admin team will appear here."/> :
+       announcements.map(item=><button type="button" className={`announcement-inbox-row ${item.read_at ? "is-read" : "is-unread"}`} key={item.recipient_id} onClick={()=>void openAnnouncement(item)}>
+         <span className="announcement-inbox-icon"><Icon name="mail"/></span>
+         <span className="announcement-inbox-copy"><strong>{item.subject}</strong><span>{item.body.replace(/\\s+/g," ").slice(0,170)}{item.body.length>170?"…":""}</span><small>From {item.sender_name} · {formatTime(item.created_at)}</small></span>
+         <Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>
+         {!item.read_at&&<span className="announcement-inbox-dot"/>}
+       </button>)}
+    </div>
+    {selectedAnnouncement&&<div className="modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSelectedAnnouncement(null);}}>
+      <div className="modal compact-modal announcement-detail-modal" role="dialog" aria-modal="true" aria-labelledby="announcement-detail-title">
+        <div className="modal__head"><div><span className="section-title__main" id="announcement-detail-title">{selectedAnnouncement.subject}</span><span>From {selectedAnnouncement.sender_name} · {formatTime(selectedAnnouncement.created_at)}</span></div><button className="icon-action" type="button" onClick={()=>setSelectedAnnouncement(null)} aria-label="Close announcement"><Icon name="close"/></button></div>
+        <div className="announcement-detail-body">{selectedAnnouncement.body}</div>
+        <div className="announcement-detail-status"><Icon name="check" size={15}/>{selectedAnnouncement.read_at?"Marked as read":"This announcement is unread"}</div>
+        <div className="modal__actions"><Action variant="secondary" onClick={()=>setSelectedAnnouncement(null)}>Close</Action></div>
+      </div>
+    </div>}
   </>;
   return <>
     <div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">Your institution notifications, retrieved from the secure in-app inbox.</span></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Action variant="secondary" icon="clock" disabled={loading} onClick={()=>void load()}>{loading?"Refreshing…":"Refresh"}</Action><Action variant="secondary" disabled={saving||unread===0} onClick={()=>void markAll()}>{saving?"Saving…":"Mark all as read"}</Action></div></div>
