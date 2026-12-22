@@ -889,8 +889,9 @@ button.action:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .id-side-switch button { border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:999px; padding:8px 18px; font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
 .id-side-switch button.active { background:var(--slate); border-color:var(--slate); color:#fff; }
 .id-faces { display:grid; gap:16px; }
-.id-face { overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:20px; color:#fff; background:linear-gradient(140deg,#242638,#3b4058); box-shadow:0 14px 34px rgba(25,30,48,.16); }
-.id-face--selected { outline:2px solid var(--coral); outline-offset:2px; }
+.id-face { position:relative; isolation:isolate; overflow:hidden; border:1px solid rgba(255,255,255,.14); border-radius:22px; color:#fff; background:radial-gradient(circle at 94% 8%,rgba(239,75,80,.2),transparent 28%),linear-gradient(140deg,#202a3d 0%,#34445b 54%,#1e293b 100%); box-shadow:0 14px 34px rgba(25,30,48,.16); transition:box-shadow .22s ease,transform .22s ease,border-color .22s ease; }
+.id-face--selected { border-color:rgba(239,75,80,.65); box-shadow:0 18px 42px rgba(25,30,48,.22),0 0 0 2px rgba(239,75,80,.55); transform:translateY(-1px); transition:box-shadow .22s ease,transform .22s ease,border-color .22s ease; }
+.id-face--hidden { display:none; }
 .id-face .student-id__top { min-height:76px; padding:17px 22px; border-bottom:1px solid rgba(255,255,255,.15); }
 .id-brand-logo { display:block; width:158px; max-width:55%; height:auto; }
 .id-face .student-id__top > span { color:#c6cad4; font-size:9px; font-weight:750; letter-spacing:1.2px; }
