@@ -29,7 +29,7 @@ export default function AnnouncementDashboardPreview({ navigate }: { navigate: (
       <div className="announcement-preview-list">{items.map(item => <button type="button" className="announcement-preview-item" key={item.recipient_id} onClick={() => navigate("Notifications")}>
         <span className={`announcement-preview-status ${item.read_at ? "is-read" : "is-unread"}`}/>
         <span className="announcement-preview-copy"><strong>{item.subject}</strong><span>{item.body.replace(/\s+/g, " ").slice(0, 150)}{item.body.length > 150 ? "…" : ""}</span><small>{item.read_at ? "Read" : "Unread"} · {new Date(item.created_at).toLocaleDateString("en-NG", { dateStyle: "medium" })}</small></span>
-        <Icon name="chevron-right" size={16}/>
+        <Icon name="arrow" size={16}/>
       </button>)}</div>}
     {unread > 0 && <div className="announcement-preview-unread">{unread} unread announcement{unread === 1 ? "" : "s"}</div>}
   </section>;
