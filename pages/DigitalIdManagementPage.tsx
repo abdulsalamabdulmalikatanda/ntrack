@@ -155,7 +155,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
                 <button type="button" className={side === "back" ? "active" : ""} onClick={() => setSide("back")}>Back</button>
               </div>
               <div className="id-faces">
-                <div className={"student-id student-id--light id-face " + (side === "front" ? "id-face--selected" : "")}>
+                <div className={"student-id student-id--light id-face " + (side === "front" ? "id-face--selected" : "id-face--hidden")}>
                   <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="nTells logo"/><span>OFFICIAL IDENTITY CARD</span></div>
                   <div className="id-front-content">
                     <div className="id-photo">{myCard.profile?.avatar_url ? <img src={myCard.profile.avatar_url} alt={cardName + " profile"}/> : initials}</div>
@@ -164,7 +164,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
                   <div className="id-front-details"><div><span>{cardRole === "Student" ? "STUDENT ID" : "STAFF ID"}</span><strong>{myCard.id_number}</strong></div><div><span>DEPARTMENT</span><strong>{cardDepartment}</strong></div></div>
                   <div className="student-id__foot"><Icon name="shield" size={16}/><span>Issued by nTells</span></div>
                 </div>
-                <div className={"student-id student-id--light id-face " + (side === "back" ? "id-face--selected" : "")}>
+                <div className={"student-id student-id--light id-face " + (side === "back" ? "id-face--selected" : "id-face--hidden")}>
                   <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="nTells logo"/><span>IDENTITY VERIFICATION</span></div>
                   <div className="id-back-content">{myCard.person_role === "student" ? qrCode ? <img src={qrCode} alt={"Secure student identity QR for " + myCard.id_number}/> : <div className="id-qr-placeholder">{qrError || "Preparing secure identity QR…"}</div> : <div className="id-qr-placeholder">Staff QR verification will be enabled in a later phase.</div>}<div><strong>{myCard.person_role === "student" ? "SCAN TO VERIFY IDENTITY" : "IDENTITY VERIFICATION"}</strong><span>Present this card and its photograph to an authorised nTells staff member.</span><b>{myCard.id_number}</b></div></div>
                   <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>NTrack</strong></div>
