@@ -1659,7 +1659,7 @@ export default function App() {
     if(realAccount && role==="Student" && ["Daily Attendance","Session History"].includes(active)) return <LiveMyAttendanceHistoryPage role="Student"/>;
     if(realAccount && role==="Student" && active==="Notifications") return <LiveNotificationsPage role="Student"/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
-    if(realAccount && role==="Instructor" && active==="Dashboard") return <InstructorWorkspacePage page="Dashboard" notify={notify}/>;
+    if(realAccount && role==="Instructor" && ["Dashboard","My Students"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Academic Periods") return <AcademicPeriodsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
