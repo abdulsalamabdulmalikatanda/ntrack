@@ -212,9 +212,10 @@ export default function LiveAttendancePage({ role, notify }: Props) {
                   value = jsQR(frame.data, frame.width, frame.height, { inversionAttempts: "attemptBoth" })?.data ?? "";
                 }
                 if (value) {
-                  cancelled = true;
-                  void handleQrToken(value);
-                  return;
+                  // Pause frame scanning while the server verifies this QR.
+                  // If it is invalid or rejected, the camera loop resumes so
+                  // the instructor can scan another student's ID without reopening it.
+                  await handleQrToken(value);
                 }
               } catch {
                 // Ignore a frame decode failure and continue scanning.
