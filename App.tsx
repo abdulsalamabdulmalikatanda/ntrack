@@ -1240,6 +1240,7 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
   const [workspace, setWorkspace] = useState<InstructorWorkspaceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedSessionId, setSelectedSessionId] = useState("");
   const load = async () => {
     setLoading(true);
     setError("");
@@ -1280,7 +1281,54 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
   } else if (page === "My Timetable") {
     content = table(["Batch","Class","Days / date","Time","Room"], batches.flatMap(batch => batch.timetable.map(item => [batch.display_name || batch.batch_code, item.title, item.one_time_date || (item.weekday_numbers || []).join(", ") || "—", item.start_time + "–" + item.end_time, item.room || "—"])), "No published timetable", "Your timetable will appear after an Admin publishes a timetable for one of your assigned batches.");
   } else if (page === "Class Sessions") {
-    content = table(["Date","Course / batch","Start","End","Status","Attendance"], sessions.map(item => [item.session_date, (item.batch.course?.code || "Course") + " · " + (item.batch.display_name || item.batch.batch_code), new Date(item.starts_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}), new Date(item.ends_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}), item.status, String(attendanceBySession.get(item.id) ?? 0)]), "No class sessions", "Sessions will appear here when they are generated from your published timetable.");
+    const selectedSession = sessions.find(item => item.id === selectedSessionId) ?? sessions[0] ?? null;
+    const studentById = new Map(uniqueStudents.map(student => [student.profile_id, student]));
+    const selectedAttendance = selectedSession
+      ? workspace.attendance.filter(record => record.session_id === selectedSession.id).map(record => {
+          const student = studentById.get(record.student_profile_id);
+          return [
+            student?.student_number || "—",
+            student?.full_name || "Student record unavailable",
+            record.attendance_status.charAt(0).toUpperCase() + record.attendance_status.slice(1),
+            record.check_in_at ? new Date(record.check_in_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: workspace.organisation.timezone }) : "—",
+            record.check_out_at ? new Date(record.check_out_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: workspace.organisation.timezone }) : "—",
+          ];
+        })
+      : [];
+    content = <div className="instructor-session-workspace">
+      <div className="session-management-grid">
+        <div className="card directory-card">
+          <SectionTitle title="Your class sessions" subtitle="Only sessions from your active teaching assignments are listed."/>
+          {sessions.length ? sessions.map(item => <button type="button" className={`session-manage-row ${selectedSession?.id === item.id ? "selected" : ""}`} key={item.id} onClick={() => setSelectedSessionId(item.id)}>
+            <span className="session-manage-copy">
+              <strong>{item.batch.course?.code || "Course"} · {item.batch.display_name || item.batch.batch_code}</strong>
+              <span>{new Date(item.starts_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: workspace.organisation.timezone })}</span>
+              <small>{item.id}</small>
+            </span>
+            <Badge tone={item.status === "open" ? "success" : item.status === "cancelled" ? "danger" : item.status === "finalized" ? "neutral" : "warning"}>{item.status.replaceAll("_", " ")}</Badge>
+          </button>) : <StateBlock icon="calendar" title="No class sessions" detail="Sessions will appear here when they are generated from your published timetable."/>}
+        </div>
+        <div className="card session-detail-card">
+          <SectionTitle title="Session details" subtitle={selectedSession?.session_date || "Select a session"}/>
+          {selectedSession ? <>
+            <div className="session-detail-course">
+              <strong>{selectedSession.batch.course?.title || selectedSession.batch.course?.code || "Course"}</strong>
+              <span>{selectedSession.batch.display_name || selectedSession.batch.batch_code} · {selectedSession.batch.shift?.name || "Shift not set"}</span>
+              <Badge tone={selectedSession.status === "open" ? "success" : selectedSession.status === "cancelled" ? "danger" : selectedSession.status === "finalized" ? "neutral" : "warning"}>{selectedSession.status.replaceAll("_", " ")}</Badge>
+            </div>
+            <div className="session-detail-stats">
+              <div><strong>{selectedSession.batch.students.length}</strong><span>Assigned students</span></div>
+              <div><strong>{attendanceBySession.get(selectedSession.id) ?? 0}</strong><span>Attendance records</span></div>
+              <div><strong>{selectedSession.attendance_finalized_at ? "Yes" : "No"}</strong><span>Finalised</span></div>
+            </div>
+            <div className="data-note"><Icon name="clock" size={15}/> {new Date(selectedSession.starts_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: workspace.organisation.timezone })} – {new Date(selectedSession.ends_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: workspace.organisation.timezone })} · {workspace.organisation.timezone}</div>
+            <SectionTitle title="Session attendance register" subtitle="Read-only view of recorded attendance for this assigned class session."/>
+            {selectedAttendance.length ? <DataTable headers={["Student ID","Student","Status","Check-in","Check-out"]} rows={selectedAttendance}/> : <StateBlock icon="users" title="No attendance recorded" detail="Student attendance will appear here after a verified check-in or authorised staff entry."/>}
+          </> : <StateBlock icon="calendar" title="Select a class session" detail="Choose one of your assigned sessions to inspect its attendance register."/>}
+        </div>
+      </div>
+      <div className="security-note"><Icon name="shield"/><div><strong>Assigned-session privacy</strong><span>Student identities and attendance are loaded only for your active teaching assignments. Attendance changes remain in the dedicated QR and Manual Attendance workflows.</span></div></div>
+    </div>;
   } else if (page === "Attendance History") {
     const sessionMap = new Map(sessions.map(item => [item.id, item]));
     const studentMap = new Map(uniqueStudents.map(student => [student.profile_id, student]));
