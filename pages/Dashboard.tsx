@@ -8,6 +8,7 @@ import { getSupabaseClient } from "../src/lib/supabase";
 import { listMyAttendanceHistory, type MyAttendanceHistoryRow } from "../src/services/myAttendanceHistoryService";
 import { listMyTimetable, type MyTimetableEntry } from "../src/services/myTimetableService";
 import { getInstructorWorkspace, type InstructorWorkspaceData } from "../src/services/instructorWorkspaceService";
+import AnnouncementDashboardPreview from "../components/AnnouncementDashboardPreview";
 
 const sessionRows = [
   ["CSC-201", "Computer Studies", "Today · 09:00", "34 / 42", "In progress"],
@@ -198,6 +199,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       </div>
       {studentWorkspaceError && <div className="data-note">{studentWorkspaceError}</div>}
       {studentWorkspaceLoading && <div className="data-note">Loading your attendance and timetable summary…</div>}
+      <AnnouncementDashboardPreview navigate={navigate}/>
       <div className="analytics-grid">
         <div className="card quick-card"><SectionTitle title="Upcoming classes" subtitle="From your published timetable"/>
           {studentTimetable.flatMap(entry => entry.sessions.filter(session => session.status !== "cancelled" && session.status !== "finalized" && new Date(session.ends_at).getTime() >= Date.now()).map(session => ({entry,session}))).sort((a,b)=>a.session.starts_at.localeCompare(b.session.starts_at)).slice(0,4).map(({entry,session}) => <Quick key={session.id} icon="calendar" title={entry.course_code + " · " + entry.course_title} detail={entry.section_name + " · " + new Date(session.starts_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})} action="Timetable" onClick={() => navigate("My Timetable")}/> )}
@@ -242,6 +244,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
         <Kpi label="Upcoming sessions" value={String(upcomingAll.length)} change="Upcoming generated sessions" icon="calendar" tone="amber"/>
         <Kpi label="Recorded attendance rate" value={rate} change="Present + late ÷ recorded entries" icon="chart" tone="green"/>
       </div>
+      <AnnouncementDashboardPreview navigate={navigate}/>
       <div className="analytics-grid">
         <div className="card quick-card"><SectionTitle title="Upcoming teaching sessions" subtitle="Only sessions from your active assigned Sections"/>
           {upcoming.map(session => { const batch=batches.find(item=>item.sessions.some(candidate=>candidate.id===session.id)); return <Quick key={session.id} icon="calendar" title={batch?.course?.code+" · "+(batch?.course?.title ?? "Class session")} detail={(batch?.display_name ?? "Assigned Section")+" · "+new Date(session.starts_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})} action="Open" onClick={()=>navigate("Class Sessions")}/>; })}
