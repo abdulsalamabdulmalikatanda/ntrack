@@ -20,47 +20,57 @@ function escapeHtml(value: unknown): string {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[char]!);
 }
+function brandedEmail(title: string, body: string): string {
+  const appUrl = (Deno.env.get("PUBLIC_APP_URL") || "https://ntrack-git-ontells-implementation-phase-1-matech2.vercel.app").replace(/\/$/, "");
+  const logoUrl = appUrl + "/ntells-logo.svg";
+  return `
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f2f5f9;font-family:Arial,Helvetica,sans-serif;color:#172033">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">An official update from nTells.</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f2f5f9;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#fff;border:1px solid #e6eaf0;border-radius:14px;overflow:hidden">
+<tr><td style="height:6px;background:#ed2638;font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td align="center" style="padding:26px 28px 18px"><img src="${logoUrl}" width="210" alt="nTells" style="display:block;width:210px;max-width:80%;height:auto;border:0;outline:none;text-decoration:none"></td></tr>
+<tr><td style="padding:8px 32px 32px"><div style="height:3px;width:52px;background:#ed2638;border-radius:3px;margin:0 0 20px"></div>
+<h1 style="margin:0 0 18px;font-size:24px;line-height:1.3;color:#102b52;font-weight:700">${title}</h1>
+<div style="font-size:15px;line-height:1.75;color:#344054">${body}</div></td></tr>
+<tr><td style="padding:20px 28px;background:#f7f9fc;border-top:1px solid #e8edf3;text-align:center">
+<p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#667085">This is an official email from nTells.</p>
+<p style="margin:0;font-size:11px;line-height:1.5;color:#98a2b3">NTrack is the platform powering the institution's academic services.</p></td></tr>
+<tr><td style="height:4px;background:#102b52;font-size:0;line-height:0">&nbsp;</td></tr></table></td></tr></table></body></html>`;
+}
 function emailContent(item: Notification): { subject: string; html: string; text: string } {
   const name = escapeHtml(item.payload.full_name || "Student");
   if (item.event_type === "student_approved") {
     const studentNumber = escapeHtml(item.payload.student_number || "");
-    return {
-      subject: "Your OnTels Academy application has been approved",
-      text: "Hello " + name + ", your application to OnTels Academy has been approved. Your student ID is " + studentNumber + ". You can now sign in to your student account.",
-      html: '<div style="margin:0;background:#f4f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:32px"><p style="font-size:13px;font-weight:700;letter-spacing:1px;color:#3157a4">ONTELS ACADEMY</p><h1 style="font-size:24px">Your application is approved</h1><p>Hello ' + name + ',</p><p>Your application to OnTels Academy has been approved. Welcome to the academy.</p><p style="margin:24px 0;padding:16px;background:#eef3ff;border-radius:8px">Your student ID<br><strong style="font-size:20px">' + studentNumber + '</strong></p><p>You can now sign in using the email address you registered with.</p><p style="font-size:12px;color:#667085;margin-top:32px">OnTels Academy · Powered by N-Tels</p></div></div>',
-    };
+    const subject = "Your nTells Academy application has been approved";
+    const text = "Hello " + name + ", your application has been approved. Your student ID is " + studentNumber + ". You can now sign in to your student account.";
+    const body = '<p>Hello ' + name + ',</p><p>Your application to nTells Academy has been approved. Welcome to the academy.</p><div style="margin:24px 0;padding:18px 20px;background:#f0f5fb;border-left:4px solid #ed2638;border-radius:8px"><span style="font-size:12px;color:#667085">YOUR STUDENT ID</span><br><strong style="font-size:21px;color:#102b52">' + studentNumber + '</strong></div><p>You can now sign in using the email address you registered with.</p>';
+    return { subject, text, html: brandedEmail("Your application is approved", body) };
   }
   if (item.event_type === "student_rejected") {
     const rawReason = String(item.payload.rejection_reason || "Please contact the academy for further information.");
     const reason = escapeHtml(rawReason);
-    return {
-      subject: "An update on your OnTels Academy application",
-      text: "Hello " + name + ", your application to OnTels Academy was not approved at this time. Reason: " + rawReason,
-      html: '<div style="margin:0;background:#f4f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:32px"><p style="font-size:13px;font-weight:700;letter-spacing:1px;color:#3157a4">ONTELS ACADEMY</p><h1 style="font-size:24px">Application update</h1><p>Hello ' + name + ',</p><p>Thank you for applying to OnTels Academy. We are unable to approve your application at this time.</p><p style="padding:16px;background:#f7f8fa;border-radius:8px"><strong>Review note</strong><br>' + reason + '</p><p>If you need clarification, please contact the academy.</p><p style="font-size:12px;color:#667085;margin-top:32px">OnTels Academy · Powered by N-Tels</p></div></div>',
-    };
+    const subject = "An update on your nTells Academy application";
+    const text = "Hello " + name + ", your application was not approved at this time. Reason: " + rawReason;
+    const body = '<p>Hello ' + name + ',</p><p>Thank you for applying to nTells Academy. We are unable to approve your application at this time.</p><div style="padding:16px 18px;background:#f7f9fc;border-left:4px solid #102b52;border-radius:8px"><strong style="color:#102b52">Review note</strong><br>' + reason + '</div><p>If you need clarification, please contact the academy.</p>';
+    return { subject, text, html: brandedEmail("Application update", body) };
   }
   if (item.event_type === "student_absence") {
     const studentNumber = escapeHtml(item.payload.student_number || "");
     const courseTitle = escapeHtml(item.payload.course_title || "your scheduled class");
     const sectionName = escapeHtml(item.payload.section_name || "");
     const sessionDate = escapeHtml(item.payload.session_date || "");
-    const dateText = sessionDate ? " on " + sessionDate : "";
-    const sectionText = sectionName ? " (" + sectionName + ")" : "";
-    return {
-      subject: "Attendance notice from OnTels Academy",
-      text: "Hello " + name + ", an absence has been recorded for your " + courseTitle + sectionText + dateText + ". Student ID: " + studentNumber + ". If you believe this record is incorrect, please contact your instructor or the academy office.",
-      html: '<div style="margin:0;background:#f4f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:32px"><p style="font-size:13px;font-weight:700;letter-spacing:1px;color:#3157a4">ONTELS ACADEMY</p><h1 style="font-size:24px">Attendance notice</h1><p>Hello ' + name + ',</p><p>An absence has been recorded for one of your scheduled class sessions.</p><p style="margin:24px 0;padding:16px;background:#eef3ff;border-radius:8px"><strong>' + courseTitle + '</strong><br>' + sectionName + '<br>' + sessionDate + '</p><p>Student ID: <strong>' + studentNumber + '</strong></p><p>If you believe this record is incorrect, please contact your instructor or the academy office.</p><p style="font-size:12px;color:#667085;margin-top:32px">OnTels Academy · Powered by N-Tels</p></div></div>',
-    };
+    const subject = "Attendance notice from nTells Academy";
+    const text = "Hello " + name + ", an absence has been recorded for your " + courseTitle + (sectionName ? " (" + sectionName + ")" : "") + (sessionDate ? " on " + sessionDate : "") + ". Student ID: " + studentNumber + ". If you believe this record is incorrect, please contact your instructor or the academy office.";
+    const body = '<p>Hello ' + name + ',</p><p>An absence has been recorded for one of your scheduled class sessions.</p><div style="margin:22px 0;padding:18px 20px;background:#f0f5fb;border-left:4px solid #ed2638;border-radius:8px"><strong style="color:#102b52">' + courseTitle + '</strong><br>' + sectionName + '<br>' + sessionDate + '</div><p>Student ID: <strong>' + studentNumber + '</strong></p><p>If you believe this record is incorrect, please contact your instructor or the academy office.</p>';
+    return { subject, text, html: brandedEmail("Attendance notice", body) };
   }
   if (item.event_type === "announcement") {
-    const subject = String(item.payload.subject || "OnTels Academy announcement").replace(/[\r\n]/g, " ").slice(0, 180);
+    const subject = String(item.payload.subject || "nTells Academy announcement").replace(/[\r\n]/g, " ").slice(0, 180);
     const rawBody = String(item.payload.body || "");
     const safeBody = escapeHtml(rawBody).replace(/\r?\n/g, "<br>");
-    return {
-      subject,
-      text: rawBody,
-      html: '<div style="margin:0;background:#f4f7fb;padding:32px 16px;font-family:Arial,sans-serif;color:#172033"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:32px"><p style="font-size:13px;font-weight:700;letter-spacing:1px;color:#3157a4">ONTELS ACADEMY</p><h1 style="font-size:24px">' + escapeHtml(subject) + '</h1><div style="font-size:15px;line-height:1.7">' + safeBody + '</div><p style="font-size:12px;color:#667085;margin-top:32px">OnTels Academy · Powered by N-Tels</p></div></div>',
-    };
+    return { subject, text: rawBody, html: brandedEmail(escapeHtml(subject), '<div style="font-size:15px;line-height:1.75">' + safeBody + '</div>') };
   }
   throw new Error("UNSUPPORTED_NOTIFICATION_EVENT");
 }
