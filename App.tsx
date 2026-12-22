@@ -66,7 +66,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" },
   ],
   Instructor: [
-    { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
+    { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance", icon: "scan" }, { label: "My Digital ID", icon: "id" },
     { label: "Attendance History", icon: "clock" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
@@ -1281,6 +1281,48 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
     content = table(["Student ID","Student","Email","Batch","Status"], batches.flatMap(batch => batch.students.filter(item => item.student).map(item => [item.student!.student_number, item.student!.full_name || "Name unavailable", item.student!.email || "—", batch.display_name || batch.batch_code, item.student!.status])), "No assigned students", "Students enrolled in your assigned batches will appear here.");
   } else if (page === "My Timetable") {
     content = table(["Batch","Class","Days / date","Time","Room"], batches.flatMap(batch => batch.timetable.map(item => [batch.display_name || batch.batch_code, item.title, item.one_time_date || (item.weekday_numbers || []).join(", ") || "—", item.start_time + "–" + item.end_time, item.room || "—"])), "No published timetable", "Your timetable will appear after an Admin publishes a timetable for one of your assigned batches.");
+  } else if (page === "Sections") {
+    const activeSections = batches.filter(batch => batch.status === "active");
+    const completedSections = batches.filter(batch => batch.status === "completed");
+    const historicalSections = batches.filter(batch => ["cancelled", "archived"].includes(batch.status));
+    const assignedCourses = [...new Map(batches.filter(batch => batch.course).map(batch => [batch.course!.id, batch.course!])).values()];
+    const sectionCard = (batch: InstructorBatch) => <div className="card" key={batch.id} style={{padding:16}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap"}}>
+        <div><strong>{batch.display_name || batch.batch_code}</strong><div className="page-subtitle">{batch.batch_code}</div></div>
+        <Badge tone={batch.status === "active" ? "success" : batch.status === "completed" ? "neutral" : "warning"}>{batch.status.replaceAll("_"," ")}</Badge>
+      </div>
+      <div style={{marginTop:12,display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10}}>
+        <div><span className="page-subtitle">Course</span><strong style={{display:"block"}}>{batch.course?.code || "—"} · {batch.course?.title || "Course details unavailable"}</strong></div>
+        <div><span className="page-subtitle">Shift</span><strong style={{display:"block"}}>{batch.shift?.name || "Not set"}</strong></div>
+        <div><span className="page-subtitle">Assigned students</span><strong style={{display:"block"}}>{batch.students.length}</strong></div>
+        <div><span className="page-subtitle">Published timetable</span><strong style={{display:"block"}}>{batch.timetable.length} item(s)</strong></div>
+      </div>
+      <div className="page-subtitle" style={{marginTop:10}}> {batch.starts_on || "Start date not set"} – {batch.ends_on || "End date not set"}</div>
+    </div>;
+    content = <div style={{display:"grid",gap:16}}>
+      <div className="card directory-card">
+        <SectionTitle title="Sections overview" subtitle="A summary of the sections, courses and students assigned to your instructor account."/>
+        <div className="instructor-summary-grid" style={{marginTop:14}}>
+          <div><strong>{batches.length}</strong><span className="page-subtitle">Assigned sections</span></div>
+          <div><strong>{activeSections.length}</strong><span className="page-subtitle">Active sections</span></div>
+          <div><strong>{assignedCourses.length}</strong><span className="page-subtitle">Assigned classes / courses</span></div>
+          <div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div>
+          <div><strong>{completedSections.length}</strong><span className="page-subtitle">Completed sections</span></div>
+        </div>
+      </div>
+      <div className="card directory-card">
+        <SectionTitle title="Active assigned sections" subtitle="Your current teaching responsibilities are shown first."/>
+        {activeSections.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))",gap:12,marginTop:12}}>{activeSections.map(sectionCard)}</div> : <StateBlock icon="book" title="No active sections assigned" detail="Your active sections will appear here when an Admin assigns you to an active section."/>}
+      </div>
+      <div className="card directory-card">
+        <SectionTitle title="Completed sections" subtitle="Sections whose teaching period has been completed."/>
+        {completedSections.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))",gap:12,marginTop:12}}>{completedSections.map(sectionCard)}</div> : <StateBlock icon="check" title="No completed sections" detail="Completed sections will appear here when one of your assigned sections is marked completed."/>}
+      </div>
+      <div className="card directory-card">
+        <SectionTitle title="Section history" subtitle="Cancelled and archived assignments are retained here for reference."/>
+        {historicalSections.length ? <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))",gap:12,marginTop:12}}>{historicalSections.map(sectionCard)}</div> : <StateBlock icon="clock" title="No section history" detail="Cancelled or archived sections will appear here when available."/>}
+      </div>
+    </div>;
   } else if (page === "Class Sessions") {
     const selectedSession = sessions.find(item => item.id === selectedSessionId) ?? sessions[0] ?? null;
     const studentById = new Map(uniqueStudents.map(student => [student.profile_id, student]));
@@ -1297,18 +1339,6 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
         })
       : [];
     content = <div className="instructor-session-workspace">
-      <div className="card directory-card" style={{marginBottom:14}}>
-        <SectionTitle title="Your assigned sections" subtitle="Your current teaching sections and course details appear here before session records."/>
-        {batches.length ? <div className="instructor-summary-grid" style={{marginTop:12}}>
-          {batches.map(batch => <div className="card" key={batch.id} style={{padding:14}}>
-            <strong>{batch.display_name || batch.batch_code}</strong>
-            <span className="page-subtitle">{batch.course?.code || "Course"} · {batch.course?.title || "Course details unavailable"}</span>
-            <span className="page-subtitle">Shift: {batch.shift?.name || "Not set"}</span>
-            <span className="page-subtitle">{batch.students.length} assigned student(s)</span>
-            <span className="page-subtitle">{batch.timetable.length} published timetable item(s)</span>
-          </div>)}
-        </div> : <StateBlock icon="book" title="No active sections assigned" detail="Your section details will appear here when an Admin assigns you to a section."/>}
-      </div>
       <div className="session-management-grid">
         <div className="card directory-card">
           <SectionTitle title="Your class sessions" subtitle="Only sessions from your active teaching assignments are listed."/>
@@ -1664,7 +1694,7 @@ export default function App() {
     if(realAccount && role==="Instructor" && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role="Instructor"/>;
     
     if(realAccount && role==="Instructor" && active==="Reports") return <LiveAttendanceReportsPage role="Instructor"/>;
-    if(realAccount && role==="Instructor" && ["Dashboard","My Courses","My Students","My Timetable","Class Sessions"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Instructor" && ["Dashboard","My Courses","Sections","My Students","My Timetable","Class Sessions"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     // Keep the dedicated live device screen ahead of the student workspace catch-all.
     if(realAccount && (role==="Student" || role==="Admin") && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Student" && active==="Check In") return <StudentInstitutionCheckInPage/>;
