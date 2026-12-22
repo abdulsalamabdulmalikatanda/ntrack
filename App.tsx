@@ -65,9 +65,9 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" },
   ],
   Instructor: [
-    { label: "Dashboard", icon: "grid" }, { label: "Student Approvals", icon: "users" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
-    { label: "Class Sessions", icon: "calendar" }, { label: "QR Attendance Scanner", icon: "scan" }, { label: "Manual Attendance", icon: "person" }, { label: "My Digital ID", icon: "id" },
-    { label: "Attendance History", icon: "clock" }, { label: "Institution QR Poster", icon: "scan" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
+    { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
+    { label: "Class Sessions", icon: "calendar" }, { label: "Attendance", icon: "scan" }, { label: "My Digital ID", icon: "id" },
+    { label: "Attendance History", icon: "clock" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
   Student: [
     { label: "Dashboard", icon: "grid" }, { label: "My Digital ID", icon: "id" }, { label: "Check In", icon: "scan" },
@@ -1638,7 +1638,7 @@ export default function App() {
     if(realAccount && (role==="Admin" || role==="Super Admin") && active==="Digital ID Management") return <DigitalIdManagementPage mode="management"/>;
     if(realAccount && (role==="Student" || role==="Instructor") && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role={role}/>;
     if(realAccount && active==="My Profile") return <ProfilePage role={role} notify={notify} onProfileUpdated={setAccountName}/>;
-    if(realAccount && role==="Instructor" && ["Manual Attendance","QR Attendance Scanner"].includes(active)) return <LiveAttendancePage role="Instructor" notify={notify}/>;
+    if(realAccount && role==="Instructor" && active==="Attendance") return <LiveAttendancePage role="Instructor" notify={notify}/>;
     if(realAccount && role!=="Student" && active.includes("Report")) return <LiveAttendanceReportsPage role={role as "Admin" | "Super Admin" | "Instructor"}/>;
     if(realAccount && active==="Awards & Certificates" && (role==="Admin" || role==="Super Admin" || role==="Student")) return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
     if(realAccount && role==="Instructor" && active==="My Timetable") return <LiveMyTimetablePage role="Instructor"/>;
@@ -1647,11 +1647,11 @@ export default function App() {
     if(realAccount && role==="Student" && active==="Attendance History") return <LiveMyAttendanceHistoryPage role="Student"/>;
     if(realAccount && (role==="Admin"||role==="Super Admin"||role==="Student") && active==="Awards & Certificates") return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
     if(realAccount && role==="Instructor" && active==="Notifications") return <LiveNotificationsPage role="Instructor"/>;
-    if(realAccount && role==="Instructor" && (active==="QR Attendance Scanner" || active==="Manual Attendance")) return <LiveAttendancePage role="Instructor" notify={notify}/>;
+    if(realAccount && role==="Instructor" && active==="Attendance") return <LiveAttendancePage role="Instructor" notify={notify}/>;
     if(realAccount && role==="Instructor" && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role="Instructor"/>;
-    if(realAccount && role==="Instructor" && active==="My Devices") return <LiveMyDevicesPage/>;
+    
     if(realAccount && role==="Instructor" && active==="Reports") return <LiveAttendanceReportsPage role="Instructor"/>;
-    if(realAccount && role==="Instructor" && ["Dashboard","My Courses","My Students","My Timetable","Class Sessions","Student Approvals","Institution QR Poster"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Instructor" && ["Dashboard","My Courses","My Students","My Timetable","Class Sessions"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     // Keep the dedicated live device screen ahead of the student workspace catch-all.
     if(realAccount && (role==="Student" || role==="Admin") && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Student" && active==="Check In") return <StudentInstitutionCheckInPage/>;
