@@ -3,19 +3,9 @@ import { Action, Badge, Kpi, StateBlock } from "../components/ui";
 import { listMyTimetable, type MyTimetableEntry, type MyTimetableSession } from "../src/services/myTimetableService";
 
 type Props = { role: "Student" | "Instructor" };
-const shortWeekdayNames = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const formatDate = (value: string) => new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value + "T12:00:00"));
 const formatTime = (value: string) => value?.slice(0, 5) ?? "—";
-const formatSessionTime = (value: string, timezone: string) => new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(new Date(value));
-const statusTone = (status: string) => status === "open" ? "success" : status === "cancelled" ? "danger" : status === "closed" ? "warning" : "neutral";
 
-function weekDays(entry: MyTimetableEntry) {
-  return (entry.weekday_numbers ?? []).map(day => shortWeekdayNames[day] ?? String(day)).join(", ") || "Days not set";
-}
-function effectiveRange(entry: MyTimetableEntry) {
-  if (entry.schedule_type === "one_time") return entry.one_time_date ? formatDate(entry.one_time_date) : "One-time session";
-  return (entry.starts_on ? formatDate(entry.starts_on) : "Start date not set") + " – " + (entry.ends_on ? formatDate(entry.ends_on) : "Ongoing");
-}
 function nextSessions(entry: MyTimetableEntry): MyTimetableSession[] {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: entry.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const today = parts.find(part => part.type === "year")!.value + "-" + parts.find(part => part.type === "month")!.value + "-" + parts.find(part => part.type === "day")!.value;
