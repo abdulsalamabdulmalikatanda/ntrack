@@ -1354,7 +1354,10 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
     content = empty(title, detail);
   }
 
-  return <div className="instructor-workspace"><div className="hero-row"><div><span className="page-title">{page}</span><span className="page-subtitle">Your assigned nTells records only. Access is checked by the server.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>{content}</div>;
+  const localHour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: workspace.organisation.timezone || "Africa/Lagos" }).format(new Date()));
+  const greeting = localHour >= 5 && localHour < 12 ? "Good morning" : localHour >= 12 && localHour < 17 ? "Good afternoon" : localHour >= 17 && localHour < 21 ? "Good evening" : "Good night";
+
+  return <div className="instructor-workspace"><div className="hero-row"><div>{page === "Dashboard" ? <><span className="page-title">{greeting}, {workspace.instructor.full_name}</span><span className="page-subtitle">Welcome to your nTells teaching dashboard. Here is your teaching overview.</span></> : <><span className="page-title">{page}</span><span className="page-subtitle">Your assigned nTells records only. Access is checked by the server.</span></>}</div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>{content}</div>;
 }
 
 export default function App() {
