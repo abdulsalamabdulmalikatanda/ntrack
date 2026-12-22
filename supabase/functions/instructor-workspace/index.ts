@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authorization = req.headers.get("Authorization") ?? "";
-    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+    const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
     if (!token) return fail("UNAUTHENTICATED", "A signed-in session is required.", 401, origin);
 
     const url = Deno.env.get("SUPABASE_URL");
@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
       return fail("ASSIGNMENTS_LOAD_FAILED", "Unable to load your teaching assignments.", 500, origin);
     }
 
-    const batchIds = [...new Set((assignments ?? []).map((item: { batch_id: string }) => item.batch_id))];
+    const batchIds = [...new Set((assignments ?? []).map((item: { batch_id: string | null }) => item.batch_id).filter((id): id is string => typeof id === "string" && id.length > 0))];
     let batches: any[] = [];
     let courses: any[] = [];
     let shifts: any[] = [];
@@ -119,25 +119,31 @@ Deno.serve(async (req: Request) => {
       if (error) throw new Error("BATCHES_LOAD_FAILED");
       batches = data ?? [];
 
-      const courseIds = [...new Set(batches.map((item: { course_id: string }) => item.course_id))];
-      const shiftIds = [...new Set(batches.map((item: { shift_id: string }) => item.shift_id))];
+      const courseIds = [...new Set(batches.map((item: { course_id: string | null }) => item.course_id).filter((id): id is string => typeof id === "string" && id.length > 0))];
+      const shiftIds = [...new Set(batches.map((item: { shift_id: string | null }) => item.shift_id).filter((id): id is string => typeof id === "string" && id.length > 0))];
       const activeBatchIds = batches.map((item: { id: string }) => item.id);
       const [courseResult, shiftResult, enrolmentResult, timetableResult, sessionResult] = await Promise.all([
         courseIds.length ? db.from("courses").select("id, code, title, description").eq("organisation_id", organisation.id).in("id", courseIds) : Promise.resolve({ data: [], error: null }),
         shiftIds.length ? db.from("training_shifts").select("id, name").eq("organisation_id", organisation.id).in("id", shiftIds) : Promise.resolve({ data: [], error: null }),
-        db.from("batch_enrolments").select("id, batch_id, student_profile_id, course_id, status, starts_on, ends_on")
+        activeBatchIds.length ? db.from("batch_enrolments").select("id, batch_id, student_profile_id, course_id, status, starts_on, ends_on")
           .eq("organisation_id", organisation.id).in("batch_id", activeBatchIds).eq("status", "active")
-          .lte("starts_on", today).or(`ends_on.is.null,ends_on.gte.${today}`),
-        db.from("batch_timetables").select("id, batch_id, title, weekday_numbers, one_time_date, starts_on, ends_on, start_time, end_time, room, status")
-          .eq("organisation_id", organisation.id).in("batch_id", activeBatchIds).in("status", ["published", "active"]),
-        db.from("batch_sessions").select("id, batch_id, timetable_id, session_date, starts_at, ends_at, status, attendance_finalized_at")
+          .lte("starts_on", today).or(`ends_on.is.null,ends_on.gte.${today}`) : Promise.resolve({ data: [], error: null }),
+        activeBatchIds.length ? db.from("batch_timetables").select("id, batch_id, title, weekday_numbers, one_time_date, starts_on, ends_on, start_time, end_time, room, status")
+          .eq("organisation_id", organisation.id).in("batch_id", activeBatchIds).in("status", ["published", "active"]) : Promise.resolve({ data: [], error: null }),
+        activeBatchIds.length ? db.from("batch_sessions").select("id, batch_id, timetable_id, session_date, starts_at, ends_at, status, attendance_finalized_at")
           .eq("organisation_id", organisation.id).in("batch_id", activeBatchIds)
           .gte("session_date", shiftDate(today, -30)).lte("session_date", shiftDate(today, 45))
-          .order("session_date", { ascending: true }).limit(150),
+          .order("session_date", { ascending: true }).limit(150) : Promise.resolve({ data: [], error: null }),
       ]);
-      const failed = [courseResult, shiftResult, enrolmentResult, timetableResult, sessionResult].find((item) => item.error);
-      if (failed?.error) {
-        console.error("Instructor workspace records lookup failed", failed.error.code);
+      const failed = [
+        { name: "courses", result: courseResult },
+        { name: "training shifts", result: shiftResult },
+        { name: "batch enrolments", result: enrolmentResult },
+        { name: "batch timetables", result: timetableResult },
+        { name: "class sessions", result: sessionResult },
+      ].find((item) => item.result.error);
+      if (failed?.result.error) {
+        console.error(`Instructor workspace ${failed.name} lookup failed`, failed.result.error.code);
         return fail("WORKSPACE_DATA_FAILED", "Unable to load your assigned teaching records.", 500, origin);
       }
       courses = courseResult.data ?? [];
@@ -146,7 +152,7 @@ Deno.serve(async (req: Request) => {
       timetables = timetableResult.data ?? [];
       sessions = sessionResult.data ?? [];
 
-      const studentIds = [...new Set(enrolments.map((item: { student_profile_id: string }) => item.student_profile_id))];
+      const studentIds = [...new Set(enrolments.map((item: { student_profile_id: string | null }) => item.student_profile_id).filter((id): id is string => typeof id === "string" && id.length > 0))];
       const sessionIds = sessions.map((item: { id: string }) => item.id);
       const [studentResult, attendanceResult] = await Promise.all([
         studentIds.length ? db.from("student_profiles").select("profile_id, student_number, status").eq("organisation_id", organisation.id).in("profile_id", studentIds) : Promise.resolve({ data: [], error: null }),
