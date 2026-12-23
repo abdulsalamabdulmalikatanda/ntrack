@@ -77,3 +77,37 @@ export async function saveStaffAttendanceLocationSettings(input: {
   if (!record) throw new Error("The institution attendance location was not saved.");
   return record as StaffAttendanceLocationSettings;
 }
+
+export type StaffSessionAttendanceRecord = {
+  session_id: string;
+  attendance_status: "present" | "late";
+  checked_in_at: string;
+  verification_method: "gps";
+  location_accuracy_meters: number;
+  distance_from_institution_meters: number;
+  allowed_radius_meters: number;
+};
+
+export async function listMyStaffSessionAttendance(): Promise<StaffSessionAttendanceRecord[]> {
+  const { data, error } = await getSupabaseClient().rpc("list_my_staff_session_attendance");
+  if (error) throw error;
+  return (data ?? []) as StaffSessionAttendanceRecord[];
+}
+
+export async function staffSessionGpsCheckIn(input: {
+  sessionId: string;
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number;
+}): Promise<StaffSessionAttendanceRecord> {
+  const { data, error } = await getSupabaseClient().rpc("staff_session_gps_check_in", {
+    p_session_id: input.sessionId,
+    p_latitude: input.latitude,
+    p_longitude: input.longitude,
+    p_accuracy_meters: input.accuracyMeters,
+  });
+  if (error) throw error;
+  const record = Array.isArray(data) ? data[0] : data;
+  if (!record?.session_id) throw new Error("The server did not confirm attendance for this class session.");
+  return record as StaffSessionAttendanceRecord;
+}
