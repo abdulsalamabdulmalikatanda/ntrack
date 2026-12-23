@@ -3719,3 +3719,24 @@ button {
 .instructor-course-dates{margin-top:10px;padding-top:9px;border-top:1px solid var(--border);color:var(--muted-foreground);font-size:10px;line-height:1.4;overflow-wrap:break-word}
 @media(max-width:900px){.instructor-course-list{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.instructor-course-card{padding:13px}.instructor-course-card__head{gap:8px}.instructor-course-card__head h3{font-size:14px}.instructor-course-section{padding:10px}.instructor-course-meta{gap:6px}.instructor-course-meta span{font-size:9px}.instructor-course-meta strong{font-size:11px}}
+
+
+/* Instructor welcome and personal timetable. */
+.instructor-welcome{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 24px;border:1px solid rgba(237,38,56,.16);border-radius:16px;background:linear-gradient(120deg,rgba(237,38,56,.075),rgba(16,43,82,.045));min-width:0}
+.instructor-welcome>div{min-width:0}
+.instructor-welcome__eyebrow{display:block;margin-bottom:7px;color:var(--primary);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.instructor-welcome h1{margin:0;color:var(--text);font-size:clamp(20px,3vw,27px);font-weight:800;line-height:1.2;overflow-wrap:break-word}
+.instructor-welcome p{margin:7px 0 0;color:var(--muted-foreground);font-size:12px;line-height:1.5}
+.instructor-welcome__mark{flex:0 0 auto;color:#102B52;font-size:17px;font-weight:850;letter-spacing:-.04em}
+.instructor-timetable-page{display:grid;gap:16px;min-width:0}
+.instructor-timetable-list{display:grid;gap:10px;min-width:0}
+.instructor-timetable-card{display:flex;align-items:flex-start;gap:16px;min-width:0;padding:15px}
+.instructor-timetable-card__time{display:flex;flex:0 0 76px;flex-direction:column;gap:3px;padding:10px 8px;border-radius:11px;background:rgba(237,38,56,.07);color:var(--text);text-align:center}
+.instructor-timetable-card__time span{font-size:10px;color:var(--muted-foreground)}
+.instructor-timetable-card__time strong{font-size:14px;line-height:1.25}
+.instructor-timetable-card__details{display:flex;min-width:0;flex:1;flex-direction:column;gap:5px}
+.instructor-timetable-card__details>strong{font-size:14px;line-height:1.35;overflow-wrap:break-word}
+.instructor-timetable-card__details>span{color:var(--muted-foreground);font-size:11px;line-height:1.4;overflow-wrap:break-word}
+.instructor-timetable-card__meta{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:5px}
+.instructor-timetable-card__meta>span{display:inline-flex;align-items:center;gap:5px;color:var(--muted-foreground);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:520px){.instructor-welcome{padding:17px;gap:10px}.instructor-welcome__mark{font-size:14px}.instructor-timetable-card{gap:11px;padding:12px}.instructor-timetable-card__time{flex-basis:64px;padding:9px 5px}.instructor-timetable-card__meta{display:grid;gap:6px}}
