@@ -140,17 +140,17 @@ export default function StaffAttendancePage() {
           <Badge tone={checkedIn ? "success" : status?.location_configured ? "warning" : "danger"}>{checkedIn ? "Present" : status?.location_configured ? "Not checked in" : "Location not configured"}</Badge>
         </div>
         {checkedIn ? <div className="staff-attendance-checkin__result">
-          <Icon name="check-circle" size={22}/>
+          <Icon name="check" size={22}/>
           <div><strong>Check-in recorded</strong><span>{formatTime(status?.check_in_at ?? null, status?.timezone ?? "Africa/Lagos")} · Institution location verified</span></div>
         </div> : <>
           <div className="staff-attendance-location-note">
-            <Icon name="map-pin" size={19}/>
+            <Icon name="scan" size={19}/>
             <div>
               <strong>{status?.location_configured ? "Location verification is required" : "Institution location has not been set up"}</strong>
               <span>{status?.location_configured ? "Turn on your device location and allow NTrack to access it when prompted. Your coordinates are checked against the institution's approved radius." : "The Super Admin must first register the institution location in Institution Settings."}</span>
             </div>
           </div>
-          <Action icon="map-pin" disabled={checkingIn || !status?.location_configured} onClick={() => void checkIn()}>
+          <Action icon="scan" disabled={checkingIn || !status?.location_configured} onClick={() => void checkIn()}>
             {checkingIn ? "Verifying location…" : "Verify location & mark attendance"}
           </Action>
           <p className="settings-help">You can only check in for yourself. The system records the time using the server clock and prevents a second check-in on the same institution day.</p>
@@ -161,7 +161,7 @@ export default function StaffAttendancePage() {
     <div className="kpi-grid">
       <Kpi label="Today's status" value={checkedIn ? "Present" : "Not checked in"} change="Physical institution attendance" icon="check" tone={checkedIn ? "green" : "amber"}/>
       <Kpi label="Recent check-ins" value={String(history.length)} change="Your saved attendance records" icon="clock" tone="blue"/>
-      <Kpi label="Allowed radius" value={status?.radius_meters ? status.radius_meters + " m" : "Not set"} change="Institution geofence" icon="map-pin" tone="green"/>
+      <Kpi label="Allowed radius" value={status?.radius_meters ? status.radius_meters + " m" : "Not set"} change="Institution geofence" icon="scan" tone="green"/>
     </div>
 
     <section className="card">
@@ -181,7 +181,7 @@ export default function StaffAttendancePage() {
     </section>
 
     <section className="card">
-      <div className="section-heading"><div><h3>My attendance history</h3><p>Your own physical check-ins only.</p></div><Action variant="secondary" icon="refresh-cw" onClick={() => void load()} disabled={loading}/></div>
+      <div className="section-heading"><div><h3>My attendance history</h3><p>Your own physical check-ins only.</p></div><Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading}/></div>
       {loading ? <StateBlock icon="clock" title="Loading history" detail="Retrieving your recent attendance records."/> :
         history.length === 0 ? <StateBlock icon="calendar" title="No attendance history yet" detail="Your successful physical check-ins will appear here."/> :
           <div className="staff-attendance-history">
