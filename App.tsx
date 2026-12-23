@@ -1278,7 +1278,13 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
 
   let content: React.ReactNode;
   if (page === "Dashboard") {
-    content = <><div className="card instructor-overview-card"><div className="instructor-overview-heading"><div><span className="section-title__main">Teaching overview</span><span className="page-subtitle">{workspace.instructor.department || "Instructor"} · {workspace.organisation.name}</span></div><Badge tone="success">Verified instructor</Badge></div><div className="instructor-summary-grid"><div><strong>{batches.length}</strong><span className="page-subtitle">Active teaching batches</span></div><div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div><div><strong>{sessions.length}</strong><span className="page-subtitle">Upcoming and recent sessions</span></div></div></div>{noAssignments ? empty("No teaching assignments yet", "Your Admin will assign one or more active batches to your instructor account. Your courses, students and timetable will appear here automatically.") : table(["Course","Batch","Shift","Students","Status"], batches.map(batch => [batch.course?.code || "—", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length), batch.status]), "No active batches", "Your active teaching assignments do not currently contain any available batches.")}</>;
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    const instructorDisplayName = workspace.instructor.full_name.trim();
+    content = <><div className="instructor-welcome">
+      <div><span className="instructor-welcome__eyebrow">Instructor workspace</span><h1>{greeting}, Mr {instructorDisplayName || "Instructor"}</h1><p>Welcome back. Here is your teaching overview and today's activity.</p></div>
+      <span className="instructor-welcome__mark">nTells</span>
+    </div><div className="card instructor-overview-card"><div className="instructor-overview-heading"><div><span className="section-title__main">Teaching overview</span><span className="page-subtitle">{workspace.instructor.department || "Instructor"} · {workspace.organisation.name}</span></div><Badge tone="success">Verified instructor</Badge></div><div className="instructor-summary-grid"><div><strong>{batches.length}</strong><span className="page-subtitle">Active teaching batches</span></div><div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div><div><strong>{sessions.length}</strong><span className="page-subtitle">Upcoming and recent sessions</span></div></div></div>{noAssignments ? empty("No teaching assignments yet", "Your Admin will assign one or more active batches to your instructor account. Your courses, students and timetable will appear here automatically.") : table(["Course","Batch","Shift","Students","Status"], batches.map(batch => [batch.course?.code || "—", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length), batch.status]), "No active batches", "Your active teaching assignments do not currently contain any available batches.")}</>;
   } else if (page === "My Courses") {
     const matchingBatches = batches.filter(batch => {
       const status = batch.status.toLowerCase();
@@ -1407,7 +1413,26 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
       </div>
     </div>;
   } else if (page === "My Timetable") {
-    content = table(["Batch","Class","Days / date","Time","Room"], batches.flatMap(batch => batch.timetable.map(item => [batch.display_name || batch.batch_code, item.title, item.one_time_date || (item.weekday_numbers || []).join(", ") || "—", item.start_time + "–" + item.end_time, item.room || "—"])), "No published timetable", "Your timetable will appear after an Admin publishes a timetable for one of your assigned batches.");
+    const timetableItems = batches.flatMap(batch => batch.timetable.map(item => ({ ...item, batch })));
+    const dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const dayLabel = (item: typeof timetableItems[number]) => item.one_time_date
+      ? new Date(item.one_time_date + "T00:00:00").toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"})
+      : (item.weekday_numbers || []).map(day => dayNames[day]).filter(Boolean).join(", ") || "Days not set";
+    content = <div className="instructor-timetable-page">
+      <div className="hero-row"><div><span className="page-title">My Timetable</span><span className="page-subtitle">Published class schedules for your assigned sections.</span></div><Badge tone="success">Assigned schedule</Badge></div>
+      <div className="instructor-summary-grid">
+        <div><strong>{timetableItems.length}</strong><span className="page-subtitle">Published timetable items</span></div>
+        <div><strong>{new Set(timetableItems.map(item => item.batch.id)).size}</strong><span className="page-subtitle">Sections scheduled</span></div>
+        <div><strong>{new Set(timetableItems.map(item => item.room).filter(Boolean)).size}</strong><span className="page-subtitle">Teaching rooms</span></div>
+      </div>
+      {timetableItems.length ? <div className="instructor-timetable-list">{timetableItems.map(item => <div className="card instructor-timetable-card" key={item.id}>
+        <div className="instructor-timetable-card__time"><span>{item.start_time}</span><span>to</span><strong>{item.end_time}</strong></div>
+        <div className="instructor-timetable-card__details">
+          <strong>{item.title}</strong><span>{item.batch.course?.code || "Course"} · {item.batch.course?.title || "Course details unavailable"}</span>
+          <div className="instructor-timetable-card__meta"><span><Icon name="users" size={13}/>{item.batch.display_name || item.batch.batch_code}</span><span><Icon name="calendar" size={13}/>{dayLabel(item)}</span><span><Icon name="map-pin" size={13}/>{item.room || "Room not set"}</span></div>
+        </div>
+      </div>)}</div> : <div className="card"><StateBlock icon="calendar" title="No published timetable yet" detail="Your timetable will appear here when an Admin publishes schedules for your assigned sections."/></div>}
+    </div>;
   } else if (page === "Sections") {
     const activeSections = batches.filter(batch => batch.status === "active");
     const completedSections = batches.filter(batch => batch.status === "completed");
@@ -1829,7 +1854,7 @@ export default function App() {
     if(realAccount && role==="Student" && ["Daily Attendance","Session History"].includes(active)) return <LiveMyAttendanceHistoryPage role="Student"/>;
     if(realAccount && role==="Student" && active==="Notifications") return <LiveNotificationsPage role="Student"/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
-    if(realAccount && role==="Instructor" && ["Dashboard","My Students"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Instructor" && ["Dashboard","My Students","My Courses","My Timetable","Sections","Class Sessions"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Academic Periods") return <AcademicPeriodsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
