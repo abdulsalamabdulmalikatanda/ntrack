@@ -490,7 +490,7 @@ export default function LiveInstitutionSettingsPage() {
           <span className="section-title__sub">Set the institution geofence. Staff must be physically within this radius to mark their own attendance.</span>
         </div>
         <div className="status-banner">
-          <Icon name="map-pin" />
+          <Icon name="scan" />
           <div><strong>Set this while you are at the institution</strong><span>Use the Super Admin device at the actual institution premises. Staff location is checked against this saved point; remote and online classes do not bypass physical check-in.</span></div>
         </div>
         <div className="setting-row">
@@ -508,7 +508,7 @@ export default function LiveInstitutionSettingsPage() {
         <div className="settings-footer">
           <span>{staffLocation?.updated_at ? "Last saved " + new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(staffLocation.updated_at)) : "Capture the location from the institution premises."}</span>
           <div className="hero-actions">
-            <Action variant="secondary" icon="map-pin" onClick={captureStaffAttendanceLocation}>Use this device's current location</Action>
+            <Action variant="secondary" icon="scan" onClick={captureStaffAttendanceLocation}>Use this device's current location</Action>
             <Action icon="check" disabled={!locationDraft || savingLocation} onClick={() => void saveStaffLocation()}>{savingLocation ? "Saving…" : "Save institution location"}</Action>
           </div>
         </div>
