@@ -174,7 +174,7 @@ export default function StaffAttendancePage() {
                     {record ? (record.attendance_status === "late" ? "Present · Late" : "Present") : modeLabel(session.delivery_mode)}
                   </Badge>
                   {record ? <span className="settings-help">Verified at {formatTime(record.checked_in_at, status?.timezone ?? "Africa/Lagos")}</span> :
-                    isPhysical ? <Action icon="map-pin" disabled={checkingSession !== null || !status?.location_configured || session.status === "cancelled"} onClick={() => void checkIn(session.id)}>
+                    isPhysical ? <Action icon="scan" disabled={checkingSession !== null || !status?.location_configured || session.status === "cancelled"} onClick={() => void checkIn(session.id)}>
                       {checkingSession === session.id ? "Verifying GPS…" : "Verify GPS & check in"}
                     </Action> :
                     isOnline ? <span className="settings-help">Face verification is required. Online verification is being connected before this session can be marked present.</span> :
