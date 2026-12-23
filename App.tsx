@@ -1308,7 +1308,7 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
       const headers = ["Student ID","Student","Email","Course","Section","Enrolment status","Attendance summary"];
       const csvCell = (value: string) => '"' + value.replaceAll('"', '""') + '"';
       const csv = [headers, ...filteredStudentRows.map(row => [row.studentId,row.name,row.email,row.course,row.section,row.status,row.attendance])]
-        .map(row => row.map(csvCell).join(",")).join("\\n");
+        .map(row => row.map(csvCell).join(",")).join("\n");
       downloadFile("my-assigned-students.csv", csv);
     };
     content = <div className="instructor-students-page">
