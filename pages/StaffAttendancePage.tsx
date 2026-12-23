@@ -4,34 +4,9 @@ import { listMyTimetable, type MyTimetableEntry } from "../src/services/myTimeta
 import {
   getMyStaffAttendanceStatus,
   listMyStaffSessionAttendance,
-  staffSessionGpsCheckIn,
   type StaffAttendanceStatus,
   type StaffSessionAttendanceRecord,
 } from "../src/services/staffAttendanceService";
-
-function getDeviceLocation(): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error("This browser does not support location services. Try a supported browser."));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: true,
-      timeout: 20000,
-      maximumAge: 0,
-    });
-  });
-}
-
-function locationError(cause: unknown): string {
-  if (cause && typeof cause === "object" && "code" in cause) {
-    const code = Number((cause as { code: number }).code);
-    if (code === 1) return "Location permission was denied. Allow location access, then try again.";
-    if (code === 2) return "Your device could not determine its location. Check that location services are turned on.";
-    if (code === 3) return "Location verification timed out. Move to an area with a clearer GPS signal and try again.";
-  }
-  return cause instanceof Error ? cause.message : "Unable to verify your location.";
-}
 
 function formatTime(value: string | null, timezone: string) {
   if (!value) return "—";
@@ -53,7 +28,6 @@ export default function StaffAttendancePage() {
   const [records, setRecords] = useState<StaffSessionAttendanceRecord[]>([]);
   const [timetables, setTimetables] = useState<MyTimetableEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [checkingSession, setCheckingSession] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -106,28 +80,7 @@ export default function StaffAttendancePage() {
   const presentCount = physicalRecords.filter(record => record.attendance_status === "present").length;
   const lateCount = physicalRecords.filter(record => record.attendance_status === "late").length;
 
-  const checkIn = async (sessionId: string) => {
-    setCheckingSession(sessionId);
-    setError("");
-    setMessage("");
-    try {
-      const position = await getDeviceLocation();
-      const record = await staffSessionGpsCheckIn({
-        sessionId,
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracyMeters: position.coords.accuracy,
-      });
-      setMessage(record.attendance_status === "late"
-        ? "Your physical class attendance was recorded as late."
-        : "Your physical class attendance was recorded successfully.");
-      await load();
-    } catch (cause) {
-      setError(locationError(cause));
-    } finally {
-      setCheckingSession(null);
-    }
-  };
+
 
   return <div className="live-workspace staff-attendance-page">
     <div className="hero-row">
@@ -144,7 +97,7 @@ export default function StaffAttendancePage() {
     {loading ? <div className="card"><StateBlock icon="clock" title="Loading your attendance" detail="Checking your timetable and saved session attendance."/></div> : <>
       <div className="kpi-grid">
         <Kpi label="Today's classes" value={String(todaysSessions.length)} change="From your published timetable" icon="calendar" tone="blue"/>
-        <Kpi label="Present on time" value={String(presentCount)} change="Verified physical sessions" icon="check" tone="green"/>
+        <Kpi label="Present on time" value={String(presentCount)} change="Verified session records" icon="check" tone="green"/>
         <Kpi label="Late arrivals" value={String(lateCount)} change="Verified physical sessions" icon="clock" tone="amber"/>
       </div>
 
@@ -174,10 +127,8 @@ export default function StaffAttendancePage() {
                     {record ? (record.attendance_status === "late" ? "Present · Late" : "Present") : modeLabel(session.delivery_mode)}
                   </Badge>
                   {record ? <span className="settings-help">Verified at {formatTime(record.checked_in_at, status?.timezone ?? "Africa/Lagos")}</span> :
-                    isPhysical ? <Action icon="scan" disabled={checkingSession !== null || !status?.location_configured || session.status === "cancelled"} onClick={() => void checkIn(session.id)}>
-                      {checkingSession === session.id ? "Verifying GPS…" : "Verify GPS & check in"}
-                    </Action> :
-                    isOnline ? <span className="settings-help">Face verification is required. Online verification is being connected before this session can be marked present.</span> :
+                    isPhysical ? <span className="settings-help">GPS and face verification are both required. The combined verification flow is being connected; attendance cannot be recorded yet.</span> :
+                    isOnline ? <span className="settings-help">Face liveness and identity verification are required. The secure online verification flow is being connected before this session can be marked present.</span> :
                     <span className="settings-help">Hybrid attendance needs a specific physical or online session mode before verification can be enabled.</span>}
                 </div>
               </div>;
@@ -198,7 +149,7 @@ export default function StaffAttendancePage() {
                 <span>{formatTime(record.checked_in_at, status?.timezone ?? "Africa/Lagos")}</span>
               </div>
               <Badge tone={record.attendance_status === "late" ? "warning" : "success"}>{record.attendance_status === "late" ? "Present · Late" : "Present"}</Badge>
-              <small>GPS verified · {Math.round(record.distance_from_institution_meters)} m from institution · accuracy ±{Math.round(record.location_accuracy_meters)} m</small>
+              <small>{record.verification_method === "gps" ? `Legacy GPS-only record · ${Math.round(record.distance_from_institution_meters)} m from institution · accuracy ±${Math.round(record.location_accuracy_meters)} m` : "Verified session attendance"}</small>
             </div>)}
           </div>
         }
