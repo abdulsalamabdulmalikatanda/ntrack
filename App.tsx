@@ -66,7 +66,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" },
   ],
   Instructor: [
-    { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
+    { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Class Sections", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance", icon: "scan" }, { label: "My Digital ID", icon: "id" },
     { label: "Attendance History", icon: "clock" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
@@ -1433,11 +1433,11 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
         <div className="instructor-timetable-card__time"><span>{item.start_time}</span><span>to</span><strong>{item.end_time}</strong></div>
         <div className="instructor-timetable-card__details">
           <strong>{item.title}</strong><span>{item.batch.course?.code || "Course"} · {item.batch.course?.title || "Course details unavailable"}</span>
-          <div className="instructor-timetable-card__meta"><span><Icon name="users" size={13}/>{item.batch.display_name || item.batch.batch_code}</span><span><Icon name="calendar" size={13}/>{dayLabel(item)}</span><span><Icon name="map-pin" size={13}/>{item.room || "Room not set"}</span></div>
+          <div className="instructor-timetable-card__meta"><span><Icon name="users" size={13}/>{item.batch.display_name || item.batch.batch_code}</span><span><Icon name="calendar" size={13}/>{dayLabel(item)}</span><span>{item.room || "Room not set"}</span></div>
         </div>
       </div>)}</div> : <div className="card"><StateBlock icon="calendar" title="No published timetable yet" detail="Your timetable will appear here when an Admin publishes schedules for your assigned sections."/></div>}
     </div>;
-  } else if (page === "Sections") {
+  } else if (page === "My Class Sections") {
     const activeSections = batches.filter(batch => batch.status === "active");
     const completedSections = batches.filter(batch => batch.status === "completed");
     const historicalSections = batches.filter(batch => ["cancelled", "archived"].includes(batch.status));
@@ -1646,8 +1646,12 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
 
   const localHour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: workspace.organisation.timezone || "Africa/Lagos" }).format(new Date()));
   const greeting = localHour >= 5 && localHour < 12 ? "Good morning" : localHour >= 12 && localHour < 17 ? "Good afternoon" : localHour >= 17 && localHour < 21 ? "Good evening" : "Good night";
+  const instructorNameParts = workspace.instructor.full_name.trim().split(/\\s+/).filter(Boolean);
+  const explicitTitle = /^(Mr\\.?|Mrs\\.?|Ms\\.?|Miss|Dr\\.?)$/i.test(instructorNameParts[0] || "") ? instructorNameParts.shift() : "";
+  const instructorFirstName = instructorNameParts[0] || "Instructor";
+  const greetingName = explicitTitle ? `${explicitTitle} ${instructorFirstName}` : instructorFirstName;
 
-  return <div className="instructor-workspace"><div className="hero-row"><div>{page === "Dashboard" ? <><span className="page-title">{greeting}, {workspace.instructor.full_name}</span><span className="page-subtitle">Welcome to your nTells teaching dashboard. Here is your teaching overview.</span></> : <><span className="page-title">{page}</span><span className="page-subtitle">Your assigned nTells records only. Access is checked by the server.</span></>}</div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>{content}</div>;
+  return <div className="instructor-workspace"><div className="hero-row"><div>{page === "Dashboard" ? <><span className="page-title">{greeting}, {greetingName}</span><span className="page-subtitle">Welcome to your nTells teaching dashboard. Here is your teaching overview.</span></> : <><span className="page-title">{page}</span><span className="page-subtitle">Your assigned nTells records only. Access is checked by the server.</span></>}</div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>{content}</div>;
 }
 
 export default function App() {
@@ -1941,7 +1945,7 @@ export default function App() {
     if(realAccount && role==="Instructor" && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role="Instructor"/>;
     
     if(realAccount && role==="Instructor" && active==="Reports") return <LiveAttendanceReportsPage role="Instructor"/>;
-    if(realAccount && role==="Instructor" && ["Dashboard","My Courses","Sections","My Students","My Timetable","Class Sessions","Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Instructor" && ["Dashboard","My Courses","My Class Sections","My Students","My Timetable","Class Sessions","Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     // Keep the dedicated live device screen ahead of the student workspace catch-all.
     if(realAccount && (role==="Student" || role==="Admin") && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Student" && active==="Check In") return <StudentInstitutionCheckInPage/>;
@@ -1949,7 +1953,7 @@ export default function App() {
     if(realAccount && role==="Student" && ["Daily Attendance","Session History"].includes(active)) return <LiveMyAttendanceHistoryPage role="Student"/>;
     if(realAccount && role==="Student" && active==="Notifications") return <LiveNotificationsPage role="Student"/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
-    if(realAccount && role==="Instructor" && ["Dashboard","My Students","My Courses","My Timetable","Sections","Class Sessions","Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Instructor" && ["Dashboard","My Students","My Courses","My Timetable","My Class Sections","Class Sessions","Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Academic Periods") return <AcademicPeriodsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
