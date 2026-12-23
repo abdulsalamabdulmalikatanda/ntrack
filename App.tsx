@@ -1242,6 +1242,8 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedSessionId, setSelectedSessionId] = useState("");
+  const [studentSearch, setStudentSearch] = useState("");
+  const [studentStatusFilter, setStudentStatusFilter] = useState("All statuses");
   const load = async () => {
     setLoading(true);
     setError("");
@@ -1278,7 +1280,59 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
   } else if (page === "My Courses") {
     content = table(["Course code","Course","Batch","Shift","Students"], batches.map(batch => [batch.course?.code || "—", batch.course?.title || "Course details unavailable", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length)]), "No courses assigned", "Courses will appear here when an Admin assigns you to a training batch.");
   } else if (page === "My Students") {
-    content = table(["Student ID","Student","Email","Batch","Status"], batches.flatMap(batch => batch.students.filter(item => item.student).map(item => [item.student!.student_number, item.student!.full_name || "Name unavailable", item.student!.email || "—", batch.display_name || batch.batch_code, item.student!.status])), "No assigned students", "Students enrolled in your assigned batches will appear here.");
+    const assignedStudentRows = batches.flatMap(batch => batch.students
+      .filter(item => item.student)
+      .map(item => {
+        const student = item.student!;
+        const records = workspace.attendance.filter(record => record.student_profile_id === student.profile_id);
+        const present = records.filter(record => record.attendance_status === "present").length;
+        const late = records.filter(record => record.attendance_status === "late").length;
+        const absent = records.filter(record => record.attendance_status === "absent").length;
+        return {
+          studentId: student.student_number,
+          name: student.full_name || "Name unavailable",
+          email: student.email || "—",
+          course: batch.course?.code ? batch.course.code + " · " + (batch.course.title || "") : "Course not available",
+          section: batch.display_name || batch.batch_code,
+          status: student.status || "Unknown",
+          attendance: `Present ${present} · Late ${late} · Absent ${absent}`,
+          searchText: [student.student_number, student.full_name || "", student.email || "", batch.course?.code || "", batch.course?.title || "", batch.display_name || batch.batch_code, student.status || ""].join(" ").toLowerCase(),
+        };
+      }));
+    const filteredStudentRows = assignedStudentRows.filter(row =>
+      (studentStatusFilter === "All statuses" || row.status.toLowerCase() === studentStatusFilter.toLowerCase()) &&
+      row.searchText.includes(studentSearch.trim().toLowerCase())
+    );
+    const uniqueAssignedStudentCount = new Set(assignedStudentRows.map(row => row.studentId)).size;
+    const exportStudents = () => {
+      const headers = ["Student ID","Student","Email","Course","Section","Enrolment status","Attendance summary"];
+      const csvCell = (value: string) => '"' + value.replaceAll('"', '""') + '"';
+      const csv = [headers, ...filteredStudentRows.map(row => [row.studentId,row.name,row.email,row.course,row.section,row.status,row.attendance])]
+        .map(row => row.map(csvCell).join(",")).join("\\n");
+      downloadFile("my-assigned-students.csv", csv);
+    };
+    content = <div className="instructor-students-page">
+      <div className="hero-row">
+        <div><span className="page-title">My Students</span><span className="page-subtitle">Students enrolled in your assigned teaching sections. This directory is read-only.</span></div>
+        <Action variant="secondary" icon="download" onClick={exportStudents} disabled={filteredStudentRows.length === 0}>Export CSV</Action>
+      </div>
+      <div className="instructor-summary-grid">
+        <div><strong>{uniqueAssignedStudentCount}</strong><span className="page-subtitle">Assigned students</span></div>
+        <div><strong>{assignedStudentRows.length}</strong><span className="page-subtitle">Section enrolments</span></div>
+        <div><strong>{filteredStudentRows.length}</strong><span className="page-subtitle">Matching records</span></div>
+      </div>
+      <div className="status-banner"><Icon name="shield"/><div><strong>Assigned students only</strong><span>Records are returned by the authenticated instructor workspace and are limited to your teaching assignments. Student profiles and enrolments cannot be edited here.</span></div><Badge tone="success">Read only</Badge></div>
+      <div className="toolbar card">
+        <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search assigned students" placeholder="Search student, ID, email, course or section…" value={studentSearch} onChange={event => setStudentSearch(event.target.value)}/></div>
+        <SelectControl label="Enrolment status" options={["All statuses","Active","Inactive","Completed","Pending"]} value={studentStatusFilter} onChange={setStudentStatusFilter}/>
+      </div>
+      <div className="card directory-card">
+        <SectionTitle title="Assigned student directory" subtitle="A student may appear more than once when enrolled in multiple sections assigned to you."/>
+        {filteredStudentRows.length
+          ? <DataTable headers={["Student ID","Student","Email","Course","Section","Enrolment","Attendance summary"]} rows={filteredStudentRows.map(row => [row.studentId,row.name,row.email,row.course,row.section,row.status,row.attendance])}/>
+          : <StateBlock icon="users" title={assignedStudentRows.length ? "No matching students" : "No assigned students yet"} detail={assignedStudentRows.length ? "Try a different search term or enrolment status." : "Students will appear here when they are actively enrolled in one of your assigned teaching sections."}/>}
+      </div>
+    </div>;
   } else if (page === "My Timetable") {
     content = table(["Batch","Class","Days / date","Time","Room"], batches.flatMap(batch => batch.timetable.map(item => [batch.display_name || batch.batch_code, item.title, item.one_time_date || (item.weekday_numbers || []).join(", ") || "—", item.start_time + "–" + item.end_time, item.room || "—"])), "No published timetable", "Your timetable will appear after an Admin publishes a timetable for one of your assigned batches.");
   } else if (page === "Sections") {
