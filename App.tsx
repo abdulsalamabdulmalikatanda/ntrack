@@ -1244,6 +1244,8 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
   const [selectedSessionId, setSelectedSessionId] = useState("");
   const [studentSearch, setStudentSearch] = useState("");
   const [studentStatusFilter, setStudentStatusFilter] = useState("All statuses");
+  const [courseSearch, setCourseSearch] = useState("");
+  const [courseStatusFilter, setCourseStatusFilter] = useState("All statuses");
   const load = async () => {
     setLoading(true);
     setError("");
@@ -1278,7 +1280,78 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
   if (page === "Dashboard") {
     content = <><div className="card instructor-overview-card"><div className="instructor-overview-heading"><div><span className="section-title__main">Teaching overview</span><span className="page-subtitle">{workspace.instructor.department || "Instructor"} · {workspace.organisation.name}</span></div><Badge tone="success">Verified instructor</Badge></div><div className="instructor-summary-grid"><div><strong>{batches.length}</strong><span className="page-subtitle">Active teaching batches</span></div><div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div><div><strong>{sessions.length}</strong><span className="page-subtitle">Upcoming and recent sessions</span></div></div></div>{noAssignments ? empty("No teaching assignments yet", "Your Admin will assign one or more active batches to your instructor account. Your courses, students and timetable will appear here automatically.") : table(["Course","Batch","Shift","Students","Status"], batches.map(batch => [batch.course?.code || "—", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length), batch.status]), "No active batches", "Your active teaching assignments do not currently contain any available batches.")}</>;
   } else if (page === "My Courses") {
-    content = table(["Course code","Course","Batch","Shift","Students"], batches.map(batch => [batch.course?.code || "—", batch.course?.title || "Course details unavailable", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length)]), "No courses assigned", "Courses will appear here when an Admin assigns you to a training batch.");
+    const matchingBatches = batches.filter(batch => {
+      const status = batch.status.toLowerCase();
+      const statusMatches = courseStatusFilter === "All statuses"
+        || (courseStatusFilter === "Active" && status === "active")
+        || (courseStatusFilter === "Completed" && status === "completed")
+        || (courseStatusFilter === "Other" && status !== "active" && status !== "completed");
+      const searchText = [
+        batch.course?.code || "",
+        batch.course?.title || "",
+        batch.display_name || "",
+        batch.batch_code,
+        batch.shift?.name || "",
+        batch.status,
+      ].join(" ").toLowerCase();
+      return statusMatches && searchText.includes(courseSearch.trim().toLowerCase());
+    });
+    const courseGroups = matchingBatches.reduce<Array<{ key: string; course: InstructorBatch["course"]; batches: InstructorBatch[] }>>((groups, batch) => {
+      const key = batch.course?.id || batch.course?.code || batch.id;
+      const existing = groups.find(group => group.key === key);
+      if (existing) existing.batches.push(batch);
+      else groups.push({ key, course: batch.course, batches: [batch] });
+      return groups;
+    }, []);
+    const assignedCourseCount = new Set(batches.map(batch => batch.course?.id || batch.course?.code || batch.id)).size;
+    const activeBatchCount = batches.filter(batch => batch.status === "active").length;
+    const courseCard = (group: typeof courseGroups[number]) => (
+      <div className="card instructor-course-card" key={group.key}>
+        <div className="instructor-course-card__head">
+          <div>
+            <span className="instructor-course-code">{group.course?.code || "Course code unavailable"}</span>
+            <h3>{group.course?.title || "Course details unavailable"}</h3>
+          </div>
+          <Badge tone="info">{group.batches.length} {group.batches.length === 1 ? "section" : "sections"}</Badge>
+        </div>
+        <div className="instructor-course-sections">
+          {group.batches.map(batch => (
+            <div className="instructor-course-section" key={batch.id}>
+              <div className="instructor-course-section__top">
+                <div><strong>{batch.display_name || batch.batch_code}</strong><span>{batch.batch_code}</span></div>
+                <Badge tone={batch.status === "active" ? "success" : batch.status === "completed" ? "neutral" : "warning"}>{batch.status.replaceAll("_", " ")}</Badge>
+              </div>
+              <div className="instructor-course-meta">
+                <div><span>Shift</span><strong>{batch.shift?.name || "Not set"}</strong></div>
+                <div><span>Students</span><strong>{batch.students.length}</strong></div>
+                <div><span>Timetable</span><strong>{batch.timetable.length} {batch.timetable.length === 1 ? "item" : "items"}</strong></div>
+              </div>
+              <div className="instructor-course-dates">{batch.starts_on || "Start date not set"} – {batch.ends_on || "End date not set"}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+    content = <div className="instructor-courses-page">
+      <div className="hero-row">
+        <div><span className="page-title">My Courses</span><span className="page-subtitle">Courses and sections assigned to your instructor account.</span></div>
+        <Badge tone="success">Assigned scope</Badge>
+      </div>
+      <div className="instructor-summary-grid">
+        <div><strong>{assignedCourseCount}</strong><span className="page-subtitle">Assigned courses</span></div>
+        <div><strong>{batches.length}</strong><span className="page-subtitle">Assigned sections</span></div>
+        <div><strong>{activeBatchCount}</strong><span className="page-subtitle">Active sections</span></div>
+        <div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div>
+      </div>
+      <div className="status-banner"><Icon name="shield"/><div><strong>Your teaching assignments</strong><span>Only courses and sections returned for your authenticated instructor account are displayed. This page is read-only.</span></div><Badge tone="success">Read only</Badge></div>
+      <div className="toolbar card">
+        <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search assigned courses" placeholder="Search course, code, section or shift…" value={courseSearch} onChange={event => setCourseSearch(event.target.value)}/></div>
+        <SelectControl label="Section status" options={["All statuses","Active","Completed","Other"]} value={courseStatusFilter} onChange={setCourseStatusFilter}/>
+      </div>
+      {courseGroups.length
+        ? <div className="instructor-course-list">{courseGroups.map(courseCard)}</div>
+        : <div className="card"><StateBlock icon="book" title={batches.length ? "No matching courses" : "No courses assigned yet"} detail={batches.length ? "Try another search term or section status." : "Your courses will appear here when an Admin assigns you to a training section."}/></div>}
+    </div>;
   } else if (page === "My Students") {
     const assignedStudentRows = batches.flatMap(batch => batch.students
       .filter(item => item.student)
