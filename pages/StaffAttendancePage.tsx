@@ -24,10 +24,11 @@ function getDeviceLocation(): Promise<GeolocationPosition> {
 }
 
 function locationError(cause: unknown): string {
-  if (cause instanceof GeolocationPositionError) {
-    if (cause.code === cause.PERMISSION_DENIED) return "Location permission was denied. Allow location access in your browser settings, then try again.";
-    if (cause.code === cause.POSITION_UNAVAILABLE) return "Your device could not determine its location. Check that location services are turned on.";
-    if (cause.code === cause.TIMEOUT) return "Location verification timed out. Move to an area with a clearer GPS signal and try again.";
+  if (cause && typeof cause === "object" && "code" in cause) {
+    const code = Number((cause as { code: number }).code);
+    if (code === 1) return "Location permission was denied. Allow location access in your browser settings, then try again.";
+    if (code === 2) return "Your device could not determine its location. Check that location services are turned on.";
+    if (code === 3) return "Location verification timed out. Move to an area with a clearer GPS signal and try again.";
   }
   return cause instanceof Error ? cause.message : "Unable to verify your location.";
 }
