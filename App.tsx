@@ -1248,6 +1248,8 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
   const [studentStatusFilter, setStudentStatusFilter] = useState("All statuses");
   const [courseSearch, setCourseSearch] = useState("");
   const [courseStatusFilter, setCourseStatusFilter] = useState("All statuses");
+  const [attendanceSearch, setAttendanceSearch] = useState("");
+  const [attendanceStatusFilter, setAttendanceStatusFilter] = useState("All statuses");
   const load = async () => {
     setLoading(true);
     setError("");
@@ -1566,6 +1568,57 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
         </div>
       </div>
     </div>;
+  } else if (page === "Attendance") {
+    const studentMap = new Map(uniqueStudents.map(student => [student.profile_id, student]));
+    const sessionMap = new Map(sessions.map(session => [session.id, session]));
+    const attendanceStatuses = workspace.attendance.map(record => record.attendance_status.toLowerCase());
+    const countStatus = (status: string) => attendanceStatuses.filter(value => value === status).length;
+    const visibleAttendance = workspace.attendance.filter(record => {
+      const student = studentMap.get(record.student_profile_id);
+      const session = sessionMap.get(record.session_id);
+      const status = record.attendance_status.toLowerCase();
+      const statusMatches = attendanceStatusFilter === "All statuses" || status === attendanceStatusFilter.toLowerCase();
+      const searchText = [
+        student?.student_number || "",
+        student?.full_name || "",
+        session?.batch.course?.code || "",
+        session?.batch.course?.title || "",
+        session?.batch.display_name || "",
+        session?.batch.batch_code || "",
+        session?.session_date || "",
+        status,
+      ].join(" ").toLowerCase();
+      return statusMatches && searchText.includes(attendanceSearch.trim().toLowerCase());
+    });
+    const attendanceRows = visibleAttendance.map(record => {
+      const student = studentMap.get(record.student_profile_id);
+      const session = sessionMap.get(record.session_id);
+      return [
+        student?.student_number || "—",
+        student?.full_name || "Student record unavailable",
+        session?.batch.course?.title || session?.batch.course?.code || "Session unavailable",
+        session?.batch.display_name || session?.batch.batch_code || "—",
+        session?.session_date || "—",
+        record.attendance_status.charAt(0).toUpperCase() + record.attendance_status.slice(1),
+        record.check_in_at ? new Date(record.check_in_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: workspace.organisation.timezone }) : "—",
+      ];
+    });
+    content = <>
+      <div className="instructor-summary-grid instructor-session-overview">
+        <div><strong>{workspace.attendance.length}</strong><span className="page-subtitle">Total records</span></div>
+        <div><strong>{countStatus("present")}</strong><span className="page-subtitle">Present</span></div>
+        <div><strong>{countStatus("late")}</strong><span className="page-subtitle">Late</span></div>
+        <div><strong>{countStatus("absent")}</strong><span className="page-subtitle">Absent</span></div>
+      </div>
+      <div className="status-banner"><Icon name="shield"/><div><strong>Assigned-class attendance</strong><span>These records belong only to your assigned teaching sections. This page is read-only; attendance changes must be made through the authorised session workflow.</span></div><Badge tone="success">Read only</Badge></div>
+      <div className="toolbar card instructor-session-toolbar">
+        <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search attendance records" placeholder="Search student, course, section or date…" value={attendanceSearch} onChange={event => setAttendanceSearch(event.target.value)}/></div>
+        <SelectControl label="Attendance status" options={["All statuses","Present","Late","Absent"]} value={attendanceStatusFilter} onChange={setAttendanceStatusFilter}/>
+      </div>
+      {attendanceRows.length
+        ? <div className="card directory-card"><DataTable headers={["Student ID","Student","Course","Section","Session date","Status","Check-in"]} rows={attendanceRows}/></div>
+        : empty(workspace.attendance.length ? "No matching attendance records" : "No attendance records yet", workspace.attendance.length ? "Try a different search term or status filter." : "Attendance will appear here after students check in to your assigned class sessions.")}
+    </>;
   } else if (page === "Attendance History") {
     const sessionMap = new Map(sessions.map(item => [item.id, item]));
     const studentMap = new Map(uniqueStudents.map(student => [student.profile_id, student]));
@@ -1888,7 +1941,7 @@ export default function App() {
     if(realAccount && role==="Instructor" && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role="Instructor"/>;
     
     if(realAccount && role==="Instructor" && active==="Reports") return <LiveAttendanceReportsPage role="Instructor"/>;
-    if(realAccount && role==="Instructor" && ["Dashboard","My Courses","Sections","My Students","My Timetable","Class Sessions"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Instructor" && ["Dashboard","My Courses","Sections","My Students","My Timetable","Class Sessions","Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     // Keep the dedicated live device screen ahead of the student workspace catch-all.
     if(realAccount && (role==="Student" || role==="Admin") && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Student" && active==="Check In") return <StudentInstitutionCheckInPage/>;
@@ -1896,7 +1949,7 @@ export default function App() {
     if(realAccount && role==="Student" && ["Daily Attendance","Session History"].includes(active)) return <LiveMyAttendanceHistoryPage role="Student"/>;
     if(realAccount && role==="Student" && active==="Notifications") return <LiveNotificationsPage role="Student"/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
-    if(realAccount && role==="Instructor" && ["Dashboard","My Students","My Courses","My Timetable","Sections","Class Sessions"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
+    if(realAccount && role==="Instructor" && ["Dashboard","My Students","My Courses","My Timetable","Sections","Class Sessions","Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Academic Periods") return <AcademicPeriodsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && (active==="Programmes"||active==="Courses")) return <AcademicCataloguePage page={active} role={role} notify={notify}/>;
