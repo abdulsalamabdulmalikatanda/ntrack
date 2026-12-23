@@ -86,7 +86,7 @@ export default function StaffAttendancePage() {
     <div className="hero-row">
       <div>
         <span className="page-title">My Attendance</span>
-        <span className="page-subtitle">Attendance is matched to each class on your assigned timetable.</span>
+        <span className="page-subtitle">Attendance is matched to each published class on your assigned timetable.</span>
       </div>
       <Badge tone="success">Session-based attendance</Badge>
     </div>
@@ -103,7 +103,7 @@ export default function StaffAttendancePage() {
 
       <section className="card">
         <div className="section-heading">
-          <div><h3>Today's teaching timetable</h3><p>Each session uses the verification method set by its published delivery mode.</p></div>
+          <div><h3>Today's teaching timetable</h3><p>Physical sessions use GPS and registered-device checks. Online sessions do not require GPS.</p></div>
           <Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading}>Refresh</Action>
         </div>
         {todaysSessions.length === 0 ? <StateBlock icon="calendar" title="No classes scheduled today" detail="Your assigned class sessions will appear here when they are scheduled."/> :
@@ -127,9 +127,9 @@ export default function StaffAttendancePage() {
                     {record ? (record.attendance_status === "late" ? "Present · Late" : "Present") : modeLabel(session.delivery_mode)}
                   </Badge>
                   {record ? <span className="settings-help">Verified at {formatTime(record.checked_in_at, status?.timezone ?? "Africa/Lagos")}</span> :
-                    isPhysical ? <span className="settings-help">GPS and face verification are both required. The combined verification flow is being connected; attendance cannot be recorded yet.</span> :
-                    isOnline ? <span className="settings-help">Face liveness and identity verification are required. The secure online verification flow is being connected before this session can be marked present.</span> :
-                    <span className="settings-help">Hybrid attendance needs a specific physical or online session mode before verification can be enabled.</span>}
+                    isPhysical ? <span className="settings-help">Physical attendance will use institution GPS, the instructor's registered device and a one-time session security code. Check-in will become available after the secure flow is enabled.</span> :
+                    isOnline ? <span className="settings-help">Online attendance will use the instructor's signed-in account, the published timetable and a one-time session security code. GPS is not required.</span> :
+                    <span className="settings-help">Hybrid attendance requires the session's physical or online mode to be specified before check-in.</span>}
                 </div>
               </div>;
             })}
