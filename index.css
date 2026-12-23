@@ -3762,3 +3762,40 @@ button {
  .session-detail-card{padding:15px}
  .session-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Staff physical attendance self-check-in */
+.staff-attendance-page{display:grid;gap:18px;min-width:0}
+.staff-attendance-checkin{display:grid;gap:18px;padding:22px}
+.staff-attendance-checkin__heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.staff-attendance-checkin__heading h2{margin:7px 0 5px;font-size:clamp(21px,3vw,28px);letter-spacing:-.5px}
+.staff-attendance-checkin__heading p{margin:0;color:var(--muted);line-height:1.55}
+.staff-attendance-checkin__heading>.badge{flex:0 0 auto}
+.section-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.1px;color:var(--muted)}
+.staff-attendance-location-note,.staff-attendance-checkin__result{display:flex;align-items:flex-start;gap:12px;padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--surface-muted,rgba(120,130,150,.07))}
+.staff-attendance-location-note>svg,.staff-attendance-checkin__result>svg{flex:0 0 auto;color:var(--primary,#ed2638);margin-top:2px}
+.staff-attendance-location-note div,.staff-attendance-checkin__result div{display:grid;gap:4px;min-width:0}
+.staff-attendance-location-note strong,.staff-attendance-checkin__result strong{font-size:13px}
+.staff-attendance-location-note span,.staff-attendance-checkin__result span{font-size:12px;color:var(--muted);line-height:1.5}
+.staff-attendance-checkin__result>svg{color:#16834a}
+.staff-attendance-session-list,.staff-attendance-history{display:grid}
+.staff-attendance-session{display:grid;grid-template-columns:minmax(125px,.35fr) minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.staff-attendance-session:last-child,.staff-attendance-history__row:last-child{border-bottom:0}
+.staff-attendance-session__time{font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.staff-attendance-session__main{display:grid;gap:4px;min-width:0}
+.staff-attendance-session__main strong{font-size:13px;overflow-wrap:anywhere}
+.staff-attendance-session__main span,.staff-attendance-session__main small{font-size:11px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.staff-attendance-session__main a{font-size:12px;font-weight:700;color:var(--primary,#ed2638);width:max-content;max-width:100%}
+.staff-attendance-session>.badge{white-space:normal;text-align:center}
+.staff-attendance-history__row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px;padding:13px 0;border-bottom:1px solid var(--border)}
+.staff-attendance-history__row>div{display:grid;gap:3px}
+.staff-attendance-history__row>div strong{font-size:13px}
+.staff-attendance-history__row>div span,.staff-attendance-history__row>small{font-size:11px;color:var(--muted)}
+.staff-attendance-history__row>small{grid-column:1/-1}
+@media(max-width:640px){
+ .staff-attendance-checkin{padding:16px}
+ .staff-attendance-checkin__heading{flex-direction:column;align-items:flex-start}
+ .staff-attendance-session{grid-template-columns:1fr auto;align-items:start;gap:7px 10px}
+ .staff-attendance-session__time{grid-column:1/-1}
+ .staff-attendance-session__main{grid-column:1}
+ .staff-attendance-session>.badge{grid-column:2;grid-row:2;max-width:108px}
+}
