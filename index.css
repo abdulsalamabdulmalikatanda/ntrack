@@ -3740,3 +3740,25 @@ button {
 .instructor-timetable-card__meta{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:5px}
 .instructor-timetable-card__meta>span{display:inline-flex;align-items:center;gap:5px;color:var(--muted-foreground);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:520px){.instructor-welcome{padding:17px;gap:10px}.instructor-welcome__mark{font-size:14px}.instructor-timetable-card{gap:11px;padding:12px}.instructor-timetable-card__time{flex-basis:64px;padding:9px 5px}.instructor-timetable-card__meta{display:grid;gap:6px}}
+
+
+/* Instructor Class Sessions: overview first, then searchable session list and register. */
+.instructor-session-workspace{display:grid;gap:15px;min-width:0}
+.instructor-session-overview{margin:0}
+.instructor-session-toolbar{align-items:end}
+.instructor-session-toolbar .search{flex:1 1 240px;min-width:0}
+.instructor-session-toolbar .field{flex:0 1 220px;min-width:180px}
+.instructor-session-list-card{min-width:0;overflow:hidden}
+.instructor-session-list-card .session-manage-row{padding:14px 16px;gap:10px}
+.instructor-session-list-card .session-manage-copy{gap:5px}
+.instructor-session-list-card .session-manage-copy strong{line-height:1.4;overflow-wrap:anywhere}
+.instructor-session-list-card .session-manage-copy span,.instructor-session-list-card .session-manage-copy small{line-height:1.45;overflow-wrap:anywhere}
+.instructor-session-list-card .session-manage-row>.badge{flex:0 0 auto}
+@media(max-width:640px){
+ .instructor-session-toolbar .field{flex:1 1 100%;min-width:0}
+ .instructor-session-list-card .session-manage-row{align-items:flex-start;padding:13px 12px}
+ .instructor-session-list-card .session-manage-row>.badge{max-width:104px;white-space:normal;text-align:center}
+ .instructor-session-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .session-detail-card{padding:15px}
+ .session-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
