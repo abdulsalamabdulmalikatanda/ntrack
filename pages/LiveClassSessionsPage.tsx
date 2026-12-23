@@ -147,6 +147,13 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
         </Action>
       </div>
 
+      <div className="kpi-grid">
+        <Kpi label="Sessions listed" value={String(sessions.length)} change="Generated from published timetables" icon="calendar" tone="blue" />
+        <Kpi label="Scheduled" value={String(scheduled)} change="Waiting for start time" icon="clock" tone="amber" />
+        <Kpi label="Open now" value={String(openCount)} change="Check-in window active" icon="scan" tone="green" />
+        <Kpi label="Closed" value={String(closedCount)} change={String(finalized) + " attendance finalised"} icon="check" tone="coral" />
+      </div>
+
       <div className="status-banner">
         <Icon name="calendar" />
         <div>
@@ -154,13 +161,6 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
           <span>Sessions are generated from published timetables. The system opens and closes them on schedule; use Timetable to change a class schedule. Cancelled sessions are excluded from attendance finalisation.</span>
         </div>
         <Badge tone="success">{role} access</Badge>
-      </div>
-
-      <div className="kpi-grid">
-        <Kpi label="Sessions listed" value={String(sessions.length)} change="Generated from published timetables" icon="calendar" tone="blue" />
-        <Kpi label="Scheduled" value={String(scheduled)} change="Waiting for start time" icon="clock" tone="amber" />
-        <Kpi label="Open now" value={String(openCount)} change="Check-in window active" icon="scan" tone="green" />
-        <Kpi label="Closed" value={String(closedCount)} change={String(finalized) + " attendance finalised"} icon="check" tone="coral" />
       </div>
 
       <div className="toolbar card session-toolbar">
@@ -216,7 +216,7 @@ export default function LiveClassSessionsPage({ role, notify }: Props) {
           </div>
 
           {selected ? <div className="card session-detail-card">
-            <SectionTitle title="Session details" subtitle={selected.session_id} />
+            <SectionTitle title="Session details" subtitle={formatDate(selected.session_date, timezone) + " · " + formatTime(selected.starts_at, timezone)} />
             <div className="session-detail-course">
               <strong>{selected.course_code} · {selected.course_title}</strong>
               <span>{selected.section_name} ({selected.section_code}) · {selected.timetable_title}</span>
