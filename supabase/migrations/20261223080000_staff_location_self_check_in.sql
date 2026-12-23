@@ -13,7 +13,7 @@ create table if not exists public.organisation_staff_attendance_locations (
 );
 
 create table if not exists public.staff_attendance_records (
-  id uuid primary key default gen_random_uuid(),
+  id uuid primary key default pg_catalog.gen_random_uuid(),
   organisation_id uuid not null references public.organisations(id) on delete restrict,
   staff_profile_id uuid not null references public.profiles(id) on delete restrict,
   attendance_date date not null,
@@ -378,7 +378,7 @@ begin
     * pg_catalog.cos(pg_catalog.radians(p_latitude))
     * pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_longitude - v_location.longitude::double precision) / 2), 2);
 
-  v_distance := 6371000 * 2 * pg_catalog.asin(pg_catalog.sqrt(pg_catalog.least(1, pg_catalog.greatest(0, v_a))));
+  v_distance := 6371000 * 2 * pg_catalog.asin(pg_catalog.sqrt(least(1, greatest(0, v_a))));
 
   if v_distance > v_location.radius_meters then
     raise exception 'You are outside the institution attendance area. Physical staff check-in is only available on the institution premises.'
