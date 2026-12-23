@@ -1242,6 +1242,8 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedSessionId, setSelectedSessionId] = useState("");
+  const [sessionSearch, setSessionSearch] = useState("");
+  const [sessionStatusFilter, setSessionStatusFilter] = useState("All sessions");
   const [studentSearch, setStudentSearch] = useState("");
   const [studentStatusFilter, setStudentStatusFilter] = useState("All statuses");
   const [courseSearch, setCourseSearch] = useState("");
@@ -1476,7 +1478,35 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
       </div>
     </div>;
   } else if (page === "Class Sessions") {
-    const selectedSession = sessions.find(item => item.id === selectedSessionId) ?? sessions[0] ?? null;
+    const now = Date.now();
+    const sessionStatus = (status: string) => status.toLowerCase().replaceAll("_", " ");
+    const isCompleted = (item: typeof sessions[number]) => ["finalized", "completed"].includes(item.status.toLowerCase());
+    const isCancelled = (item: typeof sessions[number]) => item.status.toLowerCase() === "cancelled";
+    const isInProgress = (item: typeof sessions[number]) => item.status.toLowerCase() === "open";
+    const upcomingSessions = sessions.filter(item => !isCompleted(item) && !isCancelled(item) && new Date(item.starts_at).getTime() > now);
+    const inProgressSessions = sessions.filter(isInProgress);
+    const completedSessions = sessions.filter(isCompleted);
+    const visibleSessions = sessions.filter(item => {
+      const status = item.status.toLowerCase();
+      const statusMatches = sessionStatusFilter === "All sessions"
+        || (sessionStatusFilter === "Upcoming" && upcomingSessions.some(session => session.id === item.id))
+        || (sessionStatusFilter === "In progress" && isInProgress(item))
+        || (sessionStatusFilter === "Completed" && isCompleted(item))
+        || (sessionStatusFilter === "Cancelled" && isCancelled(item));
+      const searchText = [
+        item.batch.course?.code || "",
+        item.batch.course?.title || "",
+        item.batch.display_name || "",
+        item.batch.batch_code,
+        item.session_date,
+        item.status,
+      ].join(" ").toLowerCase();
+      return statusMatches && searchText.includes(sessionSearch.trim().toLowerCase());
+    });
+    const selectedSession = visibleSessions.find(item => item.id === selectedSessionId)
+      ?? visibleSessions[0]
+      ?? sessions.find(item => item.id === selectedSessionId)
+      ?? null;
     const studentById = new Map(uniqueStudents.map(student => [student.profile_id, student]));
     const selectedAttendance = selectedSession
       ? workspace.attendance.filter(record => record.session_id === selectedSession.id).map(record => {
@@ -1485,31 +1515,44 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
             student?.student_number || "—",
             student?.full_name || "Student record unavailable",
             record.attendance_status.charAt(0).toUpperCase() + record.attendance_status.slice(1),
-            record.check_in_at ? new Date(record.check_in_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: workspace.organisation.timezone }) : "—",
-            record.check_out_at ? new Date(record.check_out_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: workspace.organisation.timezone }) : "—",
+            record.check_in_at ? new Date(record.check_in_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: workspace.organisation.timezone }) : "—",
+            record.check_out_at ? new Date(record.check_out_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: workspace.organisation.timezone }) : "—",
           ];
         })
       : [];
+    const statusTone = (status: string): "success" | "danger" | "neutral" | "warning" =>
+      status === "open" ? "success" : status === "cancelled" ? "danger" : ["finalized", "completed"].includes(status) ? "neutral" : "warning";
     content = <div className="instructor-session-workspace">
+      <div className="instructor-summary-grid instructor-session-overview">
+        <div><strong>{sessions.length}</strong><span className="page-subtitle">Total assigned sessions</span></div>
+        <div><strong>{upcomingSessions.length}</strong><span className="page-subtitle">Upcoming sessions</span></div>
+        <div><strong>{inProgressSessions.length}</strong><span className="page-subtitle">In progress</span></div>
+        <div><strong>{completedSessions.length}</strong><span className="page-subtitle">Completed sessions</span></div>
+      </div>
+      <div className="status-banner"><Icon name="shield"/><div><strong>Your assigned sessions only</strong><span>Sessions and attendance registers are limited to your authenticated teaching assignments. Attendance records on this page are read-only.</span></div><Badge tone="success">Read only</Badge></div>
+      <div className="toolbar card instructor-session-toolbar">
+        <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search class sessions" placeholder="Search course, section or date…" value={sessionSearch} onChange={event => setSessionSearch(event.target.value)}/></div>
+        <SelectControl label="Session status" options={["All sessions","Upcoming","In progress","Completed","Cancelled"]} value={sessionStatusFilter} onChange={setSessionStatusFilter}/>
+      </div>
       <div className="session-management-grid">
-        <div className="card directory-card">
-          <SectionTitle title="Your class sessions" subtitle="Only sessions from your active teaching assignments are listed."/>
-          {sessions.length ? sessions.map(item => <button type="button" className={`session-manage-row ${selectedSession?.id === item.id ? "selected" : ""}`} key={item.id} onClick={() => setSelectedSessionId(item.id)}>
+        <div className="card directory-card instructor-session-list-card">
+          <SectionTitle title="Scheduled class sessions" subtitle="Select a session to view its schedule and attendance register."/>
+          {visibleSessions.length ? visibleSessions.map(item => <button type="button" className={`session-manage-row ${selectedSession?.id === item.id ? "selected" : ""}`} key={item.id} onClick={() => setSelectedSessionId(item.id)}>
             <span className="session-manage-copy">
               <strong>{item.batch.course?.code || "Course"} · {item.batch.display_name || item.batch.batch_code}</strong>
               <span>{new Date(item.starts_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: workspace.organisation.timezone })}</span>
-              <small>{item.id}</small>
+              <small>{item.batch.course?.title || "Course title unavailable"}</small>
             </span>
-            <Badge tone={item.status === "open" ? "success" : item.status === "cancelled" ? "danger" : item.status === "finalized" ? "neutral" : "warning"}>{item.status.replaceAll("_", " ")}</Badge>
-          </button>) : <StateBlock icon="calendar" title="No class sessions" detail="Sessions will appear here when they are generated from your published timetable."/>}
+            <Badge tone={statusTone(item.status)}>{sessionStatus(item.status)}</Badge>
+          </button>) : <StateBlock icon="calendar" title={sessions.length ? "No matching sessions" : "No class sessions yet"} detail={sessions.length ? "Try another search or status filter." : "Sessions will appear here when they are generated from your published timetable."}/>}
         </div>
         <div className="card session-detail-card">
           <SectionTitle title="Session details" subtitle={selectedSession?.session_date || "Select a session"}/>
           {selectedSession ? <>
             <div className="session-detail-course">
               <strong>{selectedSession.batch.course?.title || selectedSession.batch.course?.code || "Course"}</strong>
-              <span>{selectedSession.batch.display_name || selectedSession.batch.batch_code} · {selectedSession.batch.shift?.name || "Shift not set"}</span>
-              <Badge tone={selectedSession.status === "open" ? "success" : selectedSession.status === "cancelled" ? "danger" : selectedSession.status === "finalized" ? "neutral" : "warning"}>{selectedSession.status.replaceAll("_", " ")}</Badge>
+              <span>{selectedSession.batch.course?.code || "Course code unavailable"} · {selectedSession.batch.display_name || selectedSession.batch.batch_code} · {selectedSession.batch.shift?.name || "Shift not set"}</span>
+              <Badge tone={statusTone(selectedSession.status)}>{sessionStatus(selectedSession.status)}</Badge>
             </div>
             <div className="session-detail-stats">
               <div><strong>{selectedSession.batch.students.length}</strong><span>Assigned students</span></div>
@@ -1517,12 +1560,11 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
               <div><strong>{selectedSession.attendance_finalized_at ? "Yes" : "No"}</strong><span>Finalised</span></div>
             </div>
             <div className="data-note"><Icon name="clock" size={15}/> {new Date(selectedSession.starts_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: workspace.organisation.timezone })} – {new Date(selectedSession.ends_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: workspace.organisation.timezone })} · {workspace.organisation.timezone}</div>
-            <SectionTitle title="Session attendance register" subtitle="Read-only view of recorded attendance for this assigned class session."/>
+            <SectionTitle title="Session attendance register" subtitle="Read-only attendance entries recorded for this particular session."/>
             {selectedAttendance.length ? <DataTable headers={["Student ID","Student","Status","Check-in","Check-out"]} rows={selectedAttendance}/> : <StateBlock icon="users" title="No attendance recorded" detail="Student attendance will appear here after a verified check-in or authorised staff entry."/>}
           </> : <StateBlock icon="calendar" title="Select a class session" detail="Choose one of your assigned sessions to inspect its attendance register."/>}
         </div>
       </div>
-      <div className="security-note"><Icon name="shield"/><div><strong>Assigned-session privacy</strong><span>Student identities and attendance are loaded only for your active teaching assignments. Attendance changes remain in the dedicated QR and Manual Attendance workflows.</span></div></div>
     </div>;
   } else if (page === "Attendance History") {
     const sessionMap = new Map(sessions.map(item => [item.id, item]));
