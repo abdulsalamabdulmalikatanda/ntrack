@@ -39,6 +39,7 @@ import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
 import CertificateVerificationPage from "./pages/CertificateVerificationPage";
 import LiveMyTimetablePage from "./pages/LiveMyTimetablePage";
 import LiveMyAttendanceHistoryPage from "./pages/LiveMyAttendanceHistoryPage";
+import StaffAttendancePage from "./pages/StaffAttendancePage";
 import StudentSessionCheckInPage from "./pages/StudentSessionCheckInPage";
 import StudentInstitutionCheckInPage from "./pages/StudentInstitutionCheckInPage";
 import LiveStudentCoursesPage from "./pages/LiveStudentCoursesPage";
@@ -68,7 +69,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Class Sections", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance", icon: "scan" }, { label: "My Digital ID", icon: "id" },
-    { label: "Attendance History", icon: "clock" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
+    { label: "My Attendance", icon: "map-pin" }, { label: "Attendance History", icon: "clock" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
   Student: [
     { label: "Dashboard", icon: "grid" }, { label: "My Digital ID", icon: "id" }, { label: "Check In", icon: "scan" },
@@ -1937,6 +1938,7 @@ export default function App() {
     if(realAccount && active==="Awards & Certificates" && (role==="Admin" || role==="Super Admin" || role==="Student")) return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
     if(realAccount && role==="Instructor" && active==="My Timetable") return <LiveMyTimetablePage role="Instructor"/>;
     if(realAccount && role==="Student" && active==="My Timetable") return <LiveMyTimetablePage role="Student"/>;
+    if(realAccount && role==="Instructor" && active==="My Attendance") return <StaffAttendancePage/>;
     if(realAccount && role==="Instructor" && active==="Attendance History") return <LiveMyAttendanceHistoryPage role="Instructor"/>;
     if(realAccount && role==="Student" && active==="Attendance History") return <LiveMyAttendanceHistoryPage role="Student"/>;
     if(realAccount && (role==="Admin"||role==="Super Admin"||role==="Student") && active==="Awards & Certificates") return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
