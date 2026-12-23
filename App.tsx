@@ -1646,8 +1646,8 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
 
   const localHour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: workspace.organisation.timezone || "Africa/Lagos" }).format(new Date()));
   const greeting = localHour >= 5 && localHour < 12 ? "Good morning" : localHour >= 12 && localHour < 17 ? "Good afternoon" : localHour >= 17 && localHour < 21 ? "Good evening" : "Good night";
-  const instructorNameParts = workspace.instructor.full_name.trim().split(/\\s+/).filter(Boolean);
-  const explicitTitle = /^(Mr\\.?|Mrs\\.?|Ms\\.?|Miss|Dr\\.?)$/i.test(instructorNameParts[0] || "") ? instructorNameParts.shift() : "";
+  const instructorNameParts = workspace.instructor.full_name.trim().split(/\s+/).filter(Boolean);
+  const explicitTitle = /^(Mr\.?|Mrs\.?|Ms\.?|Miss|Dr\.?)$/i.test(instructorNameParts[0] || "") ? instructorNameParts.shift() : "";
   const instructorFirstName = instructorNameParts[0] || "Instructor";
   const greetingName = explicitTitle ? `${explicitTitle} ${instructorFirstName}` : instructorFirstName;
 
