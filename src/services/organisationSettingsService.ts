@@ -158,3 +158,35 @@ export async function saveOrganisationNotificationPreferences(
   }
   return result;
 }
+
+
+export type StaffAttendanceLocationSettings = {
+  latitude: number;
+  longitude: number;
+  radius_meters: number;
+  is_active: boolean;
+  updated_at: string;
+};
+
+export async function getStaffAttendanceLocationSettings(): Promise<StaffAttendanceLocationSettings | null> {
+  const { data, error } = await getSupabaseClient().rpc("get_organisation_staff_attendance_location_settings");
+  if (error) throw error;
+  const record = Array.isArray(data) ? data[0] : data;
+  return record ? record as StaffAttendanceLocationSettings : null;
+}
+
+export async function saveStaffAttendanceLocationSettings(input: {
+  latitude: number;
+  longitude: number;
+  radius_meters: number;
+}): Promise<StaffAttendanceLocationSettings> {
+  const { data, error } = await getSupabaseClient().rpc("update_organisation_staff_attendance_location_settings", {
+    p_latitude: input.latitude,
+    p_longitude: input.longitude,
+    p_radius_meters: input.radius_meters,
+  });
+  if (error) throw error;
+  const record = Array.isArray(data) ? data[0] : data;
+  if (!record) throw new Error("The institution attendance location was not saved.");
+  return record as StaffAttendanceLocationSettings;
+}
