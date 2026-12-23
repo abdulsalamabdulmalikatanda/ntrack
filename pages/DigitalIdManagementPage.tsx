@@ -150,10 +150,10 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
           <div className="id-review-panel__heading"><div><span className="page-title">NTrack identity card</span><span className="page-subtitle">Issued by nTells · NTrack identity record</span></div><Badge tone={myCard.status === "approved" ? "success" : myCard.status === "rejected" ? "danger" : "warning"}>{statusLabel[myCard.status]}</Badge></div>
           <div className="id-layout id-layout--two-sided">
             <div className="id-card-preview">
-              <div className="id-side-switch" role="tablist" aria-label="ID card side">
+              {myCard.person_role === "student" && <div className="id-side-switch" role="tablist" aria-label="ID card side">
                 <button type="button" className={side === "front" ? "active" : ""} onClick={() => setSide("front")}>Front</button>
                 <button type="button" className={side === "back" ? "active" : ""} onClick={() => setSide("back")}>Back</button>
-              </div>
+              </div>}
               <div className="id-faces">
                 <div className={"student-id student-id--light id-face " + (side === "front" ? "id-face--selected" : "id-face--hidden")}>
                   <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="nTells logo"/><span>OFFICIAL IDENTITY CARD</span></div>
@@ -164,13 +164,13 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
                   <div className="id-front-details"><div><span>{cardRole === "Student" ? "STUDENT ID" : "STAFF ID"}</span><strong>{myCard.id_number}</strong></div><div><span>DEPARTMENT</span><strong>{cardDepartment}</strong></div></div>
                   <div className="student-id__foot"><Icon name="shield" size={16}/><span>Issued by nTells</span></div>
                 </div>
-                <div className={"student-id student-id--light id-face " + (side === "back" ? "id-face--selected" : "id-face--hidden")}>
+                {myCard.person_role === "student" && <div className={"student-id student-id--light id-face " + (side === "back" ? "id-face--selected" : "id-face--hidden")}>
                   <div className="student-id__top"><img className="id-brand-logo" src="/ntells-logo-id.svg" alt="nTells logo"/><span>IDENTITY VERIFICATION</span></div>
                   <div className="id-back-content">{myCard.person_role === "student" ? qrCode ? <img src={qrCode} alt={"Secure student identity QR for " + myCard.id_number}/> : <div className="id-qr-placeholder">{qrError || "Preparing secure identity QR…"}</div> : <div className="id-qr-placeholder">Staff QR verification will be enabled in a later phase.</div>}<div><strong>{myCard.person_role === "student" ? "SCAN TO VERIFY IDENTITY" : "IDENTITY VERIFICATION"}</strong><span>Present this card and its photograph to an authorised nTells staff member.</span><b>{myCard.id_number}</b></div></div>
                   <div className="id-back-footer"><span>Do not share a photograph of this QR code publicly.</span><strong>NTrack</strong></div>
-                </div>
+                </div>}
               </div>
-              <div className="id-side-dots"><button type="button" aria-label="Show front of ID" className={side === "front" ? "active" : ""} onClick={() => setSide("front")}/><button type="button" aria-label="Show back of ID" className={side === "back" ? "active" : ""} onClick={() => setSide("back")}/></div>
+              {myCard.person_role === "student" && <div className="id-side-dots"><button type="button" aria-label="Show front of ID" className={side === "front" ? "active" : ""} onClick={() => setSide("front")}/><button type="button" aria-label="Show back of ID" className={side === "back" ? "active" : ""} onClick={() => setSide("back")}/></div>}
             </div>
             <div className="card id-help">
               <div className="id-detail-list">
@@ -183,7 +183,7 @@ export default function DigitalIdManagementPage({ mode, role }: Props) {
               </div>
               {myCard.status === "pending" && <div className="security-note"><Icon name="clock"/><div><strong>Awaiting approval</strong><span>Your ID card will become downloadable after an authorised administrator approves it.</span></div></div>}
               {myCard.status === "rejected" && <div className="id-approval-reason"><strong>Review feedback</strong><span>{myCard.rejection_reason}</span><Action disabled={busy} onClick={() => void requestCard()}>Resubmit request</Action></div>}
-              {myCard.status === "approved" && <div className="security-note"><Icon name="shield"/><div><strong>Approved ID</strong><span>Use the Front and Back controls to view both sides. Download ID card opens the print dialog; choose Save as PDF if you want a PDF copy.</span></div></div>}
+              {myCard.status === "approved" && <div className="security-note"><Icon name="shield"/><div><strong>Approved ID</strong><span>{myCard.person_role === "instructor" ? "Your staff ID is front-only. Staff attendance is recorded separately through location-verified self check-in." : "Use the Front and Back controls to view both sides. Download ID card opens the print dialog; choose Save as PDF if you want a PDF copy."}</span></div></div>}
               {myCard.status === "approved" && myCard.person_role === "student" && <div className="security-note"><Icon name="shield"/><div><strong>Secure QR credential</strong><span>This QR uses a revocable server-issued credential. Staff scanning is being connected to the existing attendance verification workflow. Keep your photo visible so staff can compare it with the person presenting the card.</span></div></div>}
             </div>
           </div>
