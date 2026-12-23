@@ -182,7 +182,7 @@ export default function StaffAttendancePage() {
     </section>
 
     <section className="card">
-      <div className="section-heading"><div><h3>My attendance history</h3><p>Your own physical check-ins only.</p></div><Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading}/></div>
+      <div className="section-heading"><div><h3>My attendance history</h3><p>Your own physical check-ins only.</p></div><Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading}>Refresh</Action></div>
       {loading ? <StateBlock icon="clock" title="Loading history" detail="Retrieving your recent attendance records."/> :
         history.length === 0 ? <StateBlock icon="calendar" title="No attendance history yet" detail="Your successful physical check-ins will appear here."/> :
           <div className="staff-attendance-history">
