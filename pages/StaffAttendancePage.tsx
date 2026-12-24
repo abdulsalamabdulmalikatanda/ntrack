@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Action, Badge, Icon, Kpi, StateBlock } from "../components/ui";
+import { Action, Badge, Icon, StateBlock } from "../components/ui";
 import { listMyTimetable, type MyTimetableEntry } from "../src/services/myTimetableService";
 import {
   getMyStaffAttendanceStatus,
@@ -131,11 +131,11 @@ export default function StaffAttendancePage() {
 
 
 
-  return <div className="live-workspace staff-attendance-page">
+  return <div className="live-workspace staff-attendance-page staff-attendance-redesign">
     <div className="hero-row">
       <div>
-        <span className="page-title">My Attendance</span>
-        <span className="page-subtitle">Attendance is matched to each published class on your assigned timetable.</span>
+        <span className="page-title">Attendance</span>
+        <span className="page-subtitle">Your assigned classes, check-in options and attendance history.</span>
       </div>
       <Badge tone="success">Session-based attendance</Badge>
     </div>
@@ -145,17 +145,17 @@ export default function StaffAttendancePage() {
 
     {loading ? <div className="card"><StateBlock icon="clock" title="Loading your attendance" detail="Checking your timetable and saved session attendance."/></div> : <>
       <div className="kpi-grid">
-        <Kpi label="Today's classes" value={String(todaysSessionsCount)} change="From your published timetable" icon="calendar" tone="blue"/>
+        <Kpi label="Today's classes" value={String(scheduledSessionsCount)} change="From your published timetable" icon="calendar" tone="blue"/>
         <Kpi label="Present on time" value={String(presentCount)} change="Verified session records" icon="check" tone="green"/>
         <Kpi label="Late arrivals" value={String(lateCount)} change="Verified physical sessions" icon="clock" tone="amber"/>
       </div>
 
       <section className="card">
         <div className="section-heading">
-          <div><h3>Upcoming and today's teaching sessions</h3><p>Physical check-in uses your approved device and institution GPS. Online check-in uses your approved device and scheduled timetable session, without GPS.</p></div>
+          <div><h3>My teaching sessions</h3><p>Physical check-in uses your approved device and institution GPS. Online check-in uses your approved device and scheduled timetable session, without GPS.</p></div>
           <Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading}>Refresh</Action>
         </div>
-        {scheduledSessions.length === 0 ? <StateBlock icon="calendar" title="No classes scheduled today" detail="Your next published class sessions will appear here when they are assigned to you."/> :
+        {scheduledSessions.length === 0 ? <StateBlock icon="calendar" title="No upcoming classes" detail="Your next published class sessions will appear here when they are assigned to you."/> :
           <div className="staff-attendance-session-list">
             {scheduledSessions.map(session => {
               const record = recordBySession.get(session.id);
@@ -209,7 +209,7 @@ export default function StaffAttendancePage() {
       </section>
 
       <section className="card">
-        <div className="section-heading"><div><h3>Recent session attendance</h3><p>Saved attendance records for your own scheduled classes.</p></div></div>
+        <div className="section-heading"><div><h3>Attendance history</h3><p>Saved attendance records for your own scheduled classes.</p></div></div>
         {records.length === 0 ? <StateBlock icon="calendar" title="No session attendance yet" detail="Your verified physical and online class attendance will appear here."/> :
           <div className="staff-attendance-history">
             {records.slice(0, 30).map(record => <div className="staff-attendance-history__row" key={record.session_id}>
