@@ -314,7 +314,7 @@ export default function LiveAttendancePage({ role, notify }: Props) {
     <>
       <div className="hero-row">
         <div>
-          <span className="page-title">{role === "Instructor" ? "My Class Attendance" : "Attendance Management"}</span>
+          <span className="page-title">{role === "Instructor" ? "Student Attendance" : "Attendance Management"}</span>
           <span className="page-subtitle">Your active class is selected automatically. Scan student IDs or mark the class roster manually.</span>
         </div>
         <Action variant="secondary" icon="clock" disabled={loading} onClick={() => void loadSessions()}>
