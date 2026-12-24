@@ -132,27 +132,28 @@ export default function StaffAttendancePage() {
 
 
   return <div className="live-workspace staff-attendance-page staff-attendance-redesign">
-    <div className="hero-row">
-      <div>
-        <span className="page-title">Attendance</span>
-        <span className="page-subtitle">Your assigned classes, check-in options and attendance history.</span>
+    <div className="my-attendance-hero">
+      <div className="my-attendance-hero__copy">
+        <span className="my-attendance-eyebrow">INSTRUCTOR PORTAL</span>
+        <h1>My Attendance</h1>
+        <p>Check in to your own scheduled teaching sessions and review your verified records.</p>
       </div>
-      <Badge tone="success">Session-based attendance</Badge>
+      <div className="my-attendance-hero__status"><span className="my-attendance-status-dot"/><span>Timetable-linked check-in</span></div>
     </div>
 
     {error && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{error}</div>}
     {message && <div className="form-message success" role="status"><Icon name="check" size={16}/>{message}</div>}
 
     {loading ? <div className="card"><StateBlock icon="clock" title="Loading your attendance" detail="Checking your timetable and saved session attendance."/></div> : <>
-      <div className="kpi-grid">
-        <Kpi label="Today's classes" value={String(scheduledSessionsCount)} change="From your published timetable" icon="calendar" tone="blue"/>
-        <Kpi label="Present on time" value={String(presentCount)} change="Verified session records" icon="check" tone="green"/>
-        <Kpi label="Late arrivals" value={String(lateCount)} change="Verified physical sessions" icon="clock" tone="amber"/>
+      <div className="my-attendance-summary">
+        <div className="my-attendance-stat"><span className="my-attendance-stat__icon"><Icon name="calendar" size={18}/></span><div><strong>{scheduledSessionsCount}</strong><span>Classes today</span></div></div>
+        <div className="my-attendance-stat"><span className="my-attendance-stat__icon my-attendance-stat__icon--green"><Icon name="check" size={18}/></span><div><strong>{presentCount}</strong><span>Verified check-ins</span></div></div>
+        <div className="my-attendance-stat"><span className="my-attendance-stat__icon my-attendance-stat__icon--amber"><Icon name="clock" size={18}/></span><div><strong>{lateCount}</strong><span>Late arrivals</span></div></div>
       </div>
 
-      <section className="card">
-        <div className="section-heading">
-          <div><h3>My teaching sessions</h3><p>Physical check-in uses your approved device and institution GPS. Online check-in uses your approved device and scheduled timetable session, without GPS.</p></div>
+      <section className="card my-attendance-panel">
+        <div className="my-attendance-section-head">
+          <div><span className="my-attendance-eyebrow">YOUR SCHEDULE</span><h2>Upcoming teaching sessions</h2><p>Choose the check-in method that matches how you are teaching this class.</p></div>
           <Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading}>Refresh</Action>
         </div>
         {scheduledSessions.length === 0 ? <StateBlock icon="calendar" title="No upcoming classes" detail="Your next published class sessions will appear here when they are assigned to you."/> :
@@ -163,8 +164,8 @@ export default function StaffAttendancePage() {
               const isOnline = session.delivery_mode === "online";
               const checkInOpensAt = new Date(session.starts_at).getTime() - 15 * 60 * 1000;
               const checkInNotOpen = Date.now() < checkInOpensAt;
-              return <div className="staff-attendance-session" key={session.id}>
-                <div className="staff-attendance-session__time">
+              return <div className="staff-attendance-session my-attendance-session" key={session.id}>
+                <div className="staff-attendance-session__time my-attendance-session__date">
                   <strong>{session.session_date === status?.attendance_date ? "Today" : formatDate(session.session_date)}</strong>
                   <span>{formatTime(session.starts_at, status?.timezone ?? "Africa/Lagos")} – {formatTime(session.ends_at, status?.timezone ?? "Africa/Lagos")}</span>
                 </div>
@@ -208,8 +209,11 @@ export default function StaffAttendancePage() {
           <p className="settings-help">The institution's GPS attendance location has not been configured yet. Ask the Super Admin to set it up.</p>}
       </section>
 
-      <section className="card">
-        <div className="section-heading"><div><h3>Attendance history</h3><p>Saved attendance records for your own scheduled classes.</p></div></div>
+      <section className="card my-attendance-panel my-attendance-history-panel">
+        <div className="my-attendance-section-head">
+          <div><span className="my-attendance-eyebrow">YOUR RECORDS</span><h2>Check-in history</h2><p>Your saved attendance for completed teaching sessions.</p></div>
+          <Badge tone="secondary">{records.length} records</Badge>
+        </div>
         {records.length === 0 ? <StateBlock icon="calendar" title="No session attendance yet" detail="Your verified physical and online class attendance will appear here."/> :
           <div className="staff-attendance-history">
             {records.slice(0, 30).map(record => <div className="staff-attendance-history__row" key={record.session_id}>
