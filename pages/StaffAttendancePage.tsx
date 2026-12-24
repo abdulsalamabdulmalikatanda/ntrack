@@ -4,6 +4,7 @@ import { listMyTimetable, type MyTimetableEntry } from "../src/services/myTimeta
 import {
   getMyStaffAttendanceStatus,
   listMyStaffSessionAttendance,
+  staffSessionCheckIn,
   type StaffAttendanceStatus,
   type StaffSessionAttendanceRecord,
 } from "../src/services/staffAttendanceService";
@@ -30,6 +31,7 @@ export default function StaffAttendancePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [checkingSessionId, setCheckingSessionId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,6 +53,51 @@ export default function StaffAttendancePage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const handleCheckIn = async (sessionId: string, deliveryMode: "in_person" | "online") => {
+    setCheckingSessionId(sessionId + ":" + deliveryMode);
+    setError("");
+    setMessage("");
+    try {
+      let location: { latitude: number; longitude: number; accuracyMeters: number } | undefined;
+      if (deliveryMode === "in_person") {
+        if (!navigator.geolocation) {
+          throw new Error("Location services are not available on this device. Use a supported browser or device.");
+        }
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0,
+          });
+        }).catch((cause: GeolocationPositionError) => {
+          if (cause.code === 1) throw new Error("Location permission is required for physical class attendance.");
+          if (cause.code === 2) throw new Error("Your current location could not be determined. Check your location settings and try again.");
+          if (cause.code === 3) throw new Error("Location request timed out. Please try again.");
+          throw cause;
+        });
+        location = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracyMeters: position.coords.accuracy,
+        };
+      }
+
+      const record = await staffSessionCheckIn({
+        sessionId,
+        deliveryMode,
+        ...(location ?? {}),
+      });
+      setRecords(current => [record, ...current.filter(item => item.session_id !== record.session_id)]);
+      setMessage(deliveryMode === "in_person"
+        ? "Physical class attendance has been recorded successfully."
+        : "Online class attendance has been recorded successfully.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to record attendance for this class.");
+    } finally {
+      setCheckingSessionId(null);
+    }
+  };
 
   const todaysSessions = useMemo(() => {
     if (!status) return [];
@@ -76,9 +123,8 @@ export default function StaffAttendancePage() {
     [records],
   );
 
-  const physicalRecords = records.filter(record => record.verification_method === "gps");
-  const presentCount = physicalRecords.filter(record => record.attendance_status === "present").length;
-  const lateCount = physicalRecords.filter(record => record.attendance_status === "late").length;
+  const presentCount = records.filter(record => record.attendance_status === "present").length;
+  const lateCount = records.filter(record => record.attendance_status === "late").length;
 
 
 
@@ -103,7 +149,7 @@ export default function StaffAttendancePage() {
 
       <section className="card">
         <div className="section-heading">
-          <div><h3>Today's teaching timetable</h3><p>Physical sessions use GPS and registered-device checks. Online sessions do not require GPS.</p></div>
+          <div><h3>Today's teaching timetable</h3><p>Physical check-in uses your approved device and institution GPS. Online check-in uses your approved device and scheduled timetable session, without GPS.</p></div>
           <Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading}>Refresh</Action>
         </div>
         {todaysSessions.length === 0 ? <StateBlock icon="calendar" title="No classes scheduled today" detail="Your assigned class sessions will appear here when they are scheduled."/> :
@@ -126,10 +172,25 @@ export default function StaffAttendancePage() {
                   <Badge tone={record?.attendance_status === "present" ? "success" : record?.attendance_status === "late" ? "warning" : isOnline ? "info" : session.delivery_mode === "hybrid" ? "warning" : "secondary"}>
                     {record ? (record.attendance_status === "late" ? "Present · Late" : "Present") : modeLabel(session.delivery_mode)}
                   </Badge>
-                  {record ? <span className="settings-help">Verified at {formatTime(record.checked_in_at, status?.timezone ?? "Africa/Lagos")}</span> :
-                    isPhysical ? <span className="settings-help">Physical attendance will use institution GPS, the instructor's registered device and a one-time session security code. Check-in will become available after the secure flow is enabled.</span> :
-                    isOnline ? <span className="settings-help">Online attendance will use the instructor's signed-in account, the published timetable and a one-time session security code. GPS is not required.</span> :
-                    <span className="settings-help">Hybrid attendance requires the session's physical or online mode to be specified before check-in.</span>}
+                  {record ? <span className="settings-help">Verified at {formatTime(record.checked_in_at, status?.timezone ?? "Africa/Lagos")}</span> : <div className="staff-attendance-checkin-actions">
+                    {(isPhysical || session.delivery_mode === "hybrid") && <Action
+                      variant="primary"
+                      icon="map-pin"
+                      disabled={checkingSessionId !== null}
+                      onClick={() => void handleCheckIn(session.id, "in_person")}
+                    >{checkingSessionId === session.id + ":in_person" ? "Checking location..." : "Check in physically"}</Action>}
+                    {(isOnline || session.delivery_mode === "hybrid") && <Action
+                      variant="secondary"
+                      icon="monitor"
+                      disabled={checkingSessionId !== null}
+                      onClick={() => void handleCheckIn(session.id, "online")}
+                    >{checkingSessionId === session.id + ":online" ? "Checking in..." : "Check in online"}</Action>}
+                    <span className="settings-help">{session.delivery_mode === "hybrid"
+                      ? "Choose the mode you are actually teaching in. Physical mode requires institution GPS; online mode does not."
+                      : isPhysical
+                        ? "Check in only when you are at the institution. Your registered device and GPS location will be checked."
+                        : "GPS is not required. Your signed-in instructor account, approved device and published timetable will be checked."}</span>
+                  </div>}
                 </div>
               </div>;
             })}
@@ -149,7 +210,11 @@ export default function StaffAttendancePage() {
                 <span>{formatTime(record.checked_in_at, status?.timezone ?? "Africa/Lagos")}</span>
               </div>
               <Badge tone={record.attendance_status === "late" ? "warning" : "success"}>{record.attendance_status === "late" ? "Present · Late" : "Present"}</Badge>
-              <small>{record.verification_method === "gps" ? `Legacy GPS-only record · ${Math.round(record.distance_from_institution_meters)} m from institution · accuracy ±${Math.round(record.location_accuracy_meters)} m` : "Verified session attendance"}</small>
+              <small>{record.verification_method === "gps"
+                ? `Legacy GPS-only record · ${record.distance_from_institution_meters == null ? "distance unavailable" : Math.round(record.distance_from_institution_meters) + " m from institution"}`
+                : record.verification_method === "gps_device"
+                  ? `Physical · registered device + GPS · ${record.distance_from_institution_meters == null ? "distance unavailable" : Math.round(record.distance_from_institution_meters) + " m from institution"}`
+                  : "Online · registered device · no GPS required"}</small>
             </div>)}
           </div>
         }
