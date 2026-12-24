@@ -165,8 +165,8 @@ export default function StaffAttendancePage() {
                 <div className="staff-attendance-session__main">
                   <strong>{session.course}</strong>
                   <span>{session.section} · {session.title}</span>
-                  {session.room && isPhysical && <small>{session.room}</small>}
-                  {isOnline && session.meeting_url && <a href={session.meeting_url} target="_blank" rel="noopener noreferrer">Open online class</a>}
+                  {session.room && (isPhysical || session.delivery_mode === "hybrid") && <small>{session.room}</small>}
+                  {(isOnline || session.delivery_mode === "hybrid") && session.meeting_url && <a href={session.meeting_url} target="_blank" rel="noopener noreferrer">Open online class</a>}
                 </div>
                 <div className="staff-attendance-session__action">
                   <Badge tone={record?.attendance_status === "present" ? "success" : record?.attendance_status === "late" ? "warning" : isOnline ? "info" : session.delivery_mode === "hybrid" ? "warning" : "secondary"}>
