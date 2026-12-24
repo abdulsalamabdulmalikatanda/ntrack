@@ -99,12 +99,13 @@ export default function StaffAttendancePage() {
     }
   };
 
-  const todaysSessions = useMemo(() => {
+  const scheduledSessions = useMemo(() => {
     if (!status) return [];
     return timetables.flatMap(entry => entry.sessions
-      .filter(session => session.session_date === status.attendance_date && session.status !== "cancelled")
+      .filter(session => session.session_date >= status.attendance_date && session.status !== "cancelled")
       .map(session => ({
         id: session.id,
+        session_date: session.session_date,
         title: entry.title,
         course: entry.course_title,
         section: entry.section_name,
@@ -117,6 +118,8 @@ export default function StaffAttendancePage() {
       })))
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   }, [status, timetables]);
+
+  const scheduledSessionsCount = scheduledSessions.filter(session => session.session_date === status?.attendance_date).length;
 
   const recordBySession = useMemo(
     () => new Map(records.map(record => [record.session_id, record])),
@@ -142,25 +145,28 @@ export default function StaffAttendancePage() {
 
     {loading ? <div className="card"><StateBlock icon="clock" title="Loading your attendance" detail="Checking your timetable and saved session attendance."/></div> : <>
       <div className="kpi-grid">
-        <Kpi label="Today's classes" value={String(todaysSessions.length)} change="From your published timetable" icon="calendar" tone="blue"/>
+        <Kpi label="Today's classes" value={String(todaysSessionsCount)} change="From your published timetable" icon="calendar" tone="blue"/>
         <Kpi label="Present on time" value={String(presentCount)} change="Verified session records" icon="check" tone="green"/>
         <Kpi label="Late arrivals" value={String(lateCount)} change="Verified physical sessions" icon="clock" tone="amber"/>
       </div>
 
       <section className="card">
         <div className="section-heading">
-          <div><h3>Today's teaching timetable</h3><p>Physical check-in uses your approved device and institution GPS. Online check-in uses your approved device and scheduled timetable session, without GPS.</p></div>
+          <div><h3>Upcoming and today's teaching sessions</h3><p>Physical check-in uses your approved device and institution GPS. Online check-in uses your approved device and scheduled timetable session, without GPS.</p></div>
           <Action variant="secondary" icon="arrow" onClick={() => void load()} disabled={loading}>Refresh</Action>
         </div>
-        {todaysSessions.length === 0 ? <StateBlock icon="calendar" title="No classes scheduled today" detail="Your assigned class sessions will appear here when they are scheduled."/> :
+        {scheduledSessions.length === 0 ? <StateBlock icon="calendar" title="No classes scheduled today" detail="Your next published class sessions will appear here when they are assigned to you."/> :
           <div className="staff-attendance-session-list">
-            {todaysSessions.map(session => {
+            {scheduledSessions.map(session => {
               const record = recordBySession.get(session.id);
               const isPhysical = session.delivery_mode === "in_person";
               const isOnline = session.delivery_mode === "online";
+              const checkInOpensAt = new Date(session.starts_at).getTime() - 15 * 60 * 1000;
+              const checkInNotOpen = Date.now() < checkInOpensAt;
               return <div className="staff-attendance-session" key={session.id}>
                 <div className="staff-attendance-session__time">
-                  {formatTime(session.starts_at, status?.timezone ?? "Africa/Lagos")} – {formatTime(session.ends_at, status?.timezone ?? "Africa/Lagos")}
+                  <strong>{session.session_date === status?.attendance_date ? "Today" : formatDate(session.session_date)}</strong>
+                  <span>{formatTime(session.starts_at, status?.timezone ?? "Africa/Lagos")} – {formatTime(session.ends_at, status?.timezone ?? "Africa/Lagos")}</span>
                 </div>
                 <div className="staff-attendance-session__main">
                   <strong>{session.course}</strong>
@@ -176,27 +182,29 @@ export default function StaffAttendancePage() {
                     {(isPhysical || session.delivery_mode === "hybrid") && <Action
                       variant="primary"
                       icon="check"
-                      disabled={checkingSessionId !== null}
+                      disabled={checkingSessionId !== null || checkInNotOpen}
                       onClick={() => void handleCheckIn(session.id, "in_person")}
                     >{checkingSessionId === session.id + ":in_person" ? "Checking location..." : "Check in physically"}</Action>}
                     {(isOnline || session.delivery_mode === "hybrid") && <Action
                       variant="secondary"
                       icon="wifi"
-                      disabled={checkingSessionId !== null}
+                      disabled={checkingSessionId !== null || checkInNotOpen}
                       onClick={() => void handleCheckIn(session.id, "online")}
                     >{checkingSessionId === session.id + ":online" ? "Checking in..." : "Check in online"}</Action>}
-                    <span className="settings-help">{session.delivery_mode === "hybrid"
-                      ? "Choose the mode you are actually teaching in. Physical mode requires institution GPS; online mode does not."
-                      : isPhysical
-                        ? "Check in only when you are at the institution. Your registered device and GPS location will be checked."
-                        : "GPS is not required. Your signed-in instructor account, approved device and published timetable will be checked."}</span>
+                    <span className="settings-help">{checkInNotOpen
+                      ? "Check-in opens 15 minutes before this class starts."
+                      : session.delivery_mode === "hybrid"
+                        ? "Choose the mode you are actually teaching in. Physical mode requires institution GPS; online mode does not."
+                        : isPhysical
+                          ? "Check in only when you are at the institution. Your registered device and GPS location will be checked."
+                          : "GPS is not required. Your signed-in instructor account, approved device and published timetable will be checked."}</span>
                   </div>}
                 </div>
               </div>;
             })}
           </div>
         }
-        {!status?.location_configured && todaysSessions.some(session => session.delivery_mode === "in_person" || session.delivery_mode === "hybrid") &&
+        {!status?.location_configured && scheduledSessions.some(session => session.delivery_mode === "in_person" || session.delivery_mode === "hybrid") &&
           <p className="settings-help">The institution's GPS attendance location has not been configured yet. Ask the Super Admin to set it up.</p>}
       </section>
 
