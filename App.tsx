@@ -39,6 +39,7 @@ import LiveAwardsCertificatesPage from "./pages/LiveAwardsCertificatesPage";
 import CertificateVerificationPage from "./pages/CertificateVerificationPage";
 import LiveMyTimetablePage from "./pages/LiveMyTimetablePage";
 import LiveMyAttendanceHistoryPage from "./pages/LiveMyAttendanceHistoryPage";
+import StudentDailyAttendancePage from "./pages/StudentDailyAttendancePage";
 import StaffAttendancePage from "./pages/StaffAttendancePage";
 import StudentSessionCheckInPage from "./pages/StudentSessionCheckInPage";
 import StudentInstitutionCheckInPage from "./pages/StudentInstitutionCheckInPage";
@@ -1952,7 +1953,8 @@ export default function App() {
     if(realAccount && (role==="Student" || role==="Admin") && active==="My Devices") return <LiveMyDevicesPage/>;
     if(realAccount && role==="Student" && active==="Check In") return <StudentInstitutionCheckInPage/>;
     if(realAccount && role==="Student" && active==="My Courses") return <LiveStudentCoursesPage/>;
-    if(realAccount && role==="Student" && ["Daily Attendance","Session History"].includes(active)) return <LiveMyAttendanceHistoryPage role="Student"/>;
+    if(realAccount && role==="Student" && active==="Daily Attendance") return <StudentDailyAttendancePage/>;
+    if(realAccount && role==="Student" && active==="Session History") return <LiveMyAttendanceHistoryPage role="Student"/>;
     if(realAccount && role==="Student" && active==="Notifications") return <LiveNotificationsPage role="Student"/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(realAccount && role==="Instructor" && ["Dashboard","My Students","My Courses","My Timetable","My Class Sections","Class Sessions","Student Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
