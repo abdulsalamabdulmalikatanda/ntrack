@@ -18,7 +18,7 @@ export type InstructorBatch = {
   course: { id: string; code: string; title: string } | null;
   shift: { id: string; name: string } | null;
   students: Array<{ student_profile_id: string; student: InstructorStudent | null }>;
-  timetable: Array<{ id: string; title: string; weekday_numbers: number[]; one_time_date: string | null; starts_on: string; ends_on: string | null; start_time: string; end_time: string; room: string | null; status: string }>;
+  timetable: Array<{ id: string; title: string; weekday_numbers: number[]; one_time_date: string | null; starts_on: string; ends_on: string | null; start_time: string; end_time: string; room: string | null; delivery_mode: "in_person" | "online" | "hybrid"; meeting_url: string | null; status: string }>;
   sessions: Array<{ id: string; session_date: string; starts_at: string; ends_at: string; status: string; attendance_finalized_at: string | null }>;
 };
 export type InstructorWorkspaceData = {
