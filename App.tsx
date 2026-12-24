@@ -1419,10 +1419,10 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
     </div>;
   } else if (page === "My Timetable") {
     const timetableItems = batches.flatMap(batch => batch.timetable.map(item => ({ ...item, batch })));
-    const dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const dayNames = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
     const dayLabel = (item: typeof timetableItems[number]) => item.one_time_date
       ? new Date(item.one_time_date + "T00:00:00").toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"})
-      : (item.weekday_numbers || []).map(day => dayNames[day]).filter(Boolean).join(", ") || "Days not set";
+      : (item.weekday_numbers || []).map(day => dayNames[day - 1]).filter(Boolean).join(", ") || "Days not set";
     content = <div className="instructor-timetable-page">
       <div className="hero-row"><div><span className="page-title">My Timetable</span><span className="page-subtitle">Published class schedules for your assigned sections.</span></div><Badge tone="success">Assigned schedule</Badge></div>
       <div className="instructor-summary-grid">
@@ -1434,7 +1434,7 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
         <div className="instructor-timetable-card__time"><span>{item.start_time}</span><span>to</span><strong>{item.end_time}</strong></div>
         <div className="instructor-timetable-card__details">
           <strong>{item.title}</strong><span>{item.batch.course?.code || "Course"} · {item.batch.course?.title || "Course details unavailable"}</span>
-          <div className="instructor-timetable-card__meta"><span><Icon name="users" size={13}/>{item.batch.display_name || item.batch.batch_code}</span><span><Icon name="calendar" size={13}/>{dayLabel(item)}</span><span>{item.room || "Room not set"}</span></div>
+          <div className="instructor-timetable-card__meta"><span><Icon name="users" size={13}/>{item.batch.display_name || item.batch.batch_code}</span><span><Icon name="calendar" size={13}/>{dayLabel(item)}</span><span>{item.room || "Room not set"}</span><span>{item.delivery_mode === "online" ? "Online" : item.delivery_mode === "hybrid" ? "Hybrid" : "In person"}</span></div>{(item.delivery_mode === "online" || item.delivery_mode === "hybrid") && item.meeting_url && <a href={item.meeting_url} target="_blank" rel="noopener noreferrer" className="instructor-timetable-meeting-link">Open online class</a>}
         </div>
       </div>)}</div> : <div className="card"><StateBlock icon="calendar" title="No published timetable yet" detail="Your timetable will appear here when an Admin publishes schedules for your assigned sections."/></div>}
     </div>;
