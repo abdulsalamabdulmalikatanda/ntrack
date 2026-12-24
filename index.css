@@ -3785,7 +3785,7 @@ button {
 .staff-attendance-session__main strong{font-size:13px;overflow-wrap:anywhere}
 .staff-attendance-session__main span,.staff-attendance-session__main small{font-size:11px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
 .staff-attendance-session__main a{font-size:12px;font-weight:700;color:var(--primary,#ed2638);width:max-content;max-width:100%}
-.staff-attendance-session__action{display:grid;justify-items:end;gap:7px;min-width:150px}.staff-attendance-session__action>.badge{white-space:normal;text-align:center}.staff-attendance-session__action .settings-help{text-align:right;max-width:230px}
+.staff-attendance-session__action{display:grid;justify-items:end;gap:7px;min-width:150px}.staff-attendance-session__action>.badge{white-space:normal;text-align:center}.staff-attendance-session__action .settings-help{text-align:right;max-width:230px}.staff-attendance-checkin-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;width:100%}.staff-attendance-checkin-actions .settings-help{flex-basis:100%}.staff-attendance-checkin-actions .action{max-width:100%}
 .staff-attendance-history__row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px;padding:13px 0;border-bottom:1px solid var(--border)}
 .staff-attendance-history__row>div{display:grid;gap:3px}
 .staff-attendance-history__row>div strong{font-size:13px}
