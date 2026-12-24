@@ -175,13 +175,13 @@ export default function StaffAttendancePage() {
                   {record ? <span className="settings-help">Verified at {formatTime(record.checked_in_at, status?.timezone ?? "Africa/Lagos")}</span> : <div className="staff-attendance-checkin-actions">
                     {(isPhysical || session.delivery_mode === "hybrid") && <Action
                       variant="primary"
-                      icon="map-pin"
+                      icon="check"
                       disabled={checkingSessionId !== null}
                       onClick={() => void handleCheckIn(session.id, "in_person")}
                     >{checkingSessionId === session.id + ":in_person" ? "Checking location..." : "Check in physically"}</Action>}
                     {(isOnline || session.delivery_mode === "hybrid") && <Action
                       variant="secondary"
-                      icon="monitor"
+                      icon="wifi"
                       disabled={checkingSessionId !== null}
                       onClick={() => void handleCheckIn(session.id, "online")}
                     >{checkingSessionId === session.id + ":online" ? "Checking in..." : "Check in online"}</Action>}
@@ -196,7 +196,7 @@ export default function StaffAttendancePage() {
             })}
           </div>
         }
-        {!status?.location_configured && todaysSessions.some(session => session.delivery_mode === "in_person") &&
+        {!status?.location_configured && todaysSessions.some(session => session.delivery_mode === "in_person" || session.delivery_mode === "hybrid") &&
           <p className="settings-help">The institution's GPS attendance location has not been configured yet. Ask the Super Admin to set it up.</p>}
       </section>
 
