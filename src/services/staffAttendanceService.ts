@@ -1,4 +1,5 @@
 import { getSupabaseClient } from "../lib/supabase";
+import { getCurrentDeviceInstallationHash } from "./deviceManagementService";
 
 export type StaffAttendanceStatus = {
   attendance_date: string;
@@ -82,10 +83,10 @@ export type StaffSessionAttendanceRecord = {
   session_id: string;
   attendance_status: "present" | "late";
   checked_in_at: string;
-  verification_method: "gps";
-  location_accuracy_meters: number;
-  distance_from_institution_meters: number;
-  allowed_radius_meters: number;
+  verification_method: "gps" | "gps_device" | "online_device";
+  location_accuracy_meters: number | null;
+  distance_from_institution_meters: number | null;
+  allowed_radius_meters: number | null;
 };
 
 export async function listMyStaffSessionAttendance(): Promise<StaffSessionAttendanceRecord[]> {
@@ -94,17 +95,26 @@ export async function listMyStaffSessionAttendance(): Promise<StaffSessionAttend
   return (data ?? []) as StaffSessionAttendanceRecord[];
 }
 
-export async function staffSessionGpsCheckIn(input: {
+export async function staffSessionCheckIn(input: {
   sessionId: string;
-  latitude: number;
-  longitude: number;
-  accuracyMeters: number;
+  deliveryMode: "in_person" | "online";
+  latitude?: number;
+  longitude?: number;
+  accuracyMeters?: number;
 }): Promise<StaffSessionAttendanceRecord> {
-  const { data, error } = await getSupabaseClient().rpc("staff_session_gps_check_in", {
+  if (input.deliveryMode === "in_person" &&
+    (input.latitude == null || input.longitude == null || input.accuracyMeters == null)) {
+    throw new Error("Your current location is required for physical class attendance.");
+  }
+
+  const installationIdHash = await getCurrentDeviceInstallationHash();
+  const { data, error } = await getSupabaseClient().rpc("staff_session_check_in", {
     p_session_id: input.sessionId,
-    p_latitude: input.latitude,
-    p_longitude: input.longitude,
-    p_accuracy_meters: input.accuracyMeters,
+    p_delivery_mode: input.deliveryMode,
+    p_installation_id_hash: installationIdHash,
+    p_latitude: input.deliveryMode === "in_person" ? input.latitude : null,
+    p_longitude: input.deliveryMode === "in_person" ? input.longitude : null,
+    p_accuracy_meters: input.deliveryMode === "in_person" ? input.accuracyMeters : null,
   });
   if (error) throw error;
   const record = Array.isArray(data) ? data[0] : data;
