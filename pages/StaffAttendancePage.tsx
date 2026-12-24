@@ -215,7 +215,7 @@ export default function StaffAttendancePage() {
           <Badge tone="secondary">{records.length} records</Badge>
         </div>
         {records.length === 0 ? <StateBlock icon="calendar" title="No session attendance yet" detail="Your verified physical and online class attendance will appear here."/> :
-          <div className="staff-attendance-history">
+          <div className="staff-attendance-history my-attendance-history">
             {records.slice(0, 30).map(record => <div className="staff-attendance-history__row" key={record.session_id}>
               <div>
                 <strong>{formatDate(record.checked_in_at.slice(0, 10))}</strong>
