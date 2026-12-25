@@ -581,10 +581,10 @@ function StudentApprovalsPage({ role, notify }: { role: Role; notify: (t: string
  if (role !== "Admin" && role !== "Super Admin") return <StateBlock icon="shield" title="Access restricted" detail="Only Admin and Super Admin accounts can review student registrations."/>;
  return <>
   <div className="hero-row">
-   <div><span className="page-title">Student approvals</span><span className="page-subtitle">"Review submitted student applications from the live nTells Academy database."</span></div>
+   <div><span className="page-title">Student approvals</span><span className="page-subtitle">Review submitted student applications from the live nTells Academy database.</span></div>
    <Badge tone="warning">{apps.length} awaiting review</Badge>
   </div>
-  <div className="status-banner"><Icon name="shield"/><div><strong>{role === "Instructor" ? "Assigned-course approval scope" : "Institutional approval"}</strong><span>{role === "Instructor" ? "The server checks your active teaching assignments before showing or reviewing applications." : "Review permissions and student ID generation are enforced by the Supabase approval function."}</span></div><Badge tone="success">{role}</Badge></div>
+  <div className="status-banner"><Icon name="shield"/><div><strong>Institutional approval</strong><span>Review permissions and student ID generation are enforced by the Supabase approval function.</span></div><Badge tone="success">{role}</Badge></div>
   <div className="toolbar card">
    <div className="search editable"><Icon name="search" size={17}/><input aria-label="Search applications" placeholder="Search name, email, programme or course…" value={query} onChange={e => setQuery(e.target.value)}/></div>
    <Action variant="secondary" icon="arrow" onClick={() => void refresh()} disabled={loading}>Refresh</Action>
