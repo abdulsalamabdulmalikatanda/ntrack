@@ -54,6 +54,7 @@ export default function LiveMyTimetablePage({ role }: Props) {
           const renderClass = (entry: MyTimetableEntry) => <div className="timetable-class-item" key={entry.id}>
             <strong>{entry.course_title}</strong>
             <span className="timetable-class-code">{entry.course_code} · {entry.section_name}</span>
+            <Badge tone={entry.delivery_mode === "in_person" ? "success" : entry.delivery_mode === "online" ? "info" : "warning"}>{entry.delivery_mode === "in_person" ? "Physical class" : entry.delivery_mode === "online" ? "Online class" : "Hybrid class"}</Badge>
             <span className="timetable-class-place">{entry.room ?? (entry.delivery_mode === "online" ? "Online class" : "Venue to be confirmed")}</span>
             {entry.meeting_url && <a href={entry.meeting_url} target="_blank" rel="noopener noreferrer">Join class</a>}
           </div>;
@@ -84,7 +85,7 @@ export default function LiveMyTimetablePage({ role }: Props) {
               <div className="timetable-section-heading"><div><h3>One-time classes</h3><p>Special sessions scheduled outside the weekly timetable.</p></div></div>
               <div className="timetable-one-time-list">{oneTimeEntries.sort((a,b) => (a.one_time_date ?? "").localeCompare(b.one_time_date ?? "")).map(entry => <div className="timetable-one-time-item" key={entry.id}>
                 <div className="timetable-one-time-date"><strong>{entry.one_time_date ? formatDate(entry.one_time_date) : "Date not set"}</strong><span>{formatTime(entry.start_time)} – {formatTime(entry.end_time)}</span></div>
-                <div className="timetable-one-time-copy"><strong>{entry.course_title}</strong><span>{entry.course_code} · {entry.section_name}</span><small>{entry.room ?? (entry.delivery_mode === "online" ? "Online class" : "Venue to be confirmed")}</small></div>
+                <div className="timetable-one-time-copy"><strong>{entry.course_title}</strong><span>{entry.course_code} · {entry.section_name}</span><Badge tone={entry.delivery_mode === "in_person" ? "success" : entry.delivery_mode === "online" ? "info" : "warning"}>{entry.delivery_mode === "in_person" ? "Physical class" : entry.delivery_mode === "online" ? "Online class" : "Hybrid class"}</Badge><small>{entry.room ?? (entry.delivery_mode === "online" ? "Online class" : "Venue to be confirmed")}</small></div>
                 {entry.meeting_url && <a href={entry.meeting_url} target="_blank" rel="noopener noreferrer">Join class</a>}
               </div>)}</div>
             </section>}
