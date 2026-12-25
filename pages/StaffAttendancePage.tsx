@@ -32,6 +32,7 @@ export default function StaffAttendancePage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [checkingSessionId, setCheckingSessionId] = useState<string | null>(null);
+  const [clockNow, setClockNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,6 +54,11 @@ export default function StaffAttendancePage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setClockNow(Date.now()), 30000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   const handleCheckIn = async (sessionId: string, deliveryMode: "in_person" | "online") => {
     setCheckingSessionId(sessionId + ":" + deliveryMode);
@@ -111,6 +117,7 @@ export default function StaffAttendancePage() {
         section: entry.section_name,
         starts_at: session.starts_at,
         ends_at: session.ends_at,
+        closeout_due_at: session.closeout_due_at,
         status: session.status,
         delivery_mode: entry.delivery_mode,
         meeting_url: entry.meeting_url,
@@ -163,7 +170,9 @@ export default function StaffAttendancePage() {
               const isPhysical = session.delivery_mode === "in_person";
               const isOnline = session.delivery_mode === "online";
               const checkInOpensAt = new Date(session.starts_at).getTime() - 15 * 60 * 1000;
-              const checkInNotOpen = Date.now() < checkInOpensAt;
+              const checkInClosesAt = new Date(session.closeout_due_at).getTime();
+              const checkInNotOpen = clockNow < checkInOpensAt;
+              const checkInClosed = clockNow > checkInClosesAt;
               return <div className="staff-attendance-session my-attendance-session" key={session.id}>
                 <div className="staff-attendance-session__time my-attendance-session__date">
                   <strong>{session.session_date === status?.attendance_date ? "Today" : formatDate(session.session_date)}</strong>
@@ -183,16 +192,18 @@ export default function StaffAttendancePage() {
                     {(isPhysical || session.delivery_mode === "hybrid") && <Action
                       variant="primary"
                       icon="check"
-                      disabled={checkingSessionId !== null || checkInNotOpen}
+                      disabled={checkingSessionId !== null || checkInNotOpen || checkInClosed}
                       onClick={() => void handleCheckIn(session.id, "in_person")}
                     >{checkingSessionId === session.id + ":in_person" ? "Checking location..." : "Check in physically"}</Action>}
                     {(isOnline || session.delivery_mode === "hybrid") && <Action
                       variant="secondary"
                       icon="wifi"
-                      disabled={checkingSessionId !== null || checkInNotOpen}
+                      disabled={checkingSessionId !== null || checkInNotOpen || checkInClosed}
                       onClick={() => void handleCheckIn(session.id, "online")}
                     >{checkingSessionId === session.id + ":online" ? "Checking in..." : "Check in online"}</Action>}
-                    <span className="settings-help">{checkInNotOpen
+                    <span className="settings-help">{checkInClosed
+                      ? "The attendance window for this class has closed. Check-in is no longer available."
+                      : checkInNotOpen
                       ? "Check-in opens 15 minutes before this class starts."
                       : session.delivery_mode === "hybrid"
                         ? "Choose the mode you are actually teaching in. Physical mode requires institution GPS; online mode does not."
