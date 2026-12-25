@@ -4015,3 +4015,39 @@ button {
  .timetable-page>.kpi-grid .kpi__value{font-size:21px}
  .timetable-page .timetable-mobile-days{grid-template-columns:minmax(0,1fr)}
 }
+
+
+
+/* Institution attendance location manager: prevent global settings styles from squeezing controls. */
+.attendance-location-manager,
+.attendance-location-manager *{box-sizing:border-box}
+.attendance-location-manager{min-width:0;overflow:hidden}
+.attendance-location-manager .settings-list{display:grid;gap:0;min-width:0}
+.attendance-location-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;padding:16px 0}
+.attendance-location-row>div:first-child{display:flex;flex:1 1 auto;flex-direction:column;gap:7px;min-width:0}
+.attendance-location-row>div:first-child>span{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.attendance-location-row>div:first-child a{display:inline-flex;width:max-content;max-width:100%;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.attendance-location-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.attendance-location-actions .action{width:auto!important;min-width:76px;min-height:36px;padding:0 11px;font-size:11px;white-space:nowrap}
+.attendance-location-form{width:100%;min-width:0;margin-top:14px;overflow:hidden}
+.attendance-location-form .section-title{min-width:0}
+.attendance-location-form .section-title__sub{line-height:1.5;overflow-wrap:anywhere}
+.attendance-location-coordinate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.attendance-location-coordinate-grid .field{min-width:0}
+.attendance-location-coordinate-grid .field__control{width:100%;min-width:0}
+.attendance-location-toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-width:0;padding:14px 0}
+.attendance-location-toggle>div{display:flex;flex:1 1 auto;flex-direction:column;gap:5px;width:auto;min-width:0}
+.attendance-location-toggle strong{font-size:12px;line-height:1.4}
+.attendance-location-toggle span{font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.attendance-location-toggle input{flex:0 0 18px;width:18px;height:18px;margin:0}
+.attendance-location-form .settings-footer{min-width:0}
+.attendance-location-form .settings-footer>span{min-width:0;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .attendance-location-row{display:flex;align-items:flex-start;flex-direction:column;gap:12px;padding:14px 0}
+ .attendance-location-row>div:first-child{width:100%;min-width:0}
+ .attendance-location-actions{width:auto;max-width:100%;justify-content:flex-start;flex-direction:row;flex-wrap:wrap}
+ .attendance-location-actions .action{width:auto!important;min-width:84px;min-height:34px;padding:0 12px;font-size:11px}
+ .attendance-location-coordinate-grid{grid-template-columns:minmax(0,1fr)}
+ .attendance-location-form .settings-footer{align-items:stretch}
+ .attendance-location-form .settings-footer .action{width:100%}
+}
