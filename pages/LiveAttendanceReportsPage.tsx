@@ -74,6 +74,7 @@ export default function LiveAttendanceReportsPage({ role }: Props) {
   const detailedRows = useMemo(() => filtered.filter(row => !studentSearch.trim() || row.student_name.toLowerCase().includes(studentSearch.trim().toLowerCase()) || row.student_number.toLowerCase().includes(studentSearch.trim().toLowerCase())), [filtered, studentSearch]);
   const pageCount = Math.max(1, Math.ceil(detailedRows.length / recordsPerPage));
   const visibleDetailedRows = detailedRows.slice(recordPage * recordsPerPage, (recordPage + 1) * recordsPerPage);
+  useEffect(() => { setRecordPage(0); }, [fromDate, throughDate, studentSearch, statusFilter, courseFilter, batchFilter]);
   const totals = useMemo(() => ({
     present: filtered.filter(row => row.attendance_status === "present").length,
     late: filtered.filter(row => row.attendance_status === "late").length,
