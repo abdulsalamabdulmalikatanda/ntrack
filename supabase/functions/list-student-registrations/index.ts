@@ -98,48 +98,6 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    if (reviewer.role === "instructor") {
-      const today = lagosDate();
-      const { data: assignments, error: assignmentError } = await supabaseAdmin.from("batch_instructors")
-        .select("batch_id")
-        .eq("instructor_profile_id", reviewer.id)
-        .eq("status", "active")
-        .lte("starts_on", today)
-        .or(`ends_on.is.null,ends_on.gte.${today}`);
-      if (assignmentError) {
-        console.error("Instructor assignment lookup failed", assignmentError.code);
-        return errorResponse("ASSIGNMENT_LOOKUP_FAILED", "Unable to verify instructor assignments.", 500, origin);
-      }
-      const batchIds = [...new Set((assignments ?? []).map((row: { batch_id: string }) => row.batch_id))];
-      if (batchIds.length === 0) {
-        return jsonResponse({ success: true, data: [], pagination: { page, limit, total: 0, total_pages: 0 } }, 200, origin);
-      }
-      const { data: batches, error: batchError } = await supabaseAdmin.from("training_batches")
-        .select("course_id")
-        .in("id", batchIds)
-        .in("status", ["planned", "active"]);
-      if (batchError) {
-        console.error("Instructor batch lookup failed", batchError.code);
-        return errorResponse("BATCH_LOOKUP_FAILED", "Unable to verify assigned batches.", 500, origin);
-      }
-      const courseIds = [...new Set((batches ?? []).map((row: { course_id: string }) => row.course_id))];
-      if (courseIds.length === 0) {
-        return jsonResponse({ success: true, data: [], pagination: { page, limit, total: 0, total_pages: 0 } }, 200, origin);
-      }
-      const { data: courseRegistrations, error: courseError } = await supabaseAdmin.from("student_registration_courses")
-        .select("registration_id")
-        .in("course_id", courseIds);
-      if (courseError) {
-        console.error("Instructor registration course lookup failed", courseError.code);
-        return errorResponse("COURSE_REGISTRATION_LOOKUP_FAILED", "Unable to load assigned-course registrations.", 500, origin);
-      }
-      const registrationIds = [...new Set((courseRegistrations ?? []).map((row: { registration_id: string }) => row.registration_id))];
-      if (registrationIds.length === 0) {
-        return jsonResponse({ success: true, data: [], pagination: { page, limit, total: 0, total_pages: 0 } }, 200, origin);
-      }
-      query = query.in("id", registrationIds);
-    }
-
     const from = (page - 1) * limit;
     const { data: registrations, error, count } = await query.range(from, from + limit - 1);
     if (error) {
