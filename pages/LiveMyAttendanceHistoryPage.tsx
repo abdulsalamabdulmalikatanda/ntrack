@@ -77,7 +77,7 @@ export default function LiveMyAttendanceHistoryPage({role}:Props) {
       <div className="section-heading"><div><h3>{isStudent?"Your attendance records":"Section attendance records"}</h3><p>{loading?"Loading records…":`Showing ${visibleRows.length} of ${rows.length} records · maximum 2,000 per query.`}</p></div><Badge tone={loading?"neutral":"success"}>{loading?"Loading":"Live records"}</Badge></div>
       {loading?<StateBlock icon="clock" title="Loading attendance history" detail="Fetching authorised attendance records."/>:
        rows.length===0?<StateBlock icon="calendar" title="No attendance records found" detail="Try a wider date range or another status filter. Only records within your authorised scope are shown."/>:
-       <><div className="table-wrap"><table className="data-table"><thead><tr><th>Date / Session</th><th>Course / Section</th>{!isStudent&&<th>Student</th>}<th>Status</th><th>Check-in / out</th><th>Method</th><th>Recorded by</th></tr></thead><tbody>
+       <><div className="table-wrap attendance-history-desktop-table"><table className="data-table"><thead><tr><th>Date / Session</th><th>Course / Section</th>{!isStudent&&<th>Student</th>}<th>Status</th><th>Check-in / out</th><th>Method</th><th>Recorded by</th></tr></thead><tbody>
         {visibleRows.map(row=><tr key={row.attendance_record_id}><td><strong>{dateLabel(row.session_date)}</strong><small>{row.finalized_at?"Finalised":"Pending finalisation"}</small></td>
           <td><strong>{row.course_code} · {row.course_title}</strong><small>{row.section_name}</small></td>
           {!isStudent&&<td><strong>{row.student_name}</strong><small>{row.student_number}</small></td>}
@@ -85,6 +85,19 @@ export default function LiveMyAttendanceHistoryPage({role}:Props) {
           <td>{timeLabel(row.check_in_at,row.timezone)} / {timeLabel(row.check_out_at,row.timezone)}</td>
           <td>{row.check_in_method?.replaceAll("_"," ")||"—"}</td><td>{row.recorded_by_name||"System"}</td></tr>)}
        </tbody></table></div>
+       <div className="attendance-history-mobile-list">
+        {visibleRows.map(row=><article className="attendance-history-mobile-card" key={row.attendance_record_id}>
+          <div className="attendance-history-mobile-card__top"><div><span className="attendance-history-mobile-card__eyebrow">SESSION DATE</span><strong>{dateLabel(row.session_date)}</strong></div><Badge tone={statusTone(row.attendance_status)}>{row.attendance_status.charAt(0).toUpperCase()+row.attendance_status.slice(1)}</Badge></div>
+          <div className="attendance-history-mobile-card__course"><strong>{row.course_title}</strong><span>{row.course_code} · {row.section_name}</span></div>
+          {!isStudent&&<div className="attendance-history-mobile-card__student"><span>Student</span><strong>{row.student_name}</strong><small>{row.student_number}</small></div>}
+          <div className="attendance-history-mobile-card__times">
+            <div><span>Check-in</span><strong>{timeLabel(row.check_in_at,row.timezone)}</strong></div>
+            <div><span>Check-out</span><strong>{timeLabel(row.check_out_at,row.timezone)}</strong></div>
+          </div>
+          {row.correction_reason&&<p className="attendance-history-mobile-card__correction">Correction: {row.correction_reason}</p>}
+          <div className="attendance-history-mobile-card__footer"><span>{row.check_in_method?.replaceAll("_"," ")||"Method not recorded"}</span><span>{row.finalized_at?"Finalised":"Pending finalisation"}</span><span>By {row.recorded_by_name||"System"}</span></div>
+        </article>)}
+       </div>
        {visibleCount<rows.length&&<div className="attendance-history-load-more"><Action variant="secondary" onClick={()=>setVisibleCount(count=>Math.min(count+PAGE_SIZE,rows.length))}>Load 25 more</Action><span>{rows.length-visibleCount} remaining</span></div>}</>}
     </div>
     <p className="page-subtitle">Attendance status and times come from saved attendance records. A pending session may still receive an authorised correction before finalisation.</p>
