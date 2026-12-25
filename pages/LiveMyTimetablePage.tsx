@@ -30,7 +30,7 @@ export default function LiveMyTimetablePage({ role }: Props) {
   const upcomingCount = useMemo(() => entries.reduce((total, entry) => total + nextSessions(entry).length, 0), [entries]);
   const sectionCount = useMemo(() => new Set(entries.map(entry => entry.batch_id)).size, [entries]);
 
-  return <div className="live-workspace">
+  return <div className="live-workspace timetable-page">
     <div className="print-only timetable-print-heading"><strong>N-Tels · OnTells Academy</strong><span>{isStudent ? "Student timetable" : "Instructor teaching timetable"}</span></div>
     <div className="hero-row">
       <div><span className="page-title">{isStudent ? "My Timetable" : "My Teaching Timetable"}</span><span className="page-subtitle">{isStudent ? "Published classes for your active enrolments." : "Published sessions for Sections assigned to you."}</span></div>
