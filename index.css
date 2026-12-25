@@ -3992,3 +3992,26 @@ button {
  .timetable-page>.hero-row .hero-actions{width:100%}
  .timetable-page>.hero-row .hero-actions .action{min-height:36px;padding-inline:10px;font-size:10px}
 }
+
+
+/* Laptop-width timetable: switch before the sidebar squeezes the 7-day grid. */
+@media(min-width:761px) and (max-width:1200px){
+ .timetable-page .timetable-table-scroll{display:none}
+ .timetable-page .timetable-mobile-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px}
+ .timetable-page .timetable-mobile-day{display:flex;min-width:0;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#fafbfc}
+ .timetable-page .timetable-mobile-day h4{margin:0 0 3px;font-size:14px;font-weight:800;color:var(--text)}
+ .timetable-page .timetable-mobile-class{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;padding:12px 0;border-bottom:1px solid #e9edf2}
+ .timetable-page .timetable-mobile-class:last-child{border-bottom:0}
+ .timetable-page .timetable-mobile-class__time{width:max-content;max-width:100%;padding:6px 9px;border-radius:8px;background:#eef2f7;color:#45516a;font-size:11px;font-weight:800}
+ .timetable-page .timetable-mobile-class .timetable-class-item{gap:8px;min-width:0;padding:13px;border:1px solid #e7eaf0;border-left:3px solid #ED2638;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(24,35,58,.04)}
+ .timetable-page .timetable-mobile-class .timetable-class-item strong{font-size:14px;line-height:1.4}
+ .timetable-page .timetable-mobile-class .timetable-class-code,.timetable-page .timetable-mobile-class .timetable-class-place{font-size:11px;line-height:1.5}
+ .timetable-page .timetable-mobile-class .timetable-class-item .badge{font-size:10px}
+ .timetable-page .timetable-one-time-item{align-items:center;gap:16px}
+ .timetable-page .timetable-one-time-date{flex-basis:145px}
+}
+@media(min-width:761px) and (max-width:900px){
+ .timetable-page>.kpi-grid .kpi{padding:12px;gap:9px}
+ .timetable-page>.kpi-grid .kpi__value{font-size:21px}
+ .timetable-page .timetable-mobile-days{grid-template-columns:minmax(0,1fr)}
+}
