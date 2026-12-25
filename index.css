@@ -4076,3 +4076,43 @@ button {
 
 
 .report-record-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px 16px;color:var(--muted);font-size:11px}.report-record-pagination>div{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:560px){.report-record-pagination{align-items:flex-start;flex-direction:column;padding:12px}.report-record-pagination>div{width:100%}.report-record-pagination>div>*{flex:1}}
+
+
+/* Attendance History: readable record cards on narrow mobile screens. */
+.attendance-history-mobile-list{display:none}
+.attendance-history-mobile-card{display:grid;gap:13px;min-width:0;padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 2px 8px rgba(24,35,58,.035)}
+.attendance-history-mobile-card__top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.attendance-history-mobile-card__top>div{display:grid;gap:4px;min-width:0}
+.attendance-history-mobile-card__eyebrow{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.08em}
+.attendance-history-mobile-card__top>div>strong{font-size:13px;font-weight:800;color:var(--text)}
+.attendance-history-mobile-card__course{display:grid;gap:4px;min-width:0;padding-bottom:11px;border-bottom:1px solid #edf0f4}
+.attendance-history-mobile-card__course>strong{font-size:14px;line-height:1.4;font-weight:800;overflow-wrap:anywhere}
+.attendance-history-mobile-card__course>span{font-size:10px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.attendance-history-mobile-card__student{display:grid;gap:3px;min-width:0}
+.attendance-history-mobile-card__student>span,.attendance-history-mobile-card__times>div>span{font-size:10px;color:var(--muted)}
+.attendance-history-mobile-card__student>strong{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.attendance-history-mobile-card__student>small{font-size:10px;color:var(--muted)}
+.attendance-history-mobile-card__times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.attendance-history-mobile-card__times>div{display:grid;gap:5px;min-width:0;padding:10px;border-radius:10px;background:#f7f8fa}
+.attendance-history-mobile-card__times>div>strong{font-size:12px;font-variant-numeric:tabular-nums}
+.attendance-history-mobile-card__correction{margin:0;padding:9px 10px;border-radius:9px;background:#fff7e8;color:#805a19;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.attendance-history-mobile-card__footer{display:flex;flex-wrap:wrap;gap:6px 12px;padding-top:10px;border-top:1px solid #edf0f4;color:var(--muted);font-size:9px;line-height:1.45}
+.attendance-history-mobile-card__footer>span{overflow-wrap:anywhere}
+@media(max-width:600px){
+ .live-workspace:has(.attendance-history-filters){min-width:0}
+ .attendance-history-desktop-table{display:none}
+ .attendance-history-mobile-list{display:grid;gap:10px}
+ .attendance-history-filters{padding:14px;border-radius:14px}
+ .attendance-history-filters>label{font-size:11px}
+ .attendance-history-filters input,.attendance-history-filters select{min-height:44px;font-size:14px}
+ .attendance-history-filter-actions{gap:8px}
+ .attendance-history-filter-actions>span{font-size:10px;line-height:1.4}
+ .attendance-history-load-more{padding-top:13px}
+}
+@media(max-width:380px){
+ .attendance-history-mobile-card{padding:12px;gap:11px}
+ .attendance-history-mobile-card__times{gap:7px}
+ .attendance-history-mobile-card__times>div{padding:8px}
+ .attendance-history-mobile-card__times>div>strong{font-size:11px}
+ .attendance-history-mobile-card__footer{column-gap:8px}
+}
