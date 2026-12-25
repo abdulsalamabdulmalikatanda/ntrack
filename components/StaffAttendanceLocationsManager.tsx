@@ -83,7 +83,7 @@ export default function StaffAttendanceLocationsManager() {
       <span>Each active location needs verified coordinates. Address and Google Maps Place ID identify a place but do not replace GPS coordinates.</span>
     </div></div>
     {loading ? <StateBlock icon="clock" title="Loading attendance locations" detail="Retrieving saved physical attendance areas." />
-      : locations.length === 0 ? <StateBlock icon="map-pin" title="No attendance locations" detail="Add the institution's first location." />
+      : locations.length === 0 ? <StateBlock icon="scan" title="No attendance locations" detail="Add the institution's first location." />
       : <div className="settings-list">{locations.map(item => {
         const ready = item.latitude != null && item.longitude != null;
         return <article className="setting-row" key={item.id} style={{ alignItems: "flex-start", gap: 12 }}>
