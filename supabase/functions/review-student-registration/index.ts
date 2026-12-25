@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-type Reviewer = { id: string; role: "admin" | "super_admin" | "instructor"; organisation_id: string | null };
+type Reviewer = { id: string; role: "admin" | "super_admin"; organisation_id: string | null };
 type AuthResult = { value: { supabaseAdmin: ReturnType<typeof createClient>; reviewerClient: ReturnType<typeof createClient>; reviewer: Reviewer }; response?: never } | { value?: never; response: Response };
 
 const configuredOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean);
@@ -43,7 +43,7 @@ async function requireAdmin(req: Request, origin: string | null): Promise<AuthRe
   const {data:profile,error:profileError}=await supabaseAdmin.from("profiles").select("id,role,organisation_id,is_active").eq("id",userData.user.id).maybeSingle();
   if(profileError) { console.error("Registration endpoint profile lookup failed",profileError.code); return {response:errorResponse("AUTHORIZATION_CHECK_FAILED","Unable to verify account permissions.",500,origin)}; }
   if(!profile||profile.is_active!==true) return {response:errorResponse("ACCOUNT_INACTIVE","This account is not active.",403,origin)};
-  if(profile.role!=="admin"&&profile.role!=="super_admin"&&profile.role!=="instructor") return {response:errorResponse("FORBIDDEN","You do not have permission to review student registrations.",403,origin)};
+  if(profile.role!=="admin"&&profile.role!=="super_admin") return {response:errorResponse("FORBIDDEN","Only Admin and Super Admin accounts can review student registrations.",403,origin)};
   const {data:organisation,error:organisationError}=await supabaseAdmin.from("organisations").select("id").eq("slug","ontels-academy").maybeSingle();
   if(organisationError||!organisation||profile.organisation_id!==organisation.id) return {response:errorResponse("FORBIDDEN","This account is not assigned to OnTels Academy.",403,origin)};
   const reviewerClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${match[1]}`}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
