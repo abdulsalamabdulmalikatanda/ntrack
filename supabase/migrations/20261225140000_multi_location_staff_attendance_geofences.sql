@@ -413,28 +413,31 @@ BEGIN
     RAISE EXCEPTION 'Your location reading is not accurate enough. Move to an open area and try again.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT candidate.location_row, candidate.distance_meters
-    INTO v_location, v_distance
-  FROM (
-    SELECT l AS location_row,
-      6371000 * 2 * pg_catalog.asin(pg_catalog.sqrt(least(1, greatest(0,
-        pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_latitude - l.latitude::double precision) / 2), 2)
-        + pg_catalog.cos(pg_catalog.radians(l.latitude::double precision))
-        * pg_catalog.cos(pg_catalog.radians(p_latitude))
-        * pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_longitude - l.longitude::double precision) / 2), 2)
-      )))) AS distance_meters
-    FROM public.organisation_staff_attendance_locations l
-    WHERE l.organisation_id = v_org.id
-      AND l.is_active = true
-      AND l.latitude IS NOT NULL
-      AND l.longitude IS NOT NULL
-  ) candidate
-  ORDER BY candidate.distance_meters
+  SELECT l.* INTO v_location
+  FROM public.organisation_staff_attendance_locations l
+  WHERE l.organisation_id = v_org.id
+    AND l.is_active = true
+    AND l.latitude IS NOT NULL
+    AND l.longitude IS NOT NULL
+  ORDER BY 6371000 * 2 * pg_catalog.asin(pg_catalog.sqrt(least(1, greatest(0,
+      pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_latitude - l.latitude::double precision) / 2), 2)
+      + pg_catalog.cos(pg_catalog.radians(l.latitude::double precision))
+      * pg_catalog.cos(pg_catalog.radians(p_latitude))
+      * pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_longitude - l.longitude::double precision) / 2), 2)
+    ))))
   LIMIT 1;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'The institution has no active attendance geofence with verified coordinates.' USING ERRCODE = '55000';
   END IF;
+
+  v_distance := 6371000 * 2 * pg_catalog.asin(pg_catalog.sqrt(least(1, greatest(0,
+      pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_latitude - v_location.latitude::double precision) / 2), 2)
+      + pg_catalog.cos(pg_catalog.radians(v_location.latitude::double precision))
+      * pg_catalog.cos(pg_catalog.radians(p_latitude))
+      * pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_longitude - v_location.longitude::double precision) / 2), 2)
+    ))));
+
   IF v_distance > v_location.radius_meters THEN
     RAISE EXCEPTION 'You are outside all active institution attendance areas. Move closer to an approved institution location and try again.' USING ERRCODE = '42501';
   END IF;
@@ -597,28 +600,30 @@ BEGIN
       RAISE EXCEPTION 'Your location reading is not accurate enough. Move to an open area and try again.' USING ERRCODE = '22023';
     END IF;
 
-    SELECT candidate.location_row, candidate.distance_meters
-      INTO v_location, v_distance
-    FROM (
-      SELECT l AS location_row,
-        6371000 * 2 * pg_catalog.asin(pg_catalog.sqrt(least(1, greatest(0,
-          pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_latitude - l.latitude::double precision) / 2), 2)
-          + pg_catalog.cos(pg_catalog.radians(l.latitude::double precision))
-          * pg_catalog.cos(pg_catalog.radians(p_latitude))
-          * pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_longitude - l.longitude::double precision) / 2), 2)
-        )))) AS distance_meters
-      FROM public.organisation_staff_attendance_locations l
-      WHERE l.organisation_id = v_org.id
-        AND l.is_active = true
-        AND l.latitude IS NOT NULL
-        AND l.longitude IS NOT NULL
-    ) candidate
-    ORDER BY candidate.distance_meters
+    SELECT l.* INTO v_location
+    FROM public.organisation_staff_attendance_locations l
+    WHERE l.organisation_id = v_org.id
+      AND l.is_active = true
+      AND l.latitude IS NOT NULL
+      AND l.longitude IS NOT NULL
+    ORDER BY 6371000 * 2 * pg_catalog.asin(pg_catalog.sqrt(least(1, greatest(0,
+      pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_latitude - l.latitude::double precision) / 2), 2)
+      + pg_catalog.cos(pg_catalog.radians(l.latitude::double precision))
+      * pg_catalog.cos(pg_catalog.radians(p_latitude))
+      * pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_longitude - l.longitude::double precision) / 2), 2)
+    ))))
     LIMIT 1;
 
     IF NOT FOUND THEN
       RAISE EXCEPTION 'The institution has no active attendance geofence with verified coordinates.' USING ERRCODE = '55000';
     END IF;
+
+    v_distance := 6371000 * 2 * pg_catalog.asin(pg_catalog.sqrt(least(1, greatest(0,
+      pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_latitude - v_location.latitude::double precision) / 2), 2)
+      + pg_catalog.cos(pg_catalog.radians(v_location.latitude::double precision))
+      * pg_catalog.cos(pg_catalog.radians(p_latitude))
+      * pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_longitude - v_location.longitude::double precision) / 2), 2)
+    ))));
     IF v_distance > v_location.radius_meters THEN
       RAISE EXCEPTION 'You are outside all active institution attendance areas. Move closer to an approved institution location and try again.' USING ERRCODE = '42501';
     END IF;
