@@ -1,7 +1,7 @@
 import { getSupabaseClient } from "../lib/supabase";
 
 export type MyTimetableSession = {
-  id: string; session_date: string; starts_at: string; ends_at: string; status: string;
+  id: string; session_date: string; starts_at: string; ends_at: string; closeout_due_at: string; status: string;
 };
 export type MyTimetableEntry = {
   id: string; organisation_id: string; batch_id: string; title: string; schedule_type: "weekly" | "one_time";
