@@ -3923,3 +3923,72 @@ button {
  .my-attendance-section-head{flex-direction:column;gap:9px}
  .my-attendance-session .staff-attendance-checkin-actions{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Personal timetable refresh: clearer schedule cards and stronger visual hierarchy. */
+.timetable-page{display:grid;gap:16px;min-width:0}
+.timetable-page>.hero-row{margin-bottom:2px;align-items:center}
+.timetable-page>.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.timetable-page>.kpi-grid .kpi{min-height:104px;padding:16px;border:1px solid var(--border);border-radius:15px;box-shadow:none}
+.timetable-page>.card{padding:20px;border-radius:17px;box-shadow:none}
+.timetable-page .timetable-section-heading{align-items:center;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.timetable-page .timetable-section-heading h3{font-size:17px;letter-spacing:-.25px}
+.timetable-page .timetable-section-heading p{font-size:11px;line-height:1.5}
+.timetable-page .timetable-table-scroll{border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.timetable-page .timetable-week-table{min-width:900px;border-spacing:0}
+.timetable-page .timetable-week-table thead th{height:46px;padding:13px 10px;background:#f7f8fb;color:#555b6b;font-size:11px;letter-spacing:.02em}
+.timetable-page .timetable-week-table thead th:first-child{width:108px}
+.timetable-page .timetable-week-table tbody th{padding:14px 10px;background:#fafbfc}
+.timetable-page .timetable-week-table tbody th strong{font-size:12px;font-weight:800;color:var(--text)}
+.timetable-page .timetable-week-table tbody th span{font-size:10px}
+.timetable-page .timetable-week-table td{height:116px;padding:9px;background:#fff}
+.timetable-page .timetable-class-item{gap:7px;padding:11px;border:1px solid #e7eaf0;border-left:3px solid #ED2638;border-radius:12px;background:linear-gradient(145deg,#fff 0%,#fbfcfe 100%);box-shadow:0 3px 10px rgba(24,35,58,.045)}
+.timetable-page .timetable-class-item strong{font-size:12px;font-weight:800;line-height:1.4;letter-spacing:-.1px}
+.timetable-page .timetable-class-code{font-size:10px;line-height:1.45}
+.timetable-page .timetable-class-item .badge{max-width:100%;padding:5px 8px;font-size:9px}
+.timetable-page .timetable-class-place{font-size:10px;line-height:1.45}
+.timetable-page .timetable-class-item a,.timetable-page .timetable-one-time-item>a{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;padding:6px 9px;border-radius:8px;background:#edf5ff;font-size:10px}
+.timetable-page .timetable-one-time-list{gap:0}
+.timetable-page .timetable-one-time-item{align-items:center;gap:18px;padding:16px 4px;border-top:1px solid #edf0f4}
+.timetable-page .timetable-one-time-date{flex-basis:160px;padding:11px 12px;border-radius:11px;background:#f7f8fb}
+.timetable-page .timetable-one-time-date strong{font-size:12px;font-weight:800}
+.timetable-page .timetable-one-time-date span,.timetable-page .timetable-one-time-copy span,.timetable-page .timetable-one-time-copy small{font-size:10px;line-height:1.5}
+.timetable-page .timetable-one-time-copy{gap:7px}
+.timetable-page .timetable-one-time-copy strong{font-size:13px;font-weight:800}
+.timetable-page .timetable-one-time-copy .badge{font-size:9px}
+@media(max-width:760px){
+ .timetable-page{gap:13px}
+ .timetable-page>.hero-row{align-items:flex-start;gap:12px}
+ .timetable-page>.hero-row .hero-actions{flex-wrap:wrap;justify-content:flex-start}
+ .timetable-page>.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .timetable-page>.kpi-grid .kpi{min-height:88px;gap:8px;padding:10px;border-radius:12px}
+ .timetable-page>.kpi-grid .kpi__icon{width:32px;height:32px;border-radius:9px}
+ .timetable-page>.kpi-grid .kpi__value{font-size:19px}
+ .timetable-page>.kpi-grid .kpi__change{font-size:9px;line-height:1.3}
+ .timetable-page>.card{padding:15px;border-radius:15px}
+ .timetable-page .timetable-section-heading{align-items:flex-start;margin-bottom:14px;padding-bottom:12px}
+ .timetable-page .timetable-section-heading h3{font-size:16px}
+ .timetable-page .timetable-section-heading p{font-size:10px}
+ .timetable-page .timetable-mobile-days{gap:15px}
+ .timetable-page .timetable-mobile-day{gap:5px;padding:12px;border:1px solid var(--border);border-radius:13px;background:#fafbfc}
+ .timetable-page .timetable-mobile-day h4{display:flex;align-items:center;gap:8px;margin:0 0 3px;font-size:13px;font-weight:800}
+ .timetable-page .timetable-mobile-class{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:11px 0;border-bottom:1px solid #e9edf2}
+ .timetable-page .timetable-mobile-class__time{width:max-content;max-width:100%;padding:5px 8px;border-radius:7px;background:#eef2f7;color:#45516a;font-size:10px;font-weight:800}
+ .timetable-page .timetable-mobile-class .timetable-class-item{gap:7px;padding:11px;border:1px solid #e7eaf0;border-left:3px solid #ED2638;border-radius:11px;background:#fff;box-shadow:0 2px 7px rgba(24,35,58,.035)}
+ .timetable-page .timetable-mobile-class .timetable-class-item strong{font-size:14px;line-height:1.35}
+ .timetable-page .timetable-mobile-class .timetable-class-code,.timetable-page .timetable-mobile-class .timetable-class-place{font-size:11px}
+ .timetable-page .timetable-mobile-class .timetable-class-item .badge{font-size:9px}
+ .timetable-page .timetable-one-time-item{align-items:stretch;gap:10px;padding:13px 0}
+ .timetable-page .timetable-one-time-date{flex:1 1 auto;align-self:flex-start;width:max-content;max-width:100%;padding:8px 10px}
+ .timetable-page .timetable-one-time-copy{gap:6px}
+ .timetable-page .timetable-one-time-copy strong{font-size:14px}
+ .timetable-page .timetable-one-time-copy span,.timetable-page .timetable-one-time-copy small{font-size:11px}
+ .timetable-page .timetable-one-time-item>a{align-self:flex-start}
+}
+@media(max-width:390px){
+ .timetable-page>.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .timetable-page>.kpi-grid .kpi:last-child{grid-column:1/-1}
+ .timetable-page>.kpi-grid .kpi{min-height:78px}
+ .timetable-page>.hero-row .hero-actions{width:100%}
+ .timetable-page>.hero-row .hero-actions .action{min-height:36px;padding-inline:10px;font-size:10px}
+}
