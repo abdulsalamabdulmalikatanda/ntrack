@@ -160,6 +160,50 @@ export async function saveOrganisationNotificationPreferences(
 }
 
 
+export type OrganisationStaffAttendanceLocation = {
+  id: string;
+  name: string;
+  address: string;
+  google_maps_place_id: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  radius_meters: number;
+  is_active: boolean;
+  updated_at: string;
+};
+
+export async function listOrganisationStaffAttendanceLocations(): Promise<OrganisationStaffAttendanceLocation[]> {
+  const { data, error } = await getSupabaseClient().rpc("list_organisation_staff_attendance_locations");
+  if (error) throw error;
+  return (data ?? []) as OrganisationStaffAttendanceLocation[];
+}
+
+export async function saveOrganisationStaffAttendanceLocation(input: {
+  id: string | null;
+  name: string;
+  address: string;
+  google_maps_place_id: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  radius_meters: number;
+  is_active: boolean;
+}): Promise<OrganisationStaffAttendanceLocation> {
+  const { data, error } = await getSupabaseClient().rpc("save_organisation_staff_attendance_location", {
+    p_location_id: input.id,
+    p_name: input.name,
+    p_address: input.address,
+    p_google_maps_place_id: input.google_maps_place_id,
+    p_latitude: input.latitude,
+    p_longitude: input.longitude,
+    p_radius_meters: input.radius_meters,
+    p_is_active: input.is_active,
+  });
+  if (error) throw error;
+  const record = Array.isArray(data) ? data[0] : data;
+  if (!record) throw new Error("The institution attendance location was not saved.");
+  return record as OrganisationStaffAttendanceLocation;
+}
+
 export type StaffAttendanceLocationSettings = {
   latitude: number;
   longitude: number;
