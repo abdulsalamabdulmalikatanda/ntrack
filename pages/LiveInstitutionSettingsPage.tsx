@@ -7,9 +7,6 @@ import {
   saveExtendedOrganisationProfileSettings,
   saveOrganisationIdSettings,
   saveOrganisationAttendanceSettings,
-  getStaffAttendanceLocationSettings,
-  saveStaffAttendanceLocationSettings,
-  type StaffAttendanceLocationSettings,
   getOrganisationNotificationPreferences,
   saveOrganisationNotificationPreferences,
   type OrganisationNotificationPreferences,
@@ -17,6 +14,7 @@ import {
   type OrganisationProfileSettings,
 } from "../src/services/organisationSettingsService";
 import { listAcademicPeriods, type AcademicPeriod } from "../src/services/academicPeriodService";
+import StaffAttendanceLocationsManager from "../components/StaffAttendanceLocationsManager";
 
 const TIMEZONES = [
   "Africa/Lagos", "Africa/Abidjan", "Africa/Accra", "Africa/Cairo", "Africa/Johannesburg",
@@ -38,12 +36,6 @@ export default function LiveInstitutionSettingsPage() {
   const [savingAttendance, setSavingAttendance] = useState(false);
   const [attendanceError, setAttendanceError] = useState("");
   const [attendanceSuccess, setAttendanceSuccess] = useState("");
-  const [staffLocation, setStaffLocation] = useState<StaffAttendanceLocationSettings | null>(null);
-  const [locationDraft, setLocationDraft] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [locationRadius, setLocationRadius] = useState(100);
-  const [savingLocation, setSavingLocation] = useState(false);
-  const [locationError, setLocationError] = useState("");
-  const [locationSuccess, setLocationSuccess] = useState("");
   const [notificationPreferences, setNotificationPreferences] = useState<OrganisationNotificationPreferences>({
     student_approved: true, student_rejected: true, student_absence: true,
   });
@@ -63,16 +55,12 @@ export default function LiveInstitutionSettingsPage() {
     setLoading(true);
     setError("");
     try {
-      const [current, academicPeriods, currentNotificationPreferences, currentStaffLocation] = await Promise.all([
+      const [current, academicPeriods, currentNotificationPreferences] = await Promise.all([
         getOrganisationProfileSettings(),
         listAcademicPeriods(),
         getOrganisationNotificationPreferences(),
-        getStaffAttendanceLocationSettings(),
       ]);
       setNotificationPreferences(currentNotificationPreferences);
-      setStaffLocation(currentStaffLocation);
-      setLocationDraft(currentStaffLocation ? { latitude: Number(currentStaffLocation.latitude), longitude: Number(currentStaffLocation.longitude) } : null);
-      setLocationRadius(Number(currentStaffLocation?.radius_meters ?? 100));
       setRecord(current);
       setPeriods(academicPeriods);
       setForm({
@@ -230,49 +218,6 @@ export default function LiveInstitutionSettingsPage() {
     }
   };
 
-  const captureStaffAttendanceLocation = () => {
-    setLocationError("");
-    setLocationSuccess("");
-    if (!navigator.geolocation) {
-      setLocationError("This browser does not support location services.");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      position => {
-        setLocationDraft({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-        setLocationSuccess("Current device location captured. Save it to set the institution attendance point.");
-      },
-      cause => setLocationError(cause.code === cause.PERMISSION_DENIED
-        ? "Location permission was denied. Allow location access in your browser and try again."
-        : "Unable to get the current location. Check that location services are enabled and try again."),
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
-    );
-  };
-
-  const saveStaffLocation = async () => {
-    if (!locationDraft) {
-      setLocationError("Capture the institution's current location before saving.");
-      return;
-    }
-    setSavingLocation(true);
-    setLocationError("");
-    setLocationSuccess("");
-    try {
-      const updated = await saveStaffAttendanceLocationSettings({
-        latitude: locationDraft.latitude,
-        longitude: locationDraft.longitude,
-        radius_meters: locationRadius,
-      });
-      setStaffLocation(updated);
-      setLocationDraft({ latitude: Number(updated.latitude), longitude: Number(updated.longitude) });
-      setLocationSuccess("Institution attendance location saved. Staff can now check in only within this radius.");
-    } catch (cause) {
-      setLocationError(cause instanceof Error ? cause.message : "Unable to save the institution attendance location.");
-    } finally {
-      setSavingLocation(false);
-    }
-  };
-
   const saveNotifications = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotificationError("");
@@ -318,6 +263,8 @@ export default function LiveInstitutionSettingsPage() {
           <span>Changes are validated and saved by the database. Successful updates are recorded in append-only Audit Logs.</span>
         </div>
       </div>
+
+      <StaffAttendanceLocationsManager />
 
       <div className="card settings-card">
         <div className="section-title">
@@ -484,37 +431,7 @@ export default function LiveInstitutionSettingsPage() {
         </div>
       </form>
 
-      <section className="card settings-card">
-        <div className="section-title">
-          <span className="section-title__main">Staff physical attendance location</span>
-          <span className="section-title__sub">Set the institution geofence. Staff must be physically within this radius to mark their own attendance.</span>
-        </div>
-        <div className="status-banner">
-          <Icon name="scan" />
-          <div><strong>Set this while you are at the institution</strong><span>Use the Super Admin device at the actual institution premises. Staff location is checked against this saved point; remote and online classes do not bypass physical check-in.</span></div>
-        </div>
-        <div className="setting-row">
-          <div><strong>Saved location</strong><span>{staffLocation?.is_active ? "Institution location is configured." : "No institution attendance location has been configured yet."}</span></div>
-          <Badge tone={staffLocation?.is_active ? "success" : "warning"}>{staffLocation?.is_active ? "Configured" : "Not configured"}</Badge>
-        </div>
-        <div className="field">
-          <span>Institution attendance radius</span>
-          <select className="field__control" value={locationRadius} onChange={event => setLocationRadius(Number(event.target.value))}>
-            {[50,75,100,150,200,250,300,500].map(metres => <option key={metres} value={metres}>{metres} metres</option>)}
-          </select>
-          <small className="settings-help">The default is 100 metres. Choose a radius that covers the institution premises without extending too far outside the campus.</small>
-        </div>
-        {locationDraft && <div className="setting-row"><div><strong>Captured coordinates</strong><span>{locationDraft.latitude.toFixed(6)}, {locationDraft.longitude.toFixed(6)}</span></div><Badge tone="success">Ready to save</Badge></div>}
-        <div className="settings-footer">
-          <span>{staffLocation?.updated_at ? "Last saved " + new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(new Date(staffLocation.updated_at)) : "Capture the location from the institution premises."}</span>
-          <div className="hero-actions">
-            <Action variant="secondary" icon="scan" onClick={captureStaffAttendanceLocation}>Use this device's current location</Action>
-            <Action icon="check" disabled={!locationDraft || savingLocation} onClick={() => void saveStaffLocation()}>{savingLocation ? "Saving…" : "Save institution location"}</Action>
-          </div>
-        </div>
-        {locationError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{locationError}</div>}
-        {locationSuccess && <div className="form-message success" role="status"><Icon name="check" size={15}/>{locationSuccess}</div>}
-      </section>
+      <StaffAttendanceLocationsManager />
 
       <form className="card settings-card" onSubmit={saveNotifications}>
         <div className="section-title">
