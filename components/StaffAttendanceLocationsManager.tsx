@@ -38,7 +38,7 @@ export default function StaffAttendanceLocationsManager() {
     setCapturing(true);
     navigator.geolocation.getCurrentPosition(
       p => { setDraft(d => ({ ...d, latitude: p.coords.latitude.toFixed(7), longitude: p.coords.longitude.toFixed(7) })); setCapturing(false); setSuccess("Coordinates captured. Review them before activating the geofence."); },
-      e => { setCapturing(false); setError(e.code === e.PERMISSION_DENIED ? "Location permission was denied." : "Could not read this device's location. Enter coordinates manually instead."); },
+      e => { setCapturing(false); setError(e.code === e.PERMISSION_DENIED ? "Location access is blocked for this site. In Chrome, open the site controls beside the address bar, set Location to Allow, then reload and try again. If you are not at the office, leave this blank and enter verified coordinates later." : "Could not read this device's location. Check that Location is enabled on your phone, or enter coordinates manually instead."); },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
     );
   };
@@ -73,7 +73,7 @@ export default function StaffAttendanceLocationsManager() {
   };
 
   const activeCount = locations.filter(x => x.is_active && x.latitude != null && x.longitude != null).length;
-  return <section className="card settings-card" aria-labelledby="attendance-locations-heading">
+  return <section className="card settings-card attendance-location-manager" aria-labelledby="attendance-locations-heading">
     <div className="section-title">
       <span className="section-title__main" id="attendance-locations-heading">Physical attendance locations</span>
       <span className="section-title__sub">Manage multiple institution areas. Instructors can check in within any active location's radius.</span>
@@ -86,7 +86,7 @@ export default function StaffAttendanceLocationsManager() {
       : locations.length === 0 ? <StateBlock icon="scan" title="No attendance locations" detail="Add the institution's first location." />
       : <div className="settings-list">{locations.map(item => {
         const ready = item.latitude != null && item.longitude != null;
-        return <article className="setting-row" key={item.id} style={{ alignItems: "flex-start", gap: 12 }}>
+        return <article className="setting-row attendance-location-row" key={item.id}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <strong>{item.name}</strong><Badge tone={item.is_active && ready ? "success" : "warning"}>{item.is_active && ready ? "Active" : "Inactive"}</Badge>
@@ -95,14 +95,14 @@ export default function StaffAttendanceLocationsManager() {
             <span>{ready ? Number(item.latitude).toFixed(6) + ", " + Number(item.longitude).toFixed(6) + " · " + item.radius_meters + " m radius" : "Coordinates not entered · geofence cannot be activated"}</span>
             {item.google_maps_place_id && <a href={"https://www.google.com/maps/search/?api=1&query_place_id=" + encodeURIComponent(item.google_maps_place_id)} target="_blank" rel="noreferrer">Open Google Maps listing</a>}
           </div>
-          <div className="hero-actions" style={{ flexShrink: 0 }}>
+          <div className="hero-actions attendance-location-actions">
             <Action variant="secondary" onClick={() => edit(item)}>Edit</Action>
             <Action variant="secondary" onClick={() => void toggle(item)}>{item.is_active ? "Deactivate" : "Activate"}</Action>
           </div>
         </article>;
       })}</div>}
     {!editing && <div className="settings-footer"><span>Only Super Admin can manage institution locations.</span><Action icon="plus" onClick={() => edit()}>Add location</Action></div>}
-    {editing && <form className="card settings-card" onSubmit={save}>
+    {editing && <form className="card settings-card attendance-location-form" onSubmit={save}>
       <div className="section-title">
         <span className="section-title__main">{draft.id ? "Edit attendance location" : "Add attendance location"}</span>
         <span className="section-title__sub">You can save the address now and add coordinates later. Keep the geofence inactive until coordinates are confirmed at the actual building.</span>
@@ -110,13 +110,13 @@ export default function StaffAttendanceLocationsManager() {
       <label className="field"><span>Location name</span><input className="field__control" required maxLength={100} value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} placeholder="Main Office" /></label>
       <label className="field"><span>Full address</span><textarea className="field__control" required maxLength={250} rows={2} value={draft.address} onChange={e => setDraft(d => ({ ...d, address: e.target.value }))} /></label>
       <label className="field"><span>Google Maps Place ID (optional)</span><input className="field__control" maxLength={200} value={draft.google_maps_place_id} onChange={e => setDraft(d => ({ ...d, google_maps_place_id: e.target.value }))} /></label>
-      <div className="settings-grid">
+      <div className="settings-grid attendance-location-coordinate-grid">
         <label className="field"><span>Latitude</span><input className="field__control" inputMode="decimal" value={draft.latitude} onChange={e => setDraft(d => ({ ...d, latitude: e.target.value }))} placeholder="e.g. 6.4745000" /></label>
         <label className="field"><span>Longitude</span><input className="field__control" inputMode="decimal" value={draft.longitude} onChange={e => setDraft(d => ({ ...d, longitude: e.target.value }))} placeholder="e.g. 3.3308000" /></label>
       </div>
       <div className="settings-footer"><span>Optional: capture the current device location while physically at the site.</span><Action variant="secondary" icon="scan" disabled={capturing} onClick={capture}>{capturing ? "Reading location…" : "Use this device's location"}</Action></div>
       <label className="field"><span>Attendance radius</span><select className="field__control" value={draft.radius_meters} onChange={e => setDraft(d => ({ ...d, radius_meters: Number(e.target.value) }))}>{[50,75,100,125,150,200,250,300,500].map(m => <option key={m} value={m}>{m} metres</option>)}</select></label>
-      <label className="setting-row"><div><strong>Enable this geofence</strong><span>Coordinates are required before activation.</span></div><input type="checkbox" checked={draft.is_active} onChange={e => setDraft(d => ({ ...d, is_active: e.target.checked }))} /></label>
+      <label className="setting-row attendance-location-toggle"><div><strong>Enable this geofence</strong><span>Coordinates are required before activation.</span></div><input type="checkbox" checked={draft.is_active} onChange={e => setDraft(d => ({ ...d, is_active: e.target.checked }))} /></label>
       {error && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
       {success && <div className="form-message success" role="status"><Icon name="check" size={15}/>{success}</div>}
       <div className="settings-footer"><Action variant="secondary" onClick={() => { setEditing(false); setError(""); }}>Cancel</Action><button className="action action--primary" type="submit" disabled={saving}><Icon name="check" size={16}/><span>{saving ? "Saving…" : "Save location"}</span></button></div>
