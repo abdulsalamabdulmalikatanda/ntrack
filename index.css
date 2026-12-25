@@ -4116,3 +4116,10 @@ button {
  .attendance-history-mobile-card__times>div>strong{font-size:11px}
  .attendance-history-mobile-card__footer{column-gap:8px}
 }
+
+
+/* Ensure the desktop attendance table never appears alongside mobile cards. */
+@media(max-width:760px){
+ .attendance-history-desktop-table{display:none!important}
+ .attendance-history-mobile-list{display:grid!important}
+}
