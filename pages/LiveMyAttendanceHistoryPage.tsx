@@ -3,6 +3,7 @@ import { Action, Badge, Kpi, StateBlock } from "../components/ui";
 import { listMyAttendanceHistory, type MyAttendanceHistoryRow } from "../src/services/myAttendanceHistoryService";
 
 type Props = { role: "Student" | "Instructor" };
+const PAGE_SIZE = 25;
 const localDate = (date: Date) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(new Date(value+"T12:00:00"));
 const timeLabel = (value: string | null, timezone: string) => value ? new Intl.DateTimeFormat("en-NG",{hour:"2-digit",minute:"2-digit",timeZone:timezone}).format(new Date(value)) : "—";
@@ -22,11 +23,13 @@ function exportRows(rows: MyAttendanceHistoryRow[]) {
 
 export default function LiveMyAttendanceHistoryPage({role}:Props) {
   const today=new Date();
-  const [fromDate,setFromDate]=useState(()=>localDate(new Date(today.getTime()-89*86400000)));
-  const [throughDate,setThroughDate]=useState(()=>localDate(today));
-  const [status,setStatus]=useState("all");
-  const [studentSearch,setStudentSearch]=useState("");
+  const [draftFromDate,setDraftFromDate]=useState(()=>localDate(new Date(today.getTime()-89*86400000)));
+  const [draftThroughDate,setDraftThroughDate]=useState(()=>localDate(today));
+  const [draftStatus,setDraftStatus]=useState("all");
+  const [draftStudentSearch,setDraftStudentSearch]=useState("");
+  const [filters,setFilters]=useState(()=>({fromDate:localDate(new Date(today.getTime()-89*86400000)),throughDate:localDate(today),status:"all",studentSearch:""}));
   const [rows,setRows]=useState<MyAttendanceHistoryRow[]>([]);
+  const [visibleCount,setVisibleCount]=useState(PAGE_SIZE);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [refreshKey,setRefreshKey]=useState(0);
@@ -34,10 +37,10 @@ export default function LiveMyAttendanceHistoryPage({role}:Props) {
 
   const load=useCallback(async()=>{
     setLoading(true);setError("");
-    try { setRows(await listMyAttendanceHistory({fromDate,throughDate,status,studentSearch:isStudent?"":studentSearch})); }
-    catch(cause){setError(cause instanceof Error?cause.message:"Unable to load attendance history.");setRows([]);}
+    try { setRows(await listMyAttendanceHistory({...filters,studentSearch:isStudent?"":filters.studentSearch}));setVisibleCount(PAGE_SIZE); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Unable to load attendance history.");setRows([]);setVisibleCount(PAGE_SIZE);}
     finally{setLoading(false);}
-  },[fromDate,throughDate,status,studentSearch,isStudent,refreshKey]);
+  },[filters,isStudent,refreshKey]);
   useEffect(()=>{void load();},[load]);
 
   const totals=useMemo(()=>({
@@ -47,10 +50,14 @@ export default function LiveMyAttendanceHistoryPage({role}:Props) {
     excused:rows.filter(row=>row.attendance_status==="excused").length,
   }),[rows]);
   const rate=rows.length?Math.round(((totals.present+totals.late)/rows.length)*1000)/10:0;
+  const visibleRows=rows.slice(0,visibleCount);
+  const hasDraftChanges=draftFromDate!==filters.fromDate||draftThroughDate!==filters.throughDate||draftStatus!==filters.status||(!isStudent&&draftStudentSearch!==filters.studentSearch);
+  const applyFilters=()=>{setVisibleCount(PAGE_SIZE);setFilters({fromDate:draftFromDate,throughDate:draftThroughDate,status:draftStatus,studentSearch:draftStudentSearch.trim()});};
+  const invalidRange=!draftFromDate||!draftThroughDate||draftFromDate>draftThroughDate;
 
   return <div className="live-workspace">
     <div className="hero-row"><div><span className="page-title">{isStudent?"My Attendance History":"Attendance History"}</span><span className="page-subtitle">{isStudent?"Review your recorded attendance across your classes.":"Review attendance recorded for students in your assigned Sections."}</span></div>
-      <div className="hero-actions"><Action variant="secondary" icon="arrow" onClick={()=>setRefreshKey(value=>value+1)}>Refresh</Action><Action icon="download" onClick={()=>exportRows(rows)} disabled={!rows.length||loading}>Export CSV</Action></div>
+      <div className="hero-actions"><Action variant="secondary" icon="arrow" onClick={()=>setRefreshKey(value=>value+1)} disabled={loading}>Refresh</Action><Action icon="download" onClick={()=>exportRows(rows)} disabled={!rows.length||loading}>Export CSV</Action></div>
     </div>
     {error&&<StateBlock icon="alert" title="Attendance history could not be loaded" detail={error}/>}
     <div className="kpi-grid">
@@ -59,25 +66,26 @@ export default function LiveMyAttendanceHistoryPage({role}:Props) {
       <Kpi label="Late" value={String(totals.late)} change="Recorded late entries" icon="clock" tone="amber"/>
       <Kpi label="Absent / Excused" value={totals.absent+" / "+totals.excused} change="Recorded absences and excusals" icon="alert" tone="coral"/>
     </div>
-    <div className="card report-filters">
-      <label>From date<input type="date" value={fromDate} max={throughDate} onChange={event=>setFromDate(event.target.value)}/></label>
-      <label>Through date<input type="date" value={throughDate} min={fromDate} onChange={event=>setThroughDate(event.target.value)}/></label>
-      <label>Status<select value={status} onChange={event=>setStatus(event.target.value)}><option value="all">All statuses</option><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="excused">Excused</option></select></label>
-      {!isStudent&&<label>Find student<input type="search" value={studentSearch} onChange={event=>setStudentSearch(event.target.value)} placeholder="Student name or number"/></label>}
-      <Action onClick={()=>setRefreshKey(value=>value+1)} disabled={loading||!fromDate||!throughDate}>Apply filters</Action>
+    <div className="card report-filters attendance-history-filters">
+      <label>From date<input type="date" value={draftFromDate} max={draftThroughDate||undefined} onChange={event=>setDraftFromDate(event.target.value)}/></label>
+      <label>Through date<input type="date" value={draftThroughDate} min={draftFromDate||undefined} onChange={event=>setDraftThroughDate(event.target.value)}/></label>
+      <label>Status<select value={draftStatus} onChange={event=>setDraftStatus(event.target.value)}><option value="all">All statuses</option><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="excused">Excused</option></select></label>
+      {!isStudent&&<label>Find student<input type="search" value={draftStudentSearch} onChange={event=>setDraftStudentSearch(event.target.value)} placeholder="Student name or number"/></label>}
+      <div className="attendance-history-filter-actions"><Action onClick={applyFilters} disabled={loading||invalidRange||!hasDraftChanges}>Apply filters</Action><span>{hasDraftChanges?"Changes not applied":"Showing applied filters"}</span></div>
     </div>
     <div className="card">
-      <div className="section-heading"><div><h3>{isStudent?"Your attendance records":"Section attendance records"}</h3><p>{loading?"Loading records…":"Showing "+rows.length+" records · maximum 2,000 per query."}</p></div><Badge tone={loading?"neutral":"success"}>{loading?"Loading":"Live records"}</Badge></div>
+      <div className="section-heading"><div><h3>{isStudent?"Your attendance records":"Section attendance records"}</h3><p>{loading?"Loading records…":`Showing ${visibleRows.length} of ${rows.length} records · maximum 2,000 per query.`}</p></div><Badge tone={loading?"neutral":"success"}>{loading?"Loading":"Live records"}</Badge></div>
       {loading?<StateBlock icon="clock" title="Loading attendance history" detail="Fetching authorised attendance records."/>:
        rows.length===0?<StateBlock icon="calendar" title="No attendance records found" detail="Try a wider date range or another status filter. Only records within your authorised scope are shown."/>:
-       <div className="table-wrap"><table className="data-table"><thead><tr><th>Date / Session</th><th>Course / Section</th>{!isStudent&&<th>Student</th>}<th>Status</th><th>Check-in / out</th><th>Method</th><th>Recorded by</th></tr></thead><tbody>
-        {rows.map(row=><tr key={row.attendance_record_id}><td><strong>{dateLabel(row.session_date)}</strong><small>{row.finalized_at?"Finalised":"Pending finalisation"}</small></td>
+       <><div className="table-wrap"><table className="data-table"><thead><tr><th>Date / Session</th><th>Course / Section</th>{!isStudent&&<th>Student</th>}<th>Status</th><th>Check-in / out</th><th>Method</th><th>Recorded by</th></tr></thead><tbody>
+        {visibleRows.map(row=><tr key={row.attendance_record_id}><td><strong>{dateLabel(row.session_date)}</strong><small>{row.finalized_at?"Finalised":"Pending finalisation"}</small></td>
           <td><strong>{row.course_code} · {row.course_title}</strong><small>{row.section_name}</small></td>
           {!isStudent&&<td><strong>{row.student_name}</strong><small>{row.student_number}</small></td>}
           <td><Badge tone={statusTone(row.attendance_status)}>{row.attendance_status.charAt(0).toUpperCase()+row.attendance_status.slice(1)}</Badge>{row.correction_reason&&<small>Correction: {row.correction_reason}</small>}</td>
           <td>{timeLabel(row.check_in_at,row.timezone)} / {timeLabel(row.check_out_at,row.timezone)}</td>
           <td>{row.check_in_method?.replaceAll("_"," ")||"—"}</td><td>{row.recorded_by_name||"System"}</td></tr>)}
-       </tbody></table></div>}
+       </tbody></table></div>
+       {visibleCount<rows.length&&<div className="attendance-history-load-more"><Action variant="secondary" onClick={()=>setVisibleCount(count=>Math.min(count+PAGE_SIZE,rows.length))}>Load 25 more</Action><span>{rows.length-visibleCount} remaining</span></div>}</>}
     </div>
     <p className="page-subtitle">Attendance status and times come from saved attendance records. A pending session may still receive an authorised correction before finalisation.</p>
   </div>;
