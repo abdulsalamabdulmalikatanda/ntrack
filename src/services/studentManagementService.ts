@@ -2,7 +2,7 @@ export type StudentManagementResult = {
   student_id: string;
   full_name?: string;
   phone?: string;
-  status?: "active" | "suspended";
+  status?: "active" | "suspended" | "deleted";
 };
 
 async function studentAction(accessToken: string, body: Record<string, unknown>): Promise<StudentManagementResult> {
@@ -35,4 +35,10 @@ export const setStudentAccountStatus = (args: {
   accessToken: string; studentId: string; status: "active" | "suspended"; reason?: string;
 }) => studentAction(args.accessToken, {
   action: "set_student_status", student_id: args.studentId, status: args.status, reason: args.reason,
+});
+
+export const deleteStudentAccount = (args: {
+  accessToken: string; studentId: string; reason?: string;
+}) => studentAction(args.accessToken, {
+  action: "delete_student_account", student_id: args.studentId, reason: args.reason,
 });
