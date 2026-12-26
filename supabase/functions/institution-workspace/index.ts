@@ -172,7 +172,7 @@ Deno.serve(async (req: Request) => {
       const profileIds = (students ?? []).map((student: { profile_id: string }) => student.profile_id);
       const [profilesResult, registrationsResult, enrolmentsResult] = await Promise.all([
         profileIds.length
-          ? supabaseAdmin.from("profiles").select("id, full_name, email, phone, avatar_url, is_active, approval_status").in("id", profileIds)
+          ? supabaseAdmin.from("profiles").select("id, full_name, email, phone, avatar_url, is_active, approval_status, deleted_at").in("id", profileIds)
           : Promise.resolve({ data: [], error: null }),
         profileIds.length
           ? supabaseAdmin.from("student_registrations").select("profile_id, programme_name, programme_id, selected_course_names, status, submitted_at").eq("organisation_id", organisation.id).in("profile_id", profileIds).order("submitted_at", { ascending: false })
@@ -203,7 +203,7 @@ Deno.serve(async (req: Request) => {
         return errorResponse("STUDENT_DIRECTORY_FAILED", "Unable to load student academic details.", 500, origin);
       }
       const profileById = new Map((profilesResult.data ?? []).map((profile: {
-        id: string; full_name: string; email: string; phone: string | null; avatar_url: string | null; is_active: boolean; approval_status: string;
+        id: string; full_name: string; email: string; phone: string | null; avatar_url: string | null; is_active: boolean; approval_status: string; deleted_at: string | null;
       }) => [profile.id, profile]));
       const registrationById = new Map<string, { programme_name: string | null; programme_id: string | null; selected_course_names: string[]; status: string }>();
       for (const registration of registrations as Array<{ profile_id: string; programme_name: string | null; programme_id: string | null; selected_course_names: string[]; status: string }>) {
@@ -218,7 +218,7 @@ Deno.serve(async (req: Request) => {
           profile_id: string; student_number: string; admission_date: string | null; status: string;
         }) => {
           const profile = profileById.get(student.profile_id);
-          if (!profile) return [];
+          if (!profile || profile.deleted_at) return [];
           const registration = registrationById.get(student.profile_id);
           const studentEnrolments = enrolments.filter((item: { student_profile_id: string; status: string }) => item.student_profile_id === student.profile_id && item.status === "active");
           const enrolledCourses = studentEnrolments.map((item: { course_id: string }) => courseById.get(item.course_id)).filter(Boolean);
