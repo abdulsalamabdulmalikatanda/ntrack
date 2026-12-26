@@ -138,6 +138,7 @@ Deno.serve(async (req: Request) => {
         "account_invitation.created": "A staff invitation was created",
         "student_account.suspended": "A student account was suspended",
         "student_account.reactivated": "A student account was reactivated",
+        "student_account.deleted": "A student account was permanently deleted",
         "instructor_account.suspended": "An instructor account was suspended",
         "instructor_account.reactivated": "An instructor account was reactivated",
         "admin_account.suspended": "An administrator account was suspended",
