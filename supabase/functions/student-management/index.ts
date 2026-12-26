@@ -53,9 +53,75 @@ Deno.serve(async (req: Request) => {
     if (targetError || !target) return fail("STUDENT_NOT_FOUND", "The student record could not be found.", 404, origin);
 
     const { data: profile, error: profileError } = await admin.from("profiles")
-      .select("id, full_name, phone, email, is_active, role")
+      .select("id, full_name, phone, email, is_active, role, deleted_at")
       .eq("id", target.profile_id).eq("role", "student").maybeSingle();
     if (profileError || !profile) return fail("STUDENT_NOT_FOUND", "The student profile could not be found.", 404, origin);
+
+    if (body.action === "delete_student_account") {
+      if (actor.role !== "super_admin")
+        return fail("FORBIDDEN", "Only a Super Admin can permanently delete a student account.", 403, origin);
+
+      const placeholderEmail = "deleted+" + profile.id + "@deleted.invalid";
+      const now = new Date().toISOString();
+
+      // Disable access and anonymise the retained academic identity first.
+      // Keep deleted_at null until Auth deletion succeeds so a failed attempt can be retried.
+      const { error: profileAnonymiseError } = await admin.from("profiles").update({
+        full_name: "Deleted Student", email: placeholderEmail, phone: null, avatar_url: null, department: null,
+        is_active: false, approval_status: "rejected",
+        approval_rejection_reason: "Account deleted by institution administrator.", updated_at: now,
+      }).eq("id", profile.id).eq("organisation_id", org.id);
+      if (profileAnonymiseError) {
+        console.error("Student anonymisation failed", profileAnonymiseError.code);
+        return fail("ANONYMISATION_FAILED", "Student details could not be anonymised. No login was removed.", 500, origin);
+      }
+
+      const { error: studentStatusError } = await admin.from("student_profiles").update({ status: "withdrawn" })
+        .eq("profile_id", profile.id).eq("organisation_id", org.id);
+      if (studentStatusError) {
+        console.error("Student withdrawal status update failed", studentStatusError.code);
+        return fail("STUDENT_STATUS_FAILED", "Student details were anonymised, but the academic status needs a retry.", 500, origin);
+      }
+
+      const { error: qrError } = await admin.from("qr_tokens").update({ revoked_at: now })
+        .eq("student_profile_id", profile.id).is("revoked_at", null);
+      if (qrError) console.error("Student QR token revocation failed", qrError.code);
+      const { error: deviceError } = await admin.from("device_registrations").delete().eq("profile_id", profile.id);
+      if (deviceError) console.error("Student device cleanup failed", deviceError.code);
+      const { error: notificationError } = await admin.from("absence_notifications").update({
+        recipient_email: placeholderEmail, status: "cancelled", processing_started_at: null, updated_at: now,
+      }).eq("student_profile_id", profile.id).in("status", ["queued", "processing"]);
+      if (notificationError) console.error("Student notification cleanup failed", notificationError.code);
+
+      // The migration detaches profiles from auth.users, allowing Auth removal without deleting academic history.
+      const { data: authTarget, error: authLookupError } = await admin.auth.admin.getUserById(profile.id);
+      if (authLookupError)
+        return fail("AUTH_LOOKUP_FAILED", "Student details are anonymised and access is disabled, but login removal needs to be retried.", 502, origin);
+      if (authTarget.user) {
+        const { error: authDeleteError } = await admin.auth.admin.deleteUser(profile.id);
+        if (authDeleteError) {
+          console.error("Student Auth deletion failed", authDeleteError.message);
+          return fail("AUTH_DELETE_PENDING", "Student details are anonymised and access is disabled, but login removal needs to be retried.", 502, origin);
+        }
+      }
+
+      const { error: markDeletedError } = await admin.from("profiles").update({
+        deleted_at: now, deleted_by: actor.id, updated_at: now,
+      }).eq("id", profile.id).eq("organisation_id", org.id);
+      if (markDeletedError) {
+        console.error("Student deleted marker update failed", markDeletedError.code);
+        return fail("DELETION_MARKER_PENDING", "The login was removed and academic history was preserved, but the final deletion marker needs review.", 500, origin);
+      }
+
+      const { error: auditError } = await admin.from("audit_logs").insert({
+        organisation_id: org.id, actor_profile_id: actor.id, actor_role: actor.role,
+        action: "student_account.deleted", entity_type: "profile", entity_id: profile.id,
+        outcome: "success", reason: (body.reason ?? "").trim() || null,
+        metadata: { student_number: target.student_number, academic_history_retained: true },
+      });
+      if (auditError) console.error("Student deletion audit failed", auditError.code);
+      return reply({ success: true, data: { student_id: profile.id, status: "deleted" } }, 200, origin);
+    }
 
     if (body.action === "update_student") {
       const fullName = (body.full_name ?? "").trim();
