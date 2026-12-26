@@ -279,7 +279,7 @@ function LiveDirectoryPage({ title, students, notify, role }: { title: string; s
         <div className="student-directory-actions">
           <Action compact variant="secondary" icon="person" onClick={() => setSelected(student)}>View</Action>
           <Action compact variant="secondary" icon="file" onClick={() => startEdit(student)}>Edit</Action>
-          {student.status !== "graduated" && student.status !== "withdrawn" && student.approval_status === "approved" && <Action compact variant={getStatus(student) === "Suspended" ? "primary" : "secondary"} icon={getStatus(student) === "Suspended" ? "check" : "shield"} onClick={() => { setStatusTarget(student); setStatusReason(""); setActionError(""); }}>{getStatus(student) === "Suspended" ? "Reactivate" : "Suspend"}</Action>}{role === "Super Admin" && <Action compact variant="danger" icon="trash" onClick={() => { setDeleteTarget(student); setActionError(""); }}>Delete Account</Action>}
+          {student.status !== "graduated" && student.status !== "withdrawn" && student.approval_status === "approved" && <Action compact variant={getStatus(student) === "Suspended" ? "primary" : "secondary"} icon={getStatus(student) === "Suspended" ? "check" : "shield"} onClick={() => { setStatusTarget(student); setStatusReason(""); setActionError(""); }}>{getStatus(student) === "Suspended" ? "Reactivate" : "Suspend"}</Action>}{role === "Super Admin" && <Action compact variant="danger" onClick={() => { setDeleteTarget(student); setActionError(""); }}>Delete Account</Action>}
         </div>
       </article>)}
       {filtered.length === 0 && <div className="card student-directory-empty"><StateBlock icon="search" title="No matching students" detail="Try another search term or status filter."/></div>}
