@@ -88,10 +88,14 @@ Deno.serve(async (req: Request) => {
       if (qrError) console.error("Student QR token revocation failed", qrError.code);
       const { error: deviceError } = await admin.from("device_registrations").delete().eq("profile_id", profile.id);
       if (deviceError) console.error("Student device cleanup failed", deviceError.code);
-      const { error: notificationError } = await admin.from("absence_notifications").update({
-        recipient_email: placeholderEmail, status: "cancelled", processing_started_at: null, updated_at: now,
+      const { error: notificationEmailError } = await admin.from("absence_notifications").update({
+        recipient_email: placeholderEmail, updated_at: now,
+      }).eq("student_profile_id", profile.id);
+      if (notificationEmailError) console.error("Student notification email anonymisation failed", notificationEmailError.code);
+      const { error: notificationCancelError } = await admin.from("absence_notifications").update({
+        status: "cancelled", processing_started_at: null, updated_at: now,
       }).eq("student_profile_id", profile.id).in("status", ["queued", "processing"]);
-      if (notificationError) console.error("Student notification cleanup failed", notificationError.code);
+      if (notificationCancelError) console.error("Student pending notification cancellation failed", notificationCancelError.code);
 
       // The migration detaches profiles from auth.users, allowing Auth removal without deleting academic history.
       const { data: authTarget, error: authLookupError } = await admin.auth.admin.getUserById(profile.id);
