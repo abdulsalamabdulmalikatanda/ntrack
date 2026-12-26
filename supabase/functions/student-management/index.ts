@@ -64,6 +64,12 @@ Deno.serve(async (req: Request) => {
       const placeholderEmail = "deleted+" + profile.id + "@deleted.invalid";
       const now = new Date().toISOString();
 
+      const { error: banError } = await admin.auth.admin.updateUserById(profile.id, { ban_duration: "876000h" });
+      if (banError) {
+        console.error("Student sign-in block failed", banError.message);
+        return fail("ACCESS_BLOCK_FAILED", "Student sign-in could not be blocked, so no deletion was performed.", 502, origin);
+      }
+
       // Disable access and anonymise the retained academic identity first.
       // Keep deleted_at null until Auth deletion succeeds so a failed attempt can be retried.
       const { error: profileAnonymiseError } = await admin.from("profiles").update({
