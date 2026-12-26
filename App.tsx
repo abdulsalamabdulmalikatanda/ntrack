@@ -15,7 +15,7 @@ import InstructorAssignmentsPage from "./pages/InstructorAssignmentsPage";
 import LiveInstructorAssignmentsPage from "./pages/LiveInstructorAssignmentsPage";
 import { initialAcademicCourses, initialAcademicStudents, initialAcademicInstructors, type AcademicInstructor } from "./data/academicData";
 import { getInstitutionOverview, listInstitutionStudents, listInstitutionInstructors, type InstitutionOverview, type InstitutionStudent, type InstitutionInstructor } from "./src/services/institutionWorkspaceService";
-import { updateStudentDetails, setStudentAccountStatus } from "./src/services/studentManagementService";
+import { updateStudentDetails, setStudentAccountStatus, deleteStudentAccount } from "./src/services/studentManagementService";
 import { listStudentRegistrations, reviewStudentRegistration, type StudentRegistration } from "./src/services/studentRegistrationService";
 import { listStaffAccounts, createStaffInvitation, updateAdminAccount, setAdminAccountStatus, updateInstructorAccount, setInstructorAccountStatus, resendStaffInvitation, cancelStaffInvitation, type StaffAccount } from "./src/services/staffManagementService";
 import { getInstructorWorkspace, type InstructorWorkspaceData, type InstructorBatch } from "./src/services/instructorWorkspaceService";
@@ -170,7 +170,7 @@ function DirectoryPage({ page, notify, role, idApprovals, setIdApprovals, profil
   </>;
 }
 
-function LiveDirectoryPage({ title, students, notify }: { title: string; students: InstitutionStudent[]; notify: (message: string) => void }) {
+function LiveDirectoryPage({ title, students, notify, role }: { title: string; students: InstitutionStudent[]; notify: (message: string) => void; role: Role }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All students");
   const [selected, setSelected] = useState<InstitutionStudent | null>(null);
@@ -183,6 +183,8 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
   const [statusReason, setStatusReason] = useState("");
   const [statusBusy, setStatusBusy] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<InstitutionStudent | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const getStatus = (student: InstitutionStudent) => student.status === "suspended" ? "Suspended" : student.is_active ? "Active" : student.approval_status !== "approved" ? "Pending approval" : "Inactive";
   const refreshStudents = async () => {
@@ -228,6 +230,21 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
       setActionError(error instanceof Error ? error.message : "Unable to change student account status.");
     } finally { setStatusBusy(false); }
   };
+  const confirmDeleteStudent = async () => {
+    if (!deleteTarget) return;
+    setDeleteBusy(true); setActionError("");
+    try {
+      const { data: { session } } = await getSupabaseClient().auth.getSession();
+      if (!session?.access_token) throw new Error("Your sign-in session has expired. Please sign in again.");
+      await deleteStudentAccount({ accessToken: session.access_token, studentId: deleteTarget.id, reason: "Permanently removed by Super Admin." });
+      const deletedName = deleteTarget.full_name;
+      setDeleteTarget(null); setSelected(null);
+      notify(deletedName + " login was deleted. Academic history has been retained.");
+      window.dispatchEvent(new CustomEvent("ontells:student-directory-refresh"));
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Unable to delete the student account.");
+    } finally { setDeleteBusy(false); }
+  };
   const filtered = students.filter((student) => {
     const haystack = [student.student_number, student.full_name, student.email, student.phone ?? "", student.programme, ...student.courses, ...student.batches].join(" ").toLowerCase();
     const status = getStatus(student);
@@ -262,7 +279,7 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
         <div className="student-directory-actions">
           <Action compact variant="secondary" icon="person" onClick={() => setSelected(student)}>View</Action>
           <Action compact variant="secondary" icon="file" onClick={() => startEdit(student)}>Edit</Action>
-          {student.status !== "graduated" && student.status !== "withdrawn" && student.approval_status === "approved" && <Action compact variant={getStatus(student) === "Suspended" ? "primary" : "secondary"} icon={getStatus(student) === "Suspended" ? "check" : "shield"} onClick={() => { setStatusTarget(student); setStatusReason(""); setActionError(""); }}>{getStatus(student) === "Suspended" ? "Reactivate" : "Suspend"}</Action>}
+          {student.status !== "graduated" && student.status !== "withdrawn" && student.approval_status === "approved" && <Action compact variant={getStatus(student) === "Suspended" ? "primary" : "secondary"} icon={getStatus(student) === "Suspended" ? "check" : "shield"} onClick={() => { setStatusTarget(student); setStatusReason(""); setActionError(""); }}>{getStatus(student) === "Suspended" ? "Reactivate" : "Suspend"}</Action>}{role === "Super Admin" && <Action compact variant="danger" icon="trash" onClick={() => { setDeleteTarget(student); setActionError(""); }}>Delete Account</Action>}
         </div>
       </article>)}
       {filtered.length === 0 && <div className="card student-directory-empty"><StateBlock icon="search" title="No matching students" detail="Try another search term or status filter."/></div>}
@@ -279,7 +296,7 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
           <div className="audit-detail-reason"><span>Courses</span><strong>{selected.courses.length ? selected.courses.join(", ") : "No course records yet"}</strong></div>
           <div className="audit-detail-reason"><span>Training batches</span><strong>{selected.batches.length ? selected.batches.join(", ") : "No batch enrolments yet"}</strong></div>
         </div>
-        <div className="modal__actions"><Action variant="secondary" onClick={() => setSelected(null)}>Close</Action><Action onClick={() => startEdit(selected)}>Edit student</Action>{selected.approval_status === "approved" && selected.status !== "graduated" && selected.status !== "withdrawn" && <Action variant={getStatus(selected) === "Suspended" ? "primary" : "secondary"} onClick={() => { setStatusTarget(selected); setStatusReason(""); setActionError(""); }}> {getStatus(selected) === "Suspended" ? "Reactivate" : "Suspend"} </Action>}</div>
+        <div className="modal__actions"><Action variant="secondary" onClick={() => setSelected(null)}>Close</Action><Action onClick={() => startEdit(selected)}>Edit student</Action>{selected.approval_status === "approved" && selected.status !== "graduated" && selected.status !== "withdrawn" && <Action variant={getStatus(selected) === "Suspended" ? "primary" : "secondary"} onClick={() => { setStatusTarget(selected); setStatusReason(""); setActionError(""); }}> {getStatus(selected) === "Suspended" ? "Reactivate" : "Suspend"} </Action>}{role === "Super Admin" && <Action variant="danger" onClick={() => { setDeleteTarget(selected); setSelected(null); setActionError(""); }}>Delete Account</Action>}</div>
       </div>
     </div>}
     {editing && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setEditing(null); }}><div className="modal compact-modal staff-edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-student-title">
@@ -295,6 +312,12 @@ function LiveDirectoryPage({ title, students, notify }: { title: string; student
       <Field label="Reason (optional)" value={statusReason} onChange={setStatusReason} placeholder="Add a short administrative reason"/>
       {actionError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{actionError}</div>}
       <div className="modal__actions"><Action variant="secondary" onClick={() => setStatusTarget(null)} disabled={statusBusy}>Cancel</Action><Action variant={getStatus(statusTarget) === "Suspended" ? "primary" : "danger"} onClick={() => void confirmStatusChange()} disabled={statusBusy}>{statusBusy ? "Updating…" : getStatus(statusTarget) === "Suspended" ? "Confirm reactivation" : "Confirm suspension"}</Action></div>
+    </div></div>}
+    {deleteTarget && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleteBusy) setDeleteTarget(null); }}><div className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="student-delete-title">
+      <div className="modal__head"><div><span className="section-title__main" id="student-delete-title">Delete student account permanently?</span><span>{deleteTarget.full_name} · {deleteTarget.email}</span></div><button className="icon-action" type="button" onClick={() => setDeleteTarget(null)} disabled={deleteBusy} aria-label="Close deletion confirmation"><Icon name="close"/></button></div>
+      <div className="security-note"><Icon name="alert"/><div><strong>This action removes the student sign-in account</strong><span>The student will no longer be able to sign in. Their personal contact details will be anonymised, the email address will be released for a new invitation, and attendance, enrolment, certificate and audit history will be retained.</span></div></div>
+      {actionError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{actionError}</div>}
+      <div className="modal__actions"><Action variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleteBusy}>Cancel</Action><Action variant="danger" onClick={() => void confirmDeleteStudent()} disabled={deleteBusy}>{deleteBusy ? "Deleting…" : "Confirm Delete Account"}</Action></div>
     </div></div>}
   </>;
 }
@@ -1982,7 +2005,7 @@ export default function App() {
     if(["Academic Periods","Programmes","Courses","My Courses","Sections","Enrolments"].includes(active)) return <AcademicManagementPage page={active} role={role} notify={notify}/>;
     if(active==="Class Sessions") return <ClassSessionsPage role={role} notify={notify} sessions={sessions} setSessions={setSessions} setRecords={setAttendanceRecords}/>;
     if((!realAccount && (active==="Admin Management"||active==="Instructors"||active==="Instructor Oversight")) || (realAccount && active==="Admin Management" && role==="Super Admin") || (realAccount && active==="Instructors" && (role==="Admin"||role==="Super Admin"))) return <StaffManagementPage page={active==="Instructor Oversight"?"Instructors":active} role={role} notify={notify} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos} setAuditEntries={setAttendanceAudit} batches={trainingBatches} batchAssignments={batchInstructorAssignments} setBatchAssignments={setBatchInstructorAssignments} instructors={academicInstructors} setInstructors={setAcademicInstructors} liveMode={realAccount}/>;
-    if(active==="Students" && realAccount) return <LiveDirectoryPage title="Students" students={liveStudents} notify={notify}/>;
+    if(active==="Students" && realAccount) return <LiveDirectoryPage title="Students" students={liveStudents} notify={notify} role={role}/>;
     if(active==="Students") return <DirectoryPage page={active} notify={notify} role={role} idApprovals={idApprovals} setIdApprovals={setIdApprovals} profilePhotos={profilePhotos}/>;
     if(active==="Institution QR Poster") return <InstitutionQrPosterLivePage role={role} notify={notify}/>;
     
