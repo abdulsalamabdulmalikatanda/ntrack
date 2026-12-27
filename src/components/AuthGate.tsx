@@ -15,11 +15,16 @@ export default function AuthGate() {
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const [role, setRole] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [demo, setDemo] = useState(false);
+  const passwordChecks = { length: password.length >= 8, uppercase: /[A-Z]/.test(password), number: /[0-9]/.test(password) };
+  const passwordValid = passwordChecks.length && passwordChecks.uppercase && passwordChecks.number;
+  const passwordsMatch = confirmation.length > 0 && password === confirmation;
 
   useEffect(() => {
     if (!configured) { setStatus("signed_out"); return; }
@@ -53,7 +58,9 @@ export default function AuthGate() {
     if (!configured) return;
     if (mode === "register") {
       if (!registrationEnabled) { setError("Student registration opens after Migration 0002 is installed and verified."); return; }
-      if (!fullName.trim() || password.length < 8 || password !== confirmation) { setError("Enter your name, use at least 8 password characters, and confirm the password."); return; }
+      if (!fullName.trim()) { setError("Please enter your full name."); return; }
+      if (!passwordValid) { setError("Your password must contain at least 8 characters, one uppercase letter, and one number."); return; }
+      if (password !== confirmation) { setError("The passwords do not match. Please check both fields."); return; }
     }
     setBusy(true);
     try {
@@ -80,8 +87,8 @@ export default function AuthGate() {
       <form className="auth-form" onSubmit={submit}>
         {mode === "register" && <label className="field"><span>Full name</span><input className="field__control" value={fullName} onChange={event => setFullName(event.target.value)} required /></label>}
         <label className="field"><span>Email address</span><input className="field__control" type="email" value={email} onChange={event => setEmail(event.target.value)} required /></label>
-        <label className="field"><span>Password</span><input className="field__control" type="password" value={password} onChange={event => setPassword(event.target.value)} required /></label>
-        {mode === "register" && <label className="field"><span>Confirm password</span><input className="field__control" type="password" value={confirmation} onChange={event => setConfirmation(event.target.value)} required /></label>}
+        <label className="field"><span>Password</span><div className="auth-password-control"><input className="field__control" type={showPassword ? "text" : "password"} value={password} onChange={event => setPassword(event.target.value)} autoComplete={mode === "register" ? "new-password" : "current-password"} required /><button className="auth-password-toggle" type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>{showPassword ? "Hide" : "Show"}</button></div>{mode === "register" && password.length > 0 && <div className="password-requirements" aria-live="polite"><span className={passwordChecks.length ? "is-valid" : "is-invalid"}>{passwordChecks.length ? "✓" : "•"} At least 8 characters</span><span className={passwordChecks.uppercase ? "is-valid" : "is-invalid"}>{passwordChecks.uppercase ? "✓" : "•"} One uppercase letter (A–Z)</span><span className={passwordChecks.number ? "is-valid" : "is-invalid"}>{passwordChecks.number ? "✓" : "•"} One number (0–9)</span></div>}</label>
+        {mode === "register" && <label className="field"><span>Confirm password</span><div className="auth-password-control"><input className="field__control" type={showConfirmation ? "text" : "password"} value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="new-password" required /><button className="auth-password-toggle" type="button" onClick={() => setShowConfirmation(value => !value)} aria-label={showConfirmation ? "Hide confirmation password" : "Show confirmation password"} aria-pressed={showConfirmation}>{showConfirmation ? "Hide" : "Show"}</button></div>{confirmation.length > 0 && <span className={passwordsMatch ? "password-match is-valid" : "password-match is-invalid"} role="status">{passwordsMatch ? "✓ Passwords match" : "✕ Passwords do not match"}</span>}</label>}
         {error && <div className="form-message error" role="alert">{error}</div>}
         {notice && <div className="form-message info" role="status">{notice}</div>}
         {!configured && <div className="mock-notice">Supabase Auth is not configured for this environment.</div>}
