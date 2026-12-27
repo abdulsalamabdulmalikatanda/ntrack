@@ -4123,3 +4123,16 @@ button {
  .attendance-history-desktop-table{display:none!important}
  .attendance-history-mobile-list{display:grid!important}
 }
+
+
+/* Student registration password visibility and live validation feedback. */
+.auth-password-control{position:relative;display:flex;align-items:center;min-width:0}
+.auth-password-control .field__control{width:100%;padding-right:76px}
+.auth-password-toggle{position:absolute;right:9px;min-width:52px;min-height:30px;padding:0 8px;border:0;border-radius:7px;background:#f1f4f8;color:#46536a;font-size:11px;font-weight:700;cursor:pointer}
+.auth-password-toggle:hover{background:#e7edf5}
+.auth-password-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.password-requirements{display:grid;gap:5px;margin-top:2px}
+.password-requirements span,.password-match{font-size:10px;line-height:1.4}
+.password-requirements .is-valid,.password-match.is-valid{color:var(--green)}
+.password-requirements .is-invalid,.password-match.is-invalid{color:#c3443f}
+.password-match{display:block;margin-top:1px}
