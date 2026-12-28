@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
           .eq("organisation_id", organisation.id),
         supabaseAdmin.from("courses").select("id", { count: "exact", head: true })
           .eq("organisation_id", organisation.id),
-        supabaseAdmin.from("batch_enrolments").select("id", { count: "exact", head: true })
+        supabaseAdmin.from("batch_enrolments").select("student_profile_id", { count: "exact", head: true })
           .eq("organisation_id", organisation.id).eq("status", "active"),
         supabaseAdmin.from("training_batches").select("id", { count: "exact", head: true })
           .eq("organisation_id", organisation.id).in("status", ["planned", "active"]),
