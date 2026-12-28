@@ -129,6 +129,12 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       <Kpi label="Present today" value={String(liveOverview.attendance_today.present)} change="Recorded present entries" icon="check" tone="green"/>
       <Kpi label="Late today" value={String(liveOverview.attendance_today.late)} change="Recorded late entries" icon="clock" tone="coral"/>
     </div>
+    <div className="kpi-grid">
+      <Kpi label="Active administrators" value={String(liveOverview.active_admins ?? 0)} change="Active admin accounts" icon="shield" tone="blue"/>
+      <Kpi label="Programmes" value={String(liveOverview.total_programmes)} change="Institutional catalogue" icon="book" tone="coral"/>
+      <Kpi label="Courses" value={String(liveOverview.total_courses)} change="Institutional catalogue" icon="book" tone="amber"/>
+      <Kpi label="Active enrolments" value={String(liveOverview.active_enrolments)} change="Students in active Sections" icon="users" tone="green"/>
+    </div>
 
     <div className="card super-admin-activity-card">
       <SectionTitle title="What's happening" subtitle="Recent institutional activity from the audit trail." action={<div className="dashboard-activity-actions"><Action variant="ghost" compact onClick={() => setActivityRefresh(value => value + 1)}>Refresh</Action><Action variant="ghost" compact onClick={() => navigate("Audit Logs")}>View audit log <Icon name="arrow" size={15}/></Action></div>}/>
@@ -170,6 +176,12 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       <Kpi label="Upcoming sessions" value={String(liveOverview.upcoming_sessions)} change="Next seven days" icon="clock" tone="blue"/>
       <Kpi label="Present today" value={String(liveOverview.attendance_today.present)} change="Recorded present entries" icon="check" tone="green"/>
       <Kpi label="Late today" value={String(liveOverview.attendance_today.late)} change="Recorded late entries" icon="clock" tone="coral"/>
+    </div>
+    <div className="kpi-grid">
+      <Kpi label="Programmes" value={String(liveOverview.total_programmes)} change="Institutional catalogue" icon="book" tone="blue"/>
+      <Kpi label="Courses" value={String(liveOverview.total_courses)} change="Institutional catalogue" icon="book" tone="coral"/>
+      <Kpi label="Active enrolments" value={String(liveOverview.active_enrolments)} change="Students in active Sections" icon="users" tone="green"/>
+      <Kpi label="Active Sections" value={String(liveOverview.active_classes)} change="Planned and active Sections" icon="calendar" tone="amber"/>
     </div>
     <div className="analytics-grid">
       <div className="card quick-card"><SectionTitle title="Today's recorded attendance" subtitle="Counts reflect saved records only; unrecorded students are not assumed absent."/>
