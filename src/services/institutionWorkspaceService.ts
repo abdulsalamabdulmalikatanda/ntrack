@@ -2,6 +2,10 @@ export type InstitutionOverview = {
   organisation: { id: string; name: string };
   active_students: number;
   active_instructors: number;
+  active_admins: number | null;
+  total_programmes: number;
+  total_courses: number;
+  active_enrolments: number;
   active_classes: number;
   sessions_today: number;
   pending_approvals: number;
