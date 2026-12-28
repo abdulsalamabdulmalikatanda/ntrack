@@ -1311,8 +1311,8 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
     const timeZone = workspace.organisation.timezone || "Africa/Lagos";
     const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
     const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-    const nameParts = workspace.instructor.full_name.trim().split(/\\s+/).filter(Boolean);
-    const firstNamePart = /^(mr\\.?|mrs\\.?|ms\\.?|miss|dr\\.?)$/i.test(nameParts[0] || "") ? nameParts[1] : nameParts[0];
+    const nameParts = workspace.instructor.full_name.trim().split(/\s+/).filter(Boolean);
+    const firstNamePart = /^(mr\.?|mrs\.?|ms\.?|miss|dr\.?)$/i.test(nameParts[0] || "") ? nameParts[1] : nameParts[0];
     const instructorFirstName = firstNamePart ? firstNamePart.charAt(0).toUpperCase() + firstNamePart.slice(1) : "Instructor";
     const upcomingSessions = sessions
       .filter(item => ["scheduled", "open"].includes(item.status) && new Date(item.ends_at).getTime() >= now)
