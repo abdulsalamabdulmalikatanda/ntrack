@@ -1307,13 +1307,81 @@ function InstructorWorkspacePage({ page, notify }: { page: string; notify: (mess
 
   let content: React.ReactNode;
   if (page === "Dashboard") {
-    const hour = new Date().getHours();
+    const now = Date.now();
+    const timeZone = workspace.organisation.timezone || "Africa/Lagos";
+    const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
     const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-    const instructorDisplayName = workspace.instructor.full_name.trim();
-    content = <><div className="instructor-welcome">
-      <div><span className="instructor-welcome__eyebrow">Instructor workspace</span><h1>{greeting}, Mr {instructorDisplayName || "Instructor"}</h1><p>Welcome back. Here is your teaching overview and today's activity.</p></div>
-      <span className="instructor-welcome__mark">nTells</span>
-    </div><div className="card instructor-overview-card"><div className="instructor-overview-heading"><div><span className="section-title__main">Teaching overview</span><span className="page-subtitle">{workspace.instructor.department || "Instructor"} · {workspace.organisation.name}</span></div><Badge tone="success">Verified instructor</Badge></div><div className="instructor-summary-grid"><div><strong>{batches.length}</strong><span className="page-subtitle">Active teaching batches</span></div><div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div><div><strong>{sessions.length}</strong><span className="page-subtitle">Upcoming and recent sessions</span></div></div></div>{noAssignments ? empty("No teaching assignments yet", "Your Admin will assign one or more active batches to your instructor account. Your courses, students and timetable will appear here automatically.") : table(["Course","Batch","Shift","Students","Status"], batches.map(batch => [batch.course?.code || "—", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length), batch.status]), "No active batches", "Your active teaching assignments do not currently contain any available batches.")}</>;
+    const nameParts = workspace.instructor.full_name.trim().split(/\\s+/).filter(Boolean);
+    const firstNamePart = /^(mr\\.?|mrs\\.?|ms\\.?|miss|dr\\.?)$/i.test(nameParts[0] || "") ? nameParts[1] : nameParts[0];
+    const instructorFirstName = firstNamePart ? firstNamePart.charAt(0).toUpperCase() + firstNamePart.slice(1) : "Instructor";
+    const upcomingSessions = sessions
+      .filter(item => ["scheduled", "open"].includes(item.status) && new Date(item.ends_at).getTime() >= now)
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    const attendanceSessionIds = new Set(sessions
+      .filter(item => new Date(item.starts_at).getTime() <= now)
+      .map(item => item.id));
+    const recordedAttendance = workspace.attendance.filter(record => attendanceSessionIds.has(record.session_id));
+    const presentCount = recordedAttendance.filter(record => record.attendance_status === "present").length;
+    const lateCount = recordedAttendance.filter(record => record.attendance_status === "late").length;
+    const absentCount = recordedAttendance.filter(record => record.attendance_status === "absent").length;
+    const attendanceRate = recordedAttendance.length
+      ? ((presentCount + lateCount) / recordedAttendance.length * 100).toFixed(1) + "%"
+      : "—";
+    const formatSessionTime = (value: string) => new Date(value).toLocaleString("en-NG", {
+      timeZone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+    });
+    content = <div className="instructor-dashboard-page">
+      <div className="instructor-welcome">
+        <div><span className="instructor-welcome__eyebrow">Instructor workspace</span><h1>{greeting}, {instructorFirstName}</h1><p>Your assigned teaching activity and student attendance at a glance.</p></div>
+        <span className="instructor-welcome__mark">nTells</span>
+      </div>
+      <div className="card instructor-overview-card">
+        <div className="instructor-overview-heading"><div><span className="section-title__main">Teaching overview</span><span className="page-subtitle">{workspace.instructor.department || "Instructor"} · {workspace.organisation.name}</span></div><Badge tone="success">Verified instructor</Badge></div>
+        <div className="instructor-summary-grid">
+          <div><strong>{batches.length}</strong><span className="page-subtitle">Assigned sections</span></div>
+          <div><strong>{uniqueStudents.length}</strong><span className="page-subtitle">Assigned students</span></div>
+          <div><strong>{upcomingSessions.length}</strong><span className="page-subtitle">Upcoming sessions</span></div>
+          <div><strong>{attendanceRate}</strong><span className="page-subtitle">Student attendance rate</span></div>
+        </div>
+      </div>
+      <div className="analytics-grid">
+        <div className="card instructor-upcoming-card">
+          <SectionTitle title="Upcoming teaching sessions" subtitle="Your next scheduled classes, based on the institution's time zone."/>
+          <div className="instructor-upcoming-list">
+            {upcomingSessions.slice(0, 4).map(item => <div className="instructor-session-card" key={item.id}>
+              <div className="instructor-session-date"><Icon name="calendar" size={19}/></div>
+              <div className="instructor-session-main">
+                <strong>{item.batch.course?.title || "Class session"}</strong>
+                <span className="instructor-session-code">{item.batch.course?.code || "Course"} · {item.batch.display_name || item.batch.batch_code}</span>
+                <span className="instructor-session-time"><Icon name="clock" size={13}/>{formatSessionTime(item.starts_at)}</span>
+              </div>
+              <Badge tone={item.status === "open" ? "success" : "info"}>{item.status === "open" ? "In progress" : "Scheduled"}</Badge>
+            </div>)}
+            {!upcomingSessions.length && <StateBlock icon="calendar" title="No upcoming sessions" detail={noAssignments ? "Your upcoming classes will appear here after an Admin assigns you to a section and publishes its timetable." : "There are no scheduled or active sessions in your current teaching assignments."}/>}
+          </div>
+        </div>
+        <div className="card instructor-overview-card">
+          <SectionTitle title="Student attendance snapshot" subtitle="Saved student attendance for sessions that have started."/>
+          <div className="instructor-overview-rate">
+            <div><span>Present + late</span><strong>{attendanceRate}</strong></div>
+            <span className="instructor-overview-rate-note">{recordedAttendance.length} recorded student entries</span>
+            <div className="instructor-overview-progress" role="presentation"><span style={{width: attendanceRate === "—" ? "0%" : attendanceRate}}/></div>
+          </div>
+          <div className="instructor-overview-stats">
+            <div><span>Present</span><strong>{presentCount}</strong></div>
+            <div><span>Late</span><strong>{lateCount}</strong></div>
+            <div><span>Absent</span><strong>{absentCount}</strong></div>
+          </div>
+          {!recordedAttendance.length && <div className="data-note">Attendance figures will appear after records are saved for your classes.</div>}
+        </div>
+      </div>
+      <div className="card directory-card">
+        <SectionTitle title="Your assigned sections" subtitle="Only active teaching assignments linked to your instructor account are shown."/>
+        {noAssignments
+          ? <StateBlock icon="book" title="No teaching assignments yet" detail="Your Admin will assign one or more active sections to your instructor account. Your courses, students and timetable will appear here automatically."/>
+          : <DataTable headers={["Course","Section","Shift","Students","Status"]} rows={batches.map(batch => [batch.course?.code ? batch.course.code + " · " + (batch.course.title || "") : "Course details unavailable", batch.display_name || batch.batch_code, batch.shift?.name || "—", String(batch.students.length), batch.status.replaceAll("_", " ")])}/>}
+      </div>
+    </div>;
   } else if (page === "My Courses") {
     const matchingBatches = batches.filter(batch => {
       const status = batch.status.toLowerCase();
