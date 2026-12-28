@@ -49,11 +49,21 @@ Deno.serve(async (req: Request) => {
       const tomorrow = new Date(`${today}T12:00:00Z`);
       tomorrow.setUTCDate(tomorrow.getUTCDate() + 7);
       const throughDate = tomorrow.toISOString().slice(0, 10);
-      const [students, instructors, batches, sessions, pending, todaySessions, upcoming] = await Promise.all([
+      const [students, instructors, admins, programmes, courses, enrolments, batches, sessions, pending, todaySessions, upcoming] = await Promise.all([
         supabaseAdmin.from("student_profiles").select("profile_id", { count: "exact", head: true })
           .eq("organisation_id", organisation.id).eq("status", "active"),
         supabaseAdmin.from("profiles").select("id", { count: "exact", head: true })
           .eq("organisation_id", organisation.id).eq("role", "instructor").eq("is_active", true),
+        reviewer.role === "super_admin"
+          ? supabaseAdmin.from("profiles").select("id", { count: "exact", head: true })
+              .eq("organisation_id", organisation.id).eq("role", "admin").eq("is_active", true)
+          : Promise.resolve({ count: null, error: null }),
+        supabaseAdmin.from("programmes").select("id", { count: "exact", head: true })
+          .eq("organisation_id", organisation.id),
+        supabaseAdmin.from("courses").select("id", { count: "exact", head: true })
+          .eq("organisation_id", organisation.id),
+        supabaseAdmin.from("batch_enrolments").select("id", { count: "exact", head: true })
+          .eq("organisation_id", organisation.id).eq("status", "active"),
         supabaseAdmin.from("training_batches").select("id", { count: "exact", head: true })
           .eq("organisation_id", organisation.id).in("status", ["planned", "active"]),
         supabaseAdmin.from("batch_sessions").select("id", { count: "exact", head: true })
@@ -66,7 +76,7 @@ Deno.serve(async (req: Request) => {
           .eq("organisation_id", organisation.id).gt("session_date", today).lte("session_date", throughDate)
           .in("status", ["scheduled", "open"]),
       ]);
-      const failed = [students, instructors, batches, sessions, pending, todaySessions, upcoming].find((result) => result.error);
+      const failed = [students, instructors, admins, programmes, courses, enrolments, batches, sessions, pending, todaySessions, upcoming].find((result) => result.error);
       if (failed?.error) {
         console.error("Institution workspace overview query failed", failed.error.code);
         return errorResponse("OVERVIEW_LOAD_FAILED", "Unable to load institutional overview.", 500, origin);
@@ -90,6 +100,10 @@ Deno.serve(async (req: Request) => {
           organisation: { id: organisation.id, name: organisation.name },
           active_students: students.count ?? 0,
           active_instructors: instructors.count ?? 0,
+          active_admins: admins.count,
+          total_programmes: programmes.count ?? 0,
+          total_courses: courses.count ?? 0,
+          active_enrolments: enrolments.count ?? 0,
           active_classes: batches.count ?? 0,
           sessions_today: sessions.count ?? 0,
           pending_approvals: pending.count ?? 0,
