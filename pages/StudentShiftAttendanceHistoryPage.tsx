@@ -126,10 +126,10 @@ export default function StudentShiftAttendanceHistoryPage() {
         <span>{rows.length} {rows.length === 1 ? "record" : "records"}</span>
       </div>
       <div className="student-history__summary-items">
-        <div><span className="student-history__dot student-history__dot--present" /><strong>{totals.present}</strong><span>Present</span></div>
-        <div><span className="student-history__dot student-history__dot--late" /><strong>{totals.late}</strong><span>Late</span></div>
-        <div><span className="student-history__dot student-history__dot--absent" /><strong>{totals.absent}</strong><span>Absent</span></div>
-        <div><span className="student-history__dot student-history__dot--excused" /><strong>{totals.excused}</strong><span>Excused</span></div>
+        <div className="student-history__stat-card"><strong>{totals.present}</strong><span>Present</span></div>
+        <div className="student-history__stat-card"><strong>{totals.late}</strong><span>Late</span></div>
+        <div className="student-history__stat-card"><strong>{totals.absent}</strong><span>Absent</span></div>
+        <div className="student-history__stat-card"><strong>{totals.excused}</strong><span>Excused</span></div>
       </div>
     </section>
 
@@ -145,7 +145,7 @@ export default function StudentShiftAttendanceHistoryPage() {
     <section className="card student-history__records">
       <div className="student-history__records-heading">
         <div><h3>Attendance records</h3><p>{selectedDate ? `Showing records for ${dateLabel(selectedDate)}.` : "Your most recent attendance appears first."}</p></div>
-        {!loading && !error && <Badge tone="success">Updated</Badge>}
+        
       </div>
       {loading ? <StateBlock icon="clock" title="Loading attendance" detail="Your attendance records are being retrieved." /> :
         error ? null :
@@ -158,7 +158,7 @@ export default function StudentShiftAttendanceHistoryPage() {
                 <span>{dateLabel(row.attendance_date)}</span>
                 <small>{row.check_in_at ? `Checked in at ${timeLabel(row.check_in_at)}` : "No check-in time recorded"}{row.check_in_method ? ` · ${row.check_in_method.replaceAll("_", " ")}` : ""}</small>
               </div>
-              <Badge tone={statusTone(row.attendance_status)}>{row.attendance_status.charAt(0).toUpperCase() + row.attendance_status.slice(1)}</Badge>
+              <Badge tone="neutral">{row.attendance_status.charAt(0).toUpperCase() + row.attendance_status.slice(1)}</Badge>
             </article>
           ))}
         </div>}
