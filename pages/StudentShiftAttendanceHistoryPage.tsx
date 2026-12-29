@@ -45,6 +45,7 @@ function exportRows(rows: ShiftAttendanceRow[]) {
 
 export default function StudentShiftAttendanceHistoryPage() {
   const [selectedDate, setSelectedDate] = useState("");
+  const [dateFilterMode, setDateFilterMode] = useState<"all" | "specific">("all");
   const [rows, setRows] = useState<ShiftAttendanceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -131,15 +132,42 @@ export default function StudentShiftAttendanceHistoryPage() {
       </div>
     </section>
 
-    <section className="student-history__date-search" aria-label="Search attendance by date">
-      <label className="student-history__date-search-label" htmlFor="student-history-date">
-        <span>Search attendance by date</span>
-        <span className="student-history__date-search-control">
-          <span className="student-history__date-search-icon" aria-hidden="true">⌕</span>
-          <input id="student-history-date" type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} />
-          {selectedDate && <button type="button" onClick={() => setSelectedDate("")}>Clear</button>}
-        </span>
-      </label>
+    <section className="student-history__date-search" aria-label="Find attendance by date">
+      <div className="student-history__date-search-heading">
+        <div>
+          <strong>Find attendance</strong>
+          <span>Choose a date to view the attendance recorded that day.</span>
+        </div>
+        <label className="student-history__date-mode-label" htmlFor="student-history-date-mode">Date filter</label>
+      </div>
+      <div className="student-history__date-search-controls">
+        <select
+          id="student-history-date-mode"
+          className="student-history__date-mode"
+          value={dateFilterMode}
+          onChange={event => {
+            const mode = event.target.value as "all" | "specific";
+            setDateFilterMode(mode);
+            if (mode === "all") setSelectedDate("");
+          }}
+        >
+          <option value="all">All attendance dates</option>
+          <option value="specific">Choose a specific date</option>
+        </select>
+        {dateFilterMode === "specific" && (
+          <label className="student-history__calendar-field" htmlFor="student-history-date">
+            <span className="student-history__calendar-icon" aria-hidden="true">▦</span>
+            <input
+              id="student-history-date"
+              type="date"
+              value={selectedDate}
+              onChange={event => setSelectedDate(event.target.value)}
+              aria-label="Choose attendance date"
+            />
+            {selectedDate && <button type="button" onClick={() => setSelectedDate("")}>Clear date</button>}
+          </label>
+        )}
+      </div>
     </section>
 
     <section className="card student-history__records">
