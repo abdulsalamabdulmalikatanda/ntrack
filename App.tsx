@@ -1815,7 +1815,7 @@ export default function App() {
     return () => window.removeEventListener("ontells:student-directory-refresh", refreshDirectory);
   }, []);
 
-  const handleStudentRegistration = async (registration: { fullName: string; email: string; phone: string; sectionId: string; sectionName: string; password: string }) => {
+  const handleStudentRegistration = async (registration: { fullName: string; email: string; phone: string; shiftIds: string[]; shiftNames: string[]; password: string }) => {
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.auth.signUp({
       email: registration.email.trim().toLowerCase(),
@@ -1825,8 +1825,8 @@ export default function App() {
         data: {
           full_name: registration.fullName.trim(),
           phone: registration.phone.trim(),
-          section_id: registration.sectionId,
-          section_name: registration.sectionName,
+          shift_ids: registration.shiftIds,
+          shift_names: registration.shiftNames,
         },
       },
     });
