@@ -67,45 +67,60 @@
   font-size: 13px;
 }
 .student-history__date-search {
-  border: 1px solid var(--border, #e5e7eb);
-  border-radius: 12px;
-  background: var(--surface, #fff);
-  margin-bottom: 18px;
-  overflow: hidden;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 0 18px;
+  min-width: 0;
 }
-.student-history__date-search summary {
-  cursor: pointer;
-  padding: 14px 18px;
-  font-size: 14px;
+.student-history__date-search-label {
+  display: grid;
+  gap: 8px;
+  color: var(--foreground, inherit);
+  font-size: 13px;
   font-weight: 600;
-  list-style-position: inside;
 }
-.student-history__date-controls {
+.student-history__date-search-control {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 0 18px 16px;
-}
-.student-history__date-controls label { font-size: 13px; font-weight: 600; }
-.student-history__date-controls input {
-  min-height: 40px;
-  max-width: 240px;
-  padding: 8px 10px;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 12px;
   border: 1px solid var(--border, #d1d5db);
-  border-radius: 9px;
+  border-radius: 11px;
+  background: var(--surface, #fff);
+  box-sizing: border-box;
+}
+.student-history__date-search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  color: var(--muted, #737373);
+  font-size: 20px;
+  line-height: 1;
+}
+.student-history__date-search-control input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  outline: 0;
   background: transparent;
   color: inherit;
+  font: inherit;
+  font-size: 14px;
 }
-.student-history__date-controls button {
+.student-history__date-search-control button {
+  flex: 0 0 auto;
   border: 0;
   background: transparent;
-  color: var(--primary, #2563eb);
+  color: var(--muted, #737373);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  padding: 8px;
+  padding: 8px 4px;
 }
 .student-history__records { min-width: 0; }
 .student-history__records-heading { padding: 2px 0 16px; }
@@ -140,8 +155,6 @@
   .student-history__summary { padding: 16px; }
   .student-history__summary-items { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
   .student-history__summary-items strong { font-size: 18px; }
-  .student-history__date-controls { align-items: stretch; flex-direction: column; }
-  .student-history__date-controls input { max-width: none; width: 100%; box-sizing: border-box; }
   .student-history__record { align-items: flex-start; gap: 10px; }
   .student-history__record-main small { line-height: 1.45; }
   .student-history__records-heading { align-items: flex-start; }
