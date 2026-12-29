@@ -2,8 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Field, Icon } from "../components/ui";
 import { getPublicActiveTrainingShifts, type PublicTrainingShift } from "../src/services/publicStudentRegistrationCatalogueService";
 
-export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSignIn, authError, onPasswordReset, onUpdatePassword, passwordRecovery }: { onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; shiftIds: string[]; shiftNames: string[]; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; authError?: string; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
-  const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
+export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSignIn, authError, onPasswordReset, onUpdatePassword, passwordRecovery, googleOnboarding, onGoogleStudentOnboarding }: { googleOnboarding?: { fullName: string; email: string }; onGoogleStudentOnboarding?: (details: { fullName: string; phone: string; shiftIds: string[] }) => Promise<void>; onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; shiftIds: string[]; shiftNames: string[]; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; authError?: string; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
+  const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset" | "google-onboarding">(googleOnboarding ? "google-onboarding" : "login");
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -20,10 +20,10 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
   const [applicationSubmitted, setApplicationSubmitted] = useState(false);
   const selectedShifts = shifts.filter(item => selectedShiftIds.includes(item.id));
 
-  useEffect(() => { if (passwordRecovery) { setMode("reset"); setMessage(""); setResetPreviewSubmitted(false); } }, [passwordRecovery]);
+  useEffect(() => { if (googleOnboarding) { setName(googleOnboarding.fullName || ""); setEmail(googleOnboarding.email || ""); setMode("google-onboarding"); } }, [googleOnboarding]);\n\n  useEffect(() => { if (passwordRecovery) { setMode("reset"); setMessage(""); setResetPreviewSubmitted(false); } }, [passwordRecovery]);
 
   useEffect(() => {
-    if (mode !== "register" || catalogueLoaded || catalogueLoading) return;
+    if ((mode !== "register" && mode !== "google-onboarding") || catalogueLoaded || catalogueLoading) return;
     let active = true;
     setCatalogueLoading(true);
     setCatalogueError("");
@@ -47,6 +47,18 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (mode === "google-onboarding") {
+      if (!phone.trim()) { setMessage("Enter your phone number to continue."); return; }
+      if (selectedShiftIds.length < 1 || selectedShifts.length !== selectedShiftIds.length) { setMessage("Select at least one available shift."); return; }
+      setBusy(true); setMessage("");
+      try {
+        if (!onGoogleStudentOnboarding) throw new Error("Google registration completion is unavailable. Please try again.");
+        await onGoogleStudentOnboarding({ fullName: name.trim(), phone: phone.trim(), shiftIds: selectedShiftIds });
+      } catch (cause) {
+        setMessage(cause instanceof Error ? cause.message : "Unable to complete Google registration. Please try again.");
+      } finally { setBusy(false); }
+      return;
+    }
     if (mode === "forgot") {
       setBusy(true);
       try {
@@ -123,10 +135,10 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
     <div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div><span>Institutional attendance and academic management.</span><div className="auth-trust"><Icon name="shield" size={30}/><div><strong>Secure institutional access</strong><span>Your workspace is determined by your approved account permissions.</span></div></div></div>
     <div className="auth-panel">
       <div className="auth-card card">
-        <span className="page-title">{mode === "login" ? "Welcome back" : mode === "register" ? "Student registration" : mode === "reset" ? "Choose a new password" : "Reset your password"}</span>
-        <span className="page-subtitle">{mode === "login" ? "Sign in with your institutional account." : mode === "register" ? "Enter the essential details needed to create your student application." : mode === "reset" ? "Choose a new password for your OnTells account." : "Enter the email address linked to your account."}</span>
+        <span className="page-title">{mode === "login" ? "Welcome back" : mode === "register" || mode === "google-onboarding" ? "Student registration" : mode === "reset" ? "Choose a new password" : "Reset your password"}</span>
+        <span className="page-subtitle">{mode === "login" ? "Sign in with your institutional account." : mode === "register" ? "Enter the essential details needed to create your student application." : mode === "google-onboarding" ? "Complete your student details to finish creating your NTrack account." : mode === "reset" ? "Choose a new password for your OnTells account." : "Enter the email address linked to your account."}</span>
         {authError && mode === "login" && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{authError}</div>}
-        {(mode === "login" || mode === "register") && <div className="auth-tabs" role="tablist" aria-label="Account access">
+        {!googleOnboarding && (mode === "login" || mode === "register") && <div className="auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "active" : ""} onClick={() => changeMode("login")}>Sign in</button>
           <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => changeMode("register")}>Student registration</button>
         </div>}
@@ -135,7 +147,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
             <Field label="Full name" value={name} placeholder="Enter your full name" onChange={setName} autoComplete="name" required />
             <Field label="Phone number" value={phone} placeholder="Enter your phone number" onChange={setPhone} inputType="tel" autoComplete="tel" required />
           </>}
-          {mode !== "reset" && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
+          {mode !== "reset" && mode !== "google-onboarding" && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
           {mode === "register" && <>
             <div className="field"><span>Choose your shift(s)</span><span className="page-subtitle">You may select more than one shift. Your assignments can be managed by the institution.</span><div style={{ display: "grid", gap: 10, marginTop: 8 }}>{shifts.map(shift => <label key={shift.id} className="field" style={{ display: "flex", alignItems: "center", gap: 10, flexDirection: "row" }}><input type="checkbox" checked={selectedShiftIds.includes(shift.id)} disabled={catalogueLoading || Boolean(catalogueError)} onChange={event => setSelectedShiftIds(current => event.target.checked ? [...current, shift.id] : current.filter(id => id !== shift.id))} /><span>{shift.name}</span></label>)}</div></div>
             {catalogueError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{catalogueError}<button type="button" onClick={() => { setShifts([]); setCatalogueLoaded(false); setCatalogueError(""); }}>Retry</button></div>}
@@ -145,7 +157,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
           {(mode === "register" || mode === "reset") && <Field label="Confirm password" value={confirmation} placeholder="Re-enter your password" onChange={setConfirmation} secret autoComplete="new-password" required />}
           {message && <div className={message.includes("updated") || message.includes("sent") || message.includes("submitted") || message.includes("awaiting") ? "form-message info" : "form-message error"} role="status"><Icon name="alert" size={16}/>{message}</div>}
           {mode === "login" && <button className="auth-forgot" type="button" onClick={() => changeMode("forgot")}>Forgot password?</button>}
-          <button className="action action--primary auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "register" ? "Create student account" : mode === "reset" ? "Update password" : "Send recovery email"}</button>
+          <button className="action action--primary auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "register" ? "Create student account" : mode === "google-onboarding" ? "Complete registration" : mode === "reset" ? "Update password" : "Send recovery email"}</button>
         </form>}
         {mode === "login" && <div className="auth-google-wrap"><span className="auth-or">or</span><button className="action action--secondary auth-submit auth-google" type="button" disabled={busy} onClick={async () => { setBusy(true); setMessage(""); try { await onGoogleSignIn(); } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Unable to continue with Google. Please try again."); } finally { setBusy(false); } }}><strong>G</strong>Continue with Google</button></div>}
         {(mode === "forgot" || mode === "reset") && <div className="auth-recovery-actions">{mode === "forgot" && resetPreviewSubmitted && <button className="auth-back" type="button" onClick={() => { setResetPreviewSubmitted(false); setMessage(""); }}>Use a different email</button>}<button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button></div>}
