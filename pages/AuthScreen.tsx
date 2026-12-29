@@ -20,7 +20,9 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
   const [applicationSubmitted, setApplicationSubmitted] = useState(false);
   const selectedShifts = shifts.filter(item => selectedShiftIds.includes(item.id));
 
-  useEffect(() => { if (googleOnboarding) { setName(googleOnboarding.fullName || ""); setEmail(googleOnboarding.email || ""); setMode("google-onboarding"); } }, [googleOnboarding]);\n\n  useEffect(() => { if (passwordRecovery) { setMode("reset"); setMessage(""); setResetPreviewSubmitted(false); } }, [passwordRecovery]);
+  useEffect(() => { if (googleOnboarding) { setName(googleOnboarding.fullName || ""); setEmail(googleOnboarding.email || ""); setMode("google-onboarding"); } }, [googleOnboarding]);
+
+  useEffect(() => { if (passwordRecovery) { setMode("reset"); setMessage(""); setResetPreviewSubmitted(false); } }, [passwordRecovery]);
 
   useEffect(() => {
     if ((mode !== "register" && mode !== "google-onboarding") || catalogueLoaded || catalogueLoading) return;
@@ -143,7 +145,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
           <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "active" : ""} onClick={() => changeMode("register")}>Student registration</button>
         </div>}
         {mode === "forgot" && resetPreviewSubmitted ? <div className="auth-form" role="status"><div className="form-message info"><Icon name="shield" size={16}/>{message}</div><div className="mock-notice"><Icon name="alert" size={16}/><span>For security, the page does not reveal whether an account with that email exists.</span></div></div> : <form className="auth-form" onSubmit={submit}>
-          {mode === "register" && <>
+          {(mode === "register" || mode === "google-onboarding") && <>
             <Field label="Full name" value={name} placeholder="Enter your full name" onChange={setName} autoComplete="name" required />
             <Field label="Phone number" value={phone} placeholder="Enter your phone number" onChange={setPhone} inputType="tel" autoComplete="tel" required />
           </>}
