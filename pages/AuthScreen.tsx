@@ -1,17 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, Icon } from "../components/ui";
-import { getPublicStudentRegistrationCatalogue, type PublicProgramme, type PublicCourse } from "../src/services/publicStudentRegistrationCatalogueService";
+import { getPublicStudentRegistrationCatalogue, type PublicSection } from "../src/services/publicStudentRegistrationCatalogueService";
 
-export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSignIn, authError, onPasswordReset, onUpdatePassword, passwordRecovery }: { onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; programmeId: string; programmeName: string; courseIds: string[]; courseNames: string[]; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; authError?: string; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
+export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSignIn, authError, onPasswordReset, onUpdatePassword, passwordRecovery }: { onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; sectionId: string; sectionName: string; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; authError?: string; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
   const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [programmeId, setProgrammeId] = useState("");
-  const [courseIds, setCourseIds] = useState<string[]>([]);
-  const [programmes, setProgrammes] = useState<PublicProgramme[]>([]);
-  const [catalogueCourses, setCatalogueCourses] = useState<PublicCourse[]>([]);
+  const [sectionId, setSectionId] = useState("");
+  const [sections, setSections] = useState<PublicSection[]>([]);
   const [catalogueLoading, setCatalogueLoading] = useState(false);
   const [catalogueLoaded, setCatalogueLoaded] = useState(false);
   const [catalogueError, setCatalogueError] = useState("");
@@ -20,9 +18,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
   const [message, setMessage] = useState("");
   const [resetPreviewSubmitted, setResetPreviewSubmitted] = useState(false);
   const [applicationSubmitted, setApplicationSubmitted] = useState(false);
-  const availableCourses = catalogueCourses.filter(course => course.programme_id === programmeId);
-  const selectedProgramme = programmes.find(item => item.id === programmeId) ?? null;
-  const selectedCourses = availableCourses.filter(course => courseIds.includes(course.id));
+  const selectedSection = sections.find(item => item.id === sectionId) ?? null;
 
   useEffect(() => { if (passwordRecovery) { setMode("reset"); setMessage(""); setResetPreviewSubmitted(false); } }, [passwordRecovery]);
 
@@ -34,11 +30,10 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
     getPublicStudentRegistrationCatalogue()
       .then(data => {
         if (!active) return;
-        setProgrammes(data.programmes);
-        setCatalogueCourses(data.courses);
+        setSections(data.sections);
       })
       .catch(cause => {
-        if (active) setCatalogueError(cause instanceof Error ? cause.message : "Unable to load available programmes and courses.");
+        if (active) setCatalogueError(cause instanceof Error ? cause.message : "Unable to load available sections.");
       })
       .finally(() => { if (active) { setCatalogueLoading(false); setCatalogueLoaded(true); } });
     return () => { active = false; };
@@ -89,8 +84,8 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
         setMessage("Enter your phone number to continue.");
         return;
       }
-      if (!programmeId || courseIds.length === 0 || !selectedProgramme) {
-        setMessage("Select at least one course to continue.");
+      if (!sectionId || !selectedSection || selectedSection.is_full) {
+        setMessage("Select an available section to continue.");
         return;
       }
       setBusy(true);
@@ -100,10 +95,8 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
           fullName: name,
           email,
           phone,
-          programmeId,
-          programmeName: selectedProgramme.name,
-          courseIds,
-          courseNames: selectedCourses.map(course => course.title),
+          sectionId,
+          sectionName: selectedSection.display_name,
           password,
         });
         setPassword("");
@@ -126,10 +119,6 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
     }
   };
 
-  const toggleCourse = (courseId: string) => {
-    setCourseIds(current => current.includes(courseId) ? current.filter(item => item !== courseId) : [...current, courseId]);
-  };
-
   return <div className="auth-shell">
     <div className="auth-brand"><div className="brand"><img className="brand__logo" src="/ntrack-logo.svg" alt="NTrack logo" /></div><span>Institutional attendance and academic management.</span><div className="auth-trust"><Icon name="shield" size={30}/><div><strong>Secure institutional access</strong><span>Your workspace is determined by your approved account permissions.</span></div></div></div>
     <div className="auth-panel">
@@ -148,27 +137,27 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
           </>}
           {mode !== "reset" && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
           {mode === "register" && <>
-            <label className="field"><span>Programme</span><select className="field__control" value={programmeId} required disabled={catalogueLoading || Boolean(catalogueError)} onChange={event => { setProgrammeId(event.target.value); setCourseIds([]); }}><option value="">{catalogueLoading ? "Loading programmes…" : "Select your programme"}</option>{programmes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-            {catalogueError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{catalogueError}<button type="button" onClick={() => { setProgrammes([]); setCatalogueCourses([]); setCatalogueLoaded(false); setCatalogueError(""); }}>Retry</button></div>}
-            {programmeId && <fieldset className="course-picker"><legend>Course selection</legend><span className="course-picker__hint">Select the courses you are applying to enrol in.</span>{availableCourses.length === 0 ? <span className="course-picker__hint">No active courses are currently available under this programme.</span> : availableCourses.map(course => <label className="course-option" key={course.id}><input type="checkbox" checked={courseIds.includes(course.id)} onChange={() => toggleCourse(course.id)}/><span>{course.title}</span></label>)}</fieldset>}
+            <label className="field"><span>Choose your section</span><select className="field__control" value={sectionId} required disabled={catalogueLoading || Boolean(catalogueError)} onChange={event => setSectionId(event.target.value)}><option value="">{catalogueLoading ? "Loading sections…" : "Select Morning, Afternoon or Evening"}</option>{sections.map(item => <option key={item.id} value={item.id} disabled={item.is_full}>{item.display_name}{item.shift_name ? " · " + item.shift_name : ""}{item.is_full ? " · Full" : item.remaining_slots !== null ? " · " + item.remaining_slots + " spaces left" : ""}</option>)}</select></label>
+            {catalogueError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{catalogueError}<button type="button" onClick={() => { setSections([]); setCatalogueLoaded(false); setCatalogueError(""); }}>Retry</button></div>}
+            {!catalogueLoading && !catalogueError && sections.length === 0 && <div className="form-message info" role="status">There are no active sections available for registration right now. Please check again later.</div>}
           </>}
           {(mode === "login" || mode === "register" || mode === "reset") && <Field label="Password" value={password} placeholder={mode === "register" || mode === "reset" ? "At least 8 characters" : "Enter your password"} onChange={setPassword} secret autoComplete={mode === "login" ? "current-password" : "new-password"} required />}
           {(mode === "register" || mode === "reset") && <Field label="Confirm password" value={confirmation} placeholder="Re-enter your password" onChange={setConfirmation} secret autoComplete="new-password" required />}
           {message && <div className={message.includes("updated") || message.includes("sent") || message.includes("submitted") || message.includes("awaiting") ? "form-message info" : "form-message error"} role="status"><Icon name="alert" size={16}/>{message}</div>}
           {mode === "login" && <button className="auth-forgot" type="button" onClick={() => changeMode("forgot")}>Forgot password?</button>}
-          <button className="action action--primary auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "register" ? "Submit student application" : mode === "reset" ? "Update password" : "Send recovery email"}</button>
+          <button className="action action--primary auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "register" ? "Create student account" : mode === "reset" ? "Update password" : "Send recovery email"}</button>
         </form>}
-        {(mode === "login" || mode === "register") && <div className="auth-google-wrap"><span className="auth-or">or</span><button className="action action--secondary auth-submit auth-google" type="button" disabled={busy} onClick={async () => { setBusy(true); setMessage(""); try { await onGoogleSignIn(); } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Unable to continue with Google. Please try again."); } finally { setBusy(false); } }}><strong>G</strong>Continue with Google</button></div>}
+        {mode === "login" && <div className="auth-google-wrap"><span className="auth-or">or</span><button className="action action--secondary auth-submit auth-google" type="button" disabled={busy} onClick={async () => { setBusy(true); setMessage(""); try { await onGoogleSignIn(); } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Unable to continue with Google. Please try again."); } finally { setBusy(false); } }}><strong>G</strong>Continue with Google</button></div>}
         {(mode === "forgot" || mode === "reset") && <div className="auth-recovery-actions">{mode === "forgot" && resetPreviewSubmitted && <button className="auth-back" type="button" onClick={() => { setResetPreviewSubmitted(false); setMessage(""); }}>Use a different email</button>}<button className="auth-back" type="button" onClick={() => changeMode("login")}>← Back to sign in</button></div>}
       </div>
     </div>
     {applicationSubmitted && <div className="auth-success-overlay" role="dialog" aria-modal="true" aria-labelledby="application-success-title">
       <div className="auth-success-modal">
         <div className="auth-success-icon"><Icon name="check" size={26}/></div>
-        <h2 id="application-success-title">Application submitted!</h2>
-        <p>Your student application has been received by OnTells Academy.</p>
-        <p><strong>Next step:</strong> Check your email and confirm your email address. Email confirmation verifies that the address belongs to you; it does not approve your student application.</p>
-        <p>Your account will remain pending until an administrator reviews and approves it. You can sign in after approval.</p>
+        <h2 id="application-success-title">Student account created!</h2>
+        <p>Your registration and section selection have been saved.</p>
+        <p><strong>Next step:</strong> Check your email and confirm your email address, then sign in. Email confirmation is still required before account access.</p>
+        <p>Your account is active and enrolled in the selected section. You do not need to wait for an administrator to approve your registration.</p>
         <button className="action action--primary auth-submit" type="button" onClick={() => setApplicationSubmitted(false)}>Go to sign in</button>
       </div>
     </div>}
