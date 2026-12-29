@@ -152,7 +152,7 @@ BEGIN
     v_actor_id,
     v_actor_role,
     CASE WHEN v_existing_id IS NULL THEN 'student.enrolled_in_section' ELSE 'student.section_transferred' END,
-    'batch_enrolment',
+    'student_enrolment',
     v_new_id,
     'success',
     v_reason,
