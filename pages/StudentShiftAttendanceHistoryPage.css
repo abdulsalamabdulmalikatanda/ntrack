@@ -42,18 +42,30 @@
   margin-top: 18px;
 }
 .student-history__summary-items > div {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   min-width: 0;
 }
-.student-history__summary-items strong { font-size: 20px; font-variant-numeric: tabular-nums; }
-.student-history__summary-items > div > span:last-child { color: var(--muted, #737373); font-size: 13px; }
-.student-history__dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; background: #9ca3af; }
-.student-history__dot--present { background: #16a34a; }
-.student-history__dot--late { background: #d97706; }
-.student-history__dot--absent { background: #dc2626; }
-.student-history__dot--excused { background: #64748b; }
+.student-history__stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  min-height: 88px;
+  padding: 15px 17px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.student-history__stat-card strong {
+  font-size: 23px;
+  line-height: 1.1;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground, inherit);
+}
+.student-history__stat-card span {
+  color: var(--muted, #737373);
+  font-size: 13px;
+}
 .student-history__date-search {
   border: 1px solid var(--border, #e5e7eb);
   border-radius: 12px;
