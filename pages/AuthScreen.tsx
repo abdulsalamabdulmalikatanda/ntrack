@@ -150,7 +150,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
             <Field label="Phone number" value={phone} placeholder="Enter your phone number" onChange={setPhone} inputType="tel" autoComplete="tel" required />
           </>}
           {mode !== "reset" && mode !== "google-onboarding" && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
-          {mode === "register" && <>
+          {(mode === "register" || mode === "google-onboarding") && <>
             <div className="field"><span>Choose your shift(s)</span><span className="page-subtitle">You may select more than one shift. Your assignments can be managed by the institution.</span><div style={{ display: "grid", gap: 10, marginTop: 8 }}>{shifts.map(shift => <label key={shift.id} className="field" style={{ display: "flex", alignItems: "center", gap: 10, flexDirection: "row" }}><input type="checkbox" checked={selectedShiftIds.includes(shift.id)} disabled={catalogueLoading || Boolean(catalogueError)} onChange={event => setSelectedShiftIds(current => event.target.checked ? [...current, shift.id] : current.filter(id => id !== shift.id))} /><span>{shift.name}</span></label>)}</div></div>
             {catalogueError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{catalogueError}<button type="button" onClick={() => { setShifts([]); setCatalogueLoaded(false); setCatalogueError(""); }}>Retry</button></div>}
             {!catalogueLoading && !catalogueError && shifts.length === 0 && <div className="form-message info" role="status">There are no active shifts available for registration right now. Please check again later.</div>}
