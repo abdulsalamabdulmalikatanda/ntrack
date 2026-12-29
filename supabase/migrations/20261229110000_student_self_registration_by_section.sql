@@ -230,7 +230,7 @@ BEGIN
   VALUES (
     v_batch.organisation_id, NEW.id, 'student',
     'student.self_registered_and_enrolled',
-    'training_batch', v_batch.id, 'success', NULL,
+    'batch', v_batch.id, 'success', NULL,
     jsonb_build_object(
       'student_profile_id', NEW.id,
       'student_number', v_student_number,
