@@ -187,13 +187,13 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
     }
   };
 
-  return <div className="live-workspace">
+  return <div className="live-workspace student-checkin-page">
     <div className="hero-row">
       <div><span className="page-title">Student Check In</span><span className="page-subtitle">Confirm your attendance for your assigned section.</span></div>
       <Badge tone={success ? "success" : "info"}>{success ? "Recorded" : "Student attendance"}</Badge>
     </div>
 
-    <div className="card directory-card" style={{ maxWidth: 760, margin: "20px auto", padding: 24 }}>
+    <div className="card directory-card student-checkin-card">
       {loading ? <StateBlock icon="clock" title="Loading your assigned sections" detail="NTrack is checking the active sections linked to your student account." /> :
         error && shifts.length === 0 ? <StateBlock icon="alert" title="Unable to load check-in" detail={error} /> :
         shifts.length === 0 ? <StateBlock icon="calendar" title="No active section assigned" detail="Your account does not currently have an active section assignment. Please contact the institution administrator." /> :
