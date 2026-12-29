@@ -52,7 +52,7 @@ import AnnouncementNotificationBell from "./components/AnnouncementNotificationB
 const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   "Super Admin": [
     { label: "Dashboard", icon: "grid" },
-    { label: "Digital ID Management", icon: "id" },
+
     { label: "Admin Management", icon: "shield" },
     { label: "Students", icon: "person" }, { label: "Shift Assignments", icon: "clock" }, { label: "Student Approvals", icon: "users" },
     { label: "Instructors", icon: "users" },
@@ -63,19 +63,19 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
-    { label: "Dashboard", icon: "grid" }, { label: "Digital ID Management", icon: "id" }, { label: "Students", icon: "users" }, { label: "Shift Assignments", icon: "clock" }, { label: "Student Approvals", icon: "person" },
+    { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Shift Assignments", icon: "clock" }, { label: "Student Approvals", icon: "person" },
     { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" }, { label: "Training Shifts", icon: "clock" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" },
     { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" },
   ],
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Class Sections", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
-    { label: "Class Sessions", icon: "calendar" }, { label: "Student Attendance", icon: "scan" }, { label: "My Digital ID", icon: "id" },
+    { label: "Class Sessions", icon: "calendar" }, { label: "Student Attendance", icon: "scan" },
     { label: "My Attendance", icon: "scan" }, { label: "Attendance History", icon: "clock" }, { label: "Reports", icon: "chart" }, { label: "Notifications", icon: "bell" },
   ],
   Student: [
-    { label: "Dashboard", icon: "grid" }, { label: "My Digital ID", icon: "id" }, { label: "Check In", icon: "scan" },
-    { label: "My Courses", icon: "book" }, { label: "My Timetable", icon: "calendar" }, { label: "Daily Attendance", icon: "calendar" }, { label: "Session History", icon: "clock" },
+    { label: "Dashboard", icon: "grid" }, { label: "Check In", icon: "scan" },
+    { label: "Session History", icon: "clock" },
     { label: "Notifications", icon: "bell" }, { label: "Awards & Certificates", icon: "award" }, { label: "My Devices", icon: "id" }, { label: "My Profile", icon: "person" },
   ],
 };
