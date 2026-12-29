@@ -19,8 +19,6 @@ const dateLabel = (value: string) =>
   new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(value + "T12:00:00"));
 const timeLabel = (value: string | null) =>
   value ? new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }).format(new Date(value)) : "—";
-const statusTone = (status: string) =>
-  status === "present" ? "success" : status === "late" ? "warning" : status === "absent" ? "danger" : "neutral";
 const readableError = (cause: unknown) => {
   if (cause && typeof cause === "object") {
     const issue = cause as { message?: string; details?: string; hint?: string; code?: string };
