@@ -3,10 +3,7 @@ import type { Role, IconName } from "../types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle } from "../components/ui";
 import { users } from "../data/demoData";
 import { listInstitutionActivity, type InstitutionActivity, type InstitutionOverview } from "../src/services/institutionWorkspaceService";
-import { listMyCertificates } from "../src/services/awardService";
 import { getSupabaseClient } from "../src/lib/supabase";
-import { listMyAttendanceHistory, type MyAttendanceHistoryRow } from "../src/services/myAttendanceHistoryService";
-import { listMyTimetable, type MyTimetableEntry } from "../src/services/myTimetableService";
 import { getInstructorWorkspace, type InstructorWorkspaceData } from "../src/services/instructorWorkspaceService";
 import AnnouncementDashboardPreview from "../components/AnnouncementDashboardPreview";
 
@@ -30,15 +27,22 @@ const roleMetrics: Record<Role, [string, string, string, IconName, string][]> = 
 };
 
 
-type StudentDashboardCertificate = { id: string; certificate_number: string; status: string; issued_at: string; certificate_title: string; criteria_snapshot: Record<string, unknown> };
+type StudentDashboardProfile = {
+  full_name: string; email: string; phone: string | null; is_active: boolean;
+  approval_status: string; organisation_id: string | null;
+};
+type StudentDashboardIdentity = { student_number: string; admission_date: string | null; status: string };
+type StudentShift = { id: string; name: string; sort_order: number };
+type StudentShiftAttendance = {
+  id: string; attendance_date: string; attendance_status: "present" | "late" | "absent" | "excused";
+  check_in_at: string | null; check_in_method: string | null; training_shifts: { name: string } | null;
+};
 
 export default function Dashboard({ role, navigate, openModal, liveOverview, displayName, isLiveAccount = false }: { role: Role; navigate: (page: string) => void; openModal: (type: string) => void; liveOverview?: InstitutionOverview | null; displayName?: string; isLiveAccount?: boolean }) {
-  const [studentCertificates, setStudentCertificates] = useState<StudentDashboardCertificate[]>([]);
-  const [studentCertificatesLoading, setStudentCertificatesLoading] = useState(false);
-  const [studentCertificatesError, setStudentCertificatesError] = useState("");
-  const [studentAttendance, setStudentAttendance] = useState<MyAttendanceHistoryRow[]>([]);
-  const [studentTimetable, setStudentTimetable] = useState<MyTimetableEntry[]>([]);
-  const [studentShifts, setStudentShifts] = useState<string[]>([]);
+  const [studentProfile, setStudentProfile] = useState<StudentDashboardProfile | null>(null);
+  const [studentIdentity, setStudentIdentity] = useState<StudentDashboardIdentity | null>(null);
+  const [studentAttendance, setStudentAttendance] = useState<StudentShiftAttendance[]>([]);
+  const [studentShifts, setStudentShifts] = useState<StudentShift[]>([]);
   const [studentWorkspaceLoading, setStudentWorkspaceLoading] = useState(false);
   const [studentWorkspaceError, setStudentWorkspaceError] = useState("");
   const [instructorWorkspace, setInstructorWorkspace] = useState<InstructorWorkspaceData | null>(null);
@@ -51,49 +55,65 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
   useEffect(() => {
     if (!isLiveAccount || role !== "Student") return;
     let active = true;
-    setStudentCertificatesLoading(true);
-    setStudentCertificatesError("");
-    void listMyCertificates().then(records => {
-      if (active) setStudentCertificates(records as StudentDashboardCertificate[]);
-    }).catch(error => {
-      if (active) setStudentCertificatesError(error instanceof Error ? error.message : "Unable to load your awards.");
-    }).finally(() => {
-      if (active) setStudentCertificatesLoading(false);
-    });
-    return () => { active = false; };
-  }, [isLiveAccount, role]);
-  useEffect(() => {
-    if (!isLiveAccount || role !== "Student") return;
-    let active = true;
     setStudentWorkspaceLoading(true);
     setStudentWorkspaceError("");
-    const today = new Date();
-    const fromDate = [today.getFullYear(), String(today.getMonth()+1).padStart(2,"0"), String(today.getDate()).padStart(2,"0")].join("-");
-    const start = new Date(today.getTime() - 29 * 86400000);
-    const since = [start.getFullYear(), String(start.getMonth()+1).padStart(2,"0"), String(start.getDate()).padStart(2,"0")].join("-");
-    void Promise.all([
-      listMyAttendanceHistory({ fromDate: since, throughDate: fromDate }),
-      getSupabaseClient().auth.getUser(),
-    ]).then(async ([attendance, authResult]) => {
-      if (authResult.error) throw authResult.error;
-      if (!authResult.data.user) throw new Error("Sign in again to view your assigned shifts.");
-      const { data: assignments, error: shiftError } = await getSupabaseClient()
-        .from("student_shift_assignments")
-        .select("training_shifts!inner(name,sort_order)")
-        .eq("student_profile_id", authResult.data.user.id)
-        .is("ended_at", null);
-      if (shiftError) throw shiftError;
-      const shiftNames = (assignments ?? [])
-        .map((row: any) => row.training_shifts?.name as string | undefined)
-        .filter((name): name is string => Boolean(name));
+    void (async () => {
+      const supabase = getSupabaseClient();
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!auth.user) throw new Error("Your session has expired. Sign in again.");
+
+      const [{ data: profile, error: profileError }, { data: identity, error: identityError }, { data: assignments, error: assignmentError }] = await Promise.all([
+        supabase.from("profiles")
+          .select("full_name,email,phone,is_active,approval_status,organisation_id")
+          .eq("id", auth.user.id).single(),
+        supabase.from("student_profiles")
+          .select("student_number,admission_date,status")
+          .eq("profile_id", auth.user.id).maybeSingle(),
+        supabase.from("student_shift_assignments")
+          .select("shift_id,training_shifts!inner(id,name,sort_order)")
+          .eq("student_profile_id", auth.user.id)
+          .is("ended_at", null),
+      ]);
+      if (profileError) throw profileError;
+      if (identityError) throw identityError;
+      if (assignmentError) throw assignmentError;
+
+      const shiftRows = (assignments ?? [])
+        .map((row: any) => row.training_shifts)
+        .filter((shift: any) => shift && shift.id && shift.name) as StudentShift[];
+      const uniqueShifts = [...new Map(shiftRows.map(shift => [shift.id, shift])).values()]
+        .sort((a, b) => a.sort_order - b.sort_order);
+
+      const now = new Date();
+      const since = new Date(now.getTime() - 29 * 86400000);
+      const dateString = (date: Date) => [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
+      const { data: attendance, error: attendanceError } = await supabase
+        .from("shift_attendance_records")
+        .select("id,attendance_date,attendance_status,check_in_at,check_in_method,training_shifts!inner(name)")
+        .eq("student_profile_id", auth.user.id)
+        .gte("attendance_date", dateString(since))
+        .lte("attendance_date", dateString(now))
+        .order("attendance_date", { ascending: false })
+        .order("check_in_at", { ascending: false })
+        .limit(8);
+      if (attendanceError) throw attendanceError;
+
       if (active) {
-        setStudentAttendance(attendance);
-        setStudentTimetable([]);
-        setStudentShifts([...new Set(shiftNames)]);
+        setStudentProfile(profile as StudentDashboardProfile);
+        setStudentIdentity(identity as StudentDashboardIdentity | null);
+        setStudentShifts(uniqueShifts);
+        setStudentAttendance((attendance ?? []) as unknown as StudentShiftAttendance[]);
       }
-    }).catch(error => {
-      if (active) setStudentWorkspaceError(error instanceof Error ? error.message : "Unable to load your learning summary.");
-    }).finally(() => { if (active) setStudentWorkspaceLoading(false); });
+    })().catch(error => {
+      if (active) setStudentWorkspaceError(error instanceof Error ? error.message : "Unable to load your student dashboard.");
+    }).finally(() => {
+      if (active) setStudentWorkspaceLoading(false);
+    });
     return () => { active = false; };
   }, [isLiveAccount, role]);
 
@@ -216,39 +236,80 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     </div>
   </>;
   if (isLiveAccount && role === "Student") {
-    const issued = studentCertificates.filter(certificate => certificate.status === "issued");
+    const presentCount = studentAttendance.filter(row => row.attendance_status === "present" || row.attendance_status === "late").length;
+    const attendanceRate = studentAttendance.length
+      ? (presentCount / studentAttendance.length * 100).toFixed(1) + "%"
+      : "—";
+    const accountStatus = !studentProfile?.is_active ? "Inactive"
+      : studentProfile.approval_status === "approved" ? "Active"
+      : studentProfile.approval_status.replaceAll("_", " ");
     return <>
-      <div className="hero-row"><div><span className="page-title">Welcome, {firstName}</span><span className="page-subtitle">Your OnTells Academy learning and achievement overview.</span></div><Action variant="secondary" icon="award" onClick={() => navigate("Awards & Certificates")}>My awards</Action></div>
-      <div className="kpi-grid">
-        <Kpi label="Attendance rate" value={studentAttendance.length ? (Math.round((studentAttendance.filter(row => row.attendance_status === "present" || row.attendance_status === "late").length / studentAttendance.length) * 1000) / 10).toFixed(1) + "%" : "—"} change="Present + late ÷ recorded entries · last 30 days" icon="chart" tone="blue"/>
-        <Kpi label="Recorded sessions" value={String(studentAttendance.length)} change="Last 30 days" icon="calendar" tone="green"/>
-        <Kpi label="Assigned shifts" value={String(studentShifts.length)} change="Active institution shift assignments" icon="clock" tone="coral"/>
-        <Kpi label="Awards earned" value={String(issued.length)} change="Approved certificates" icon="award" tone="amber"/>
+      <div className="hero-row">
+        <div>
+          <span className="page-title">Welcome, {firstName}</span>
+          <span className="page-subtitle">Your NTrack student dashboard and attendance overview.</span>
+        </div>
+        <div className="hero-actions">
+          <Badge tone={studentProfile?.is_active && studentProfile.approval_status === "approved" ? "success" : "warning"}>{accountStatus}</Badge>
+          <Action icon="scan" onClick={() => navigate("Check In")}>Check in</Action>
+        </div>
       </div>
       {studentWorkspaceError && <div className="data-note">{studentWorkspaceError}</div>}
-      {studentWorkspaceLoading && <div className="data-note">Loading your attendance and timetable summary…</div>}
-      <AnnouncementDashboardPreview navigate={navigate}/>
+      {studentWorkspaceLoading && <div className="data-note">Loading your student information…</div>}
+
+      <section className="card quick-card">
+        <SectionTitle title="Student information" subtitle="Your registered account details." action={<Action variant="ghost" compact onClick={() => navigate("My Profile")}>View profile <Icon name="arrow" size={15}/></Action>}/>
+        <div className="dashboard-stat-row"><span>Full name</span><strong>{studentProfile?.full_name || displayName || "—"}</strong></div>
+        <div className="dashboard-stat-row"><span>Student number</span><strong>{studentIdentity?.student_number || "Not assigned"}</strong></div>
+        <div className="dashboard-stat-row"><span>Email</span><strong>{studentProfile?.email || "—"}</strong></div>
+        <div className="dashboard-stat-row"><span>Phone</span><strong>{studentProfile?.phone || "Not provided"}</strong></div>
+        {studentIdentity?.admission_date && <div className="dashboard-stat-row"><span>Admission date</span><strong>{new Date(studentIdentity.admission_date + "T00:00:00").toLocaleDateString("en-NG", { dateStyle: "medium" })}</strong></div>}
+      </section>
+
+      <div className="kpi-grid">
+        <Kpi label="Attendance rate" value={attendanceRate} change="Present and late ÷ recorded entries · last 30 days" icon="chart" tone="blue"/>
+        <Kpi label="Attendance records" value={String(studentAttendance.length)} change="Recent records · last 30 days" icon="calendar" tone="green"/>
+        <Kpi label="Assigned shifts" value={String(studentShifts.length)} change="Active shifts assigned by the institution" icon="clock" tone="coral"/>
+      </div>
+
       <div className="analytics-grid">
-        <div className="card quick-card"><SectionTitle title="My assigned shifts" subtitle="Your active attendance shifts assigned by the institution." action={<Action variant="ghost" compact onClick={() => navigate("Profile")}>View profile <Icon name="arrow" size={15}/></Action>}/>
-          {studentWorkspaceLoading ? <div className="data-note">Loading your shift assignments…</div> :
-            studentShifts.length ? studentShifts.map(name => <div className="dashboard-stat-row" key={name}><span>{name}</span><Badge tone="success">Assigned</Badge></div>) :
-            <div className="data-note">No active shifts are assigned yet. Contact your institution administrator for assistance.</div>}
+        <div className="card quick-card">
+          <SectionTitle title="My shifts" subtitle="The active shifts assigned to your student account." action={<Action variant="ghost" compact onClick={() => navigate("My Profile")}>Profile <Icon name="arrow" size={15}/></Action>}/>
+          {studentWorkspaceLoading ? <div className="data-note">Loading assigned shifts…</div> :
+            studentShifts.length ? studentShifts.map(shift => <div className="dashboard-stat-row" key={shift.id}><span>{shift.name}</span><Badge tone="success">Assigned</Badge></div>) :
+            <div className="data-note">No active shifts are assigned yet. Please contact your institution administrator.</div>}
         </div>
-        <div className="card quick-card"><SectionTitle title="Attendance snapshot" subtitle="Your recorded attendance in the last 30 days"/>
-          {(["present","late","absent","excused"] as const).map(status => <div className="dashboard-stat-row" key={status}><span>{status.charAt(0).toUpperCase()+status.slice(1)}</span><strong>{studentAttendance.filter(row=>row.attendance_status===status).length}</strong></div>)}
-          <Quick icon="clock" title="Full attendance history" detail="Review your saved attendance records" action="Open" onClick={() => navigate("Session History")}/>
+        <div className="card quick-card">
+          <SectionTitle title="Attendance summary" subtitle="Your saved shift attendance records from the last 30 days."/>
+          {(["present", "late", "absent", "excused"] as const).map(status =>
+            <div className="dashboard-stat-row" key={status}>
+              <span>{status.charAt(0).toUpperCase() + status.slice(1)}</span>
+              <strong>{studentAttendance.filter(row => row.attendance_status === status).length}</strong>
+            </div>)}
+          <Quick icon="clock" title="Attendance history" detail="Review your previous shift attendance" action="Open" onClick={() => navigate("Session History")}/>
         </div>
       </div>
+
       <div className="card quick-card">
-        <SectionTitle title="My awards & certificates" subtitle="Awards approved by your administrator appear here." action={<Action variant="ghost" compact onClick={() => navigate("Awards & Certificates")}>View all <Icon name="arrow" size={15}/></Action>}/>
-        {studentCertificatesLoading ? <div className="data-note">Loading your approved awards…</div> :
-          studentCertificatesError ? <div className="data-note">{studentCertificatesError}</div> :
-          issued.length === 0 ? <div className="data-note">You do not have an issued attendance award yet. When your Section results are approved, your certificate will appear here.</div> :
-          <div className="award-issued-register">{issued.slice(0,3).map(certificate => <div className="award-issued-row" key={certificate.id}>
-            <div><strong>{certificate.certificate_title || String(certificate.criteria_snapshot?.award_name ?? "Attendance Award")}</strong><span>{certificate.certificate_number} · Issued {new Date(certificate.issued_at).toLocaleDateString("en-NG")}</span></div>
-            <Badge tone="success">Issued</Badge>
-            <Action compact variant="secondary" onClick={() => navigate("Awards & Certificates")}>View certificate</Action>
-          </div>)}</div>}
+        <SectionTitle title="Recent attendance activity" subtitle="Your latest recorded shift check-ins." action={<Action variant="ghost" compact onClick={() => navigate("Session History")}>View history <Icon name="arrow" size={15}/></Action>}/>
+        {studentWorkspaceLoading ? <div className="data-note">Loading recent attendance…</div> :
+          studentAttendance.length === 0 ? <div className="data-note">No attendance records have been saved yet. Your check-ins will appear here.</div> :
+          <div className="super-admin-activity-list">
+            {studentAttendance.slice(0, 5).map(record => <div className="super-admin-activity-item" key={record.id}>
+              <span className={record.attendance_status === "present" || record.attendance_status === "late" ? "super-admin-activity-icon is-success" : "super-admin-activity-icon is-alert"}><Icon name={record.attendance_status === "present" || record.attendance_status === "late" ? "check" : "clock"} size={15}/></span>
+              <div className="super-admin-activity-copy">
+                <strong>{record.training_shifts?.name || "Assigned shift"} · {record.attendance_status.charAt(0).toUpperCase() + record.attendance_status.slice(1)}</strong>
+                <span>{new Date(record.attendance_date + "T00:00:00").toLocaleDateString("en-NG", { dateStyle: "medium" })}{record.check_in_at ? " · " + new Date(record.check_in_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+              </div>
+              <Badge tone={record.attendance_status === "present" ? "success" : record.attendance_status === "late" ? "warning" : "neutral"}>{record.check_in_method?.replaceAll("_", " ") || "Recorded"}</Badge>
+            </div>)}
+          </div>}
+      </div>
+
+      <AnnouncementDashboardPreview navigate={navigate}/>
+      <div className="card quick-card">
+        <SectionTitle title="Stay up to date" subtitle="Keep track of important messages from your institution."/>
+        <Quick icon="bell" title="Notifications" detail="View messages, updates and announcements from the institution." action="Open" onClick={() => navigate("Notifications")}/>
       </div>
     </>;
   }
