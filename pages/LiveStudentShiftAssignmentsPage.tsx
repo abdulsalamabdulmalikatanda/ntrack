@@ -141,7 +141,7 @@ export default function LiveStudentShiftAssignmentsPage({ role, notify }: Props)
             </label>)}
           </div>
           <label className="field" style={{marginTop:16}}><span>Reason for change (optional)</span><input className="field__control" value={changeReason} maxLength={500} onChange={event=>setChangeReason(event.target.value)} placeholder="e.g. Student moved to afternoon shift"/></label>
-          <div className="data-note" style={{marginTop:12}}><Icon name="info" size={15}/> Select at least one active shift. A student may belong to Morning and Afternoon, for example. Each shift attendance is recorded separately.</div>
+          <div className="data-note" style={{marginTop:12}}><Icon name="alert" size={15}/> Select at least one active shift. A student may belong to Morning and Afternoon, for example. Each shift attendance is recorded separately.</div>
           <div className="modal__actions" style={{justifyContent:"flex-start",marginTop:18}}><Action disabled={saving||selectedShifts.length===0} onClick={()=>void save()}>{saving?"Saving…":"Save assignments"}</Action></div>
         </>}
       </section>
