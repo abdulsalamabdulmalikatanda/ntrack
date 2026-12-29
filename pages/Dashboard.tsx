@@ -38,6 +38,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
   const [studentCertificatesError, setStudentCertificatesError] = useState("");
   const [studentAttendance, setStudentAttendance] = useState<MyAttendanceHistoryRow[]>([]);
   const [studentTimetable, setStudentTimetable] = useState<MyTimetableEntry[]>([]);
+  const [studentShifts, setStudentShifts] = useState<string[]>([]);
   const [studentWorkspaceLoading, setStudentWorkspaceLoading] = useState(false);
   const [studentWorkspaceError, setStudentWorkspaceError] = useState("");
   const [instructorWorkspace, setInstructorWorkspace] = useState<InstructorWorkspaceData | null>(null);
@@ -72,9 +73,24 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     const since = [start.getFullYear(), String(start.getMonth()+1).padStart(2,"0"), String(start.getDate()).padStart(2,"0")].join("-");
     void Promise.all([
       listMyAttendanceHistory({ fromDate: since, throughDate: fromDate }),
-      listMyTimetable(),
-    ]).then(([attendance, timetable]) => {
-      if (active) { setStudentAttendance(attendance); setStudentTimetable(timetable); }
+      getSupabaseClient().auth.getUser(),
+    ]).then(async ([attendance, authResult]) => {
+      if (authResult.error) throw authResult.error;
+      if (!authResult.data.user) throw new Error("Sign in again to view your assigned shifts.");
+      const { data: assignments, error: shiftError } = await getSupabaseClient()
+        .from("student_shift_assignments")
+        .select("training_shifts!inner(name,sort_order)")
+        .eq("student_profile_id", authResult.data.user.id)
+        .is("ended_at", null);
+      if (shiftError) throw shiftError;
+      const shiftNames = (assignments ?? [])
+        .map((row: any) => row.training_shifts?.name as string | undefined)
+        .filter((name): name is string => Boolean(name));
+      if (active) {
+        setStudentAttendance(attendance);
+        setStudentTimetable([]);
+        setStudentShifts([...new Set(shiftNames)]);
+      }
     }).catch(error => {
       if (active) setStudentWorkspaceError(error instanceof Error ? error.message : "Unable to load your learning summary.");
     }).finally(() => { if (active) setStudentWorkspaceLoading(false); });
@@ -206,16 +222,17 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       <div className="kpi-grid">
         <Kpi label="Attendance rate" value={studentAttendance.length ? (Math.round((studentAttendance.filter(row => row.attendance_status === "present" || row.attendance_status === "late").length / studentAttendance.length) * 1000) / 10).toFixed(1) + "%" : "—"} change="Present + late ÷ recorded entries · last 30 days" icon="chart" tone="blue"/>
         <Kpi label="Recorded sessions" value={String(studentAttendance.length)} change="Last 30 days" icon="calendar" tone="green"/>
-        <Kpi label="My courses" value={String(new Set(studentTimetable.map(entry => entry.course_code)).size)} change="Unique courses with published schedules" icon="book" tone="coral"/>
+        <Kpi label="Assigned shifts" value={String(studentShifts.length)} change="Active institution shift assignments" icon="clock" tone="coral"/>
         <Kpi label="Awards earned" value={String(issued.length)} change="Approved certificates" icon="award" tone="amber"/>
       </div>
       {studentWorkspaceError && <div className="data-note">{studentWorkspaceError}</div>}
       {studentWorkspaceLoading && <div className="data-note">Loading your attendance and timetable summary…</div>}
       <AnnouncementDashboardPreview navigate={navigate}/>
       <div className="analytics-grid">
-        <div className="card quick-card"><SectionTitle title="Upcoming classes" subtitle="From your published timetable"/>
-          {studentTimetable.flatMap(entry => entry.sessions.filter(session => session.status !== "cancelled" && session.status !== "finalized" && new Date(session.ends_at).getTime() >= Date.now()).map(session => ({entry,session}))).sort((a,b)=>a.session.starts_at.localeCompare(b.session.starts_at)).slice(0,4).map(({entry,session}) => <Quick key={session.id} icon="calendar" title={entry.course_code + " · " + entry.course_title} detail={entry.section_name + " · " + new Date(session.starts_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})} action="Timetable" onClick={() => navigate("My Timetable")}/> )}
-          {!studentWorkspaceLoading && studentTimetable.length === 0 && <div className="data-note">No published timetable entries are available yet.</div>}
+        <div className="card quick-card"><SectionTitle title="My assigned shifts" subtitle="Your active attendance shifts assigned by the institution." action={<Action variant="ghost" compact onClick={() => navigate("Profile")}>View profile <Icon name="arrow" size={15}/></Action>}/>
+          {studentWorkspaceLoading ? <div className="data-note">Loading your shift assignments…</div> :
+            studentShifts.length ? studentShifts.map(name => <div className="dashboard-stat-row" key={name}><span>{name}</span><Badge tone="success">Assigned</Badge></div>) :
+            <div className="data-note">No active shifts are assigned yet. Contact your institution administrator for assistance.</div>}
         </div>
         <div className="card quick-card"><SectionTitle title="Attendance snapshot" subtitle="Your recorded attendance in the last 30 days"/>
           {(["present","late","absent","excused"] as const).map(status => <div className="dashboard-stat-row" key={status}><span>{status.charAt(0).toUpperCase()+status.slice(1)}</span><strong>{studentAttendance.filter(row=>row.attendance_status===status).length}</strong></div>)}
