@@ -136,7 +136,7 @@ export default function LiveTrainingShiftsPage({ role, notify }: Props) {
     <div className="security-note" style={{ marginTop: 16 }}>
       <Icon name="shield"/>
       <div><strong>{canManage ? "Super Admin control · Live database" : "Read-only section access"}</strong>
-        <span>{canManage ? "Every successful change is validated by the database and recorded in Audit Logs. Existing assignments and attendance history are preserved." : "You can view institution sections, but cannot change their configuration."} The grace period determines when on-time check-in ends; the late window determines how long late check-in remains open after that.</span>
+        <span>{canManage ? "Every successful change is validated by the database and recorded in Audit Logs. Existing assignments and attendance history are preserved." : "You can view institution sections, but cannot change their configuration."} The on-time grace period ends 30 minutes after the section starts. Late check-in remains open until the configured number of minutes after the section ends; then students without a check-in are marked Absent automatically.</span>
       </div>
     </div>
     {modalOpen && <div className="modal-backdrop"><form className="modal compact-modal" onSubmit={save}>
@@ -157,10 +157,10 @@ export default function LiveTrainingShiftsPage({ role, notify }: Props) {
       </div>
       <div className="form-grid">
         <label className="field"><span>On-time grace (minutes)</span><input className="field__control" type="number" min="0" max="240" step="1" required value={grace} onChange={event => setGrace(event.target.value)} placeholder="e.g. 30"/></label>
-        <label className="field"><span>Late check-in window (minutes)</span><input className="field__control" type="number" min="1" max="480" step="1" required value={lateWindow} onChange={event => setLateWindow(event.target.value)} placeholder="e.g. 60"/></label>
+        <label className="field"><span>Late check-in window after closing (minutes)</span><input className="field__control" type="number" min="1" max="480" step="1" required value={lateWindow} onChange={event => setLateWindow(event.target.value)} placeholder="e.g. 30"/></label>
       </div>
       <label className="field"><span>Display order</span><input className="field__control" type="number" min="0" max="100000" step="1" required value={sortOrder} onChange={event => setSortOrder(event.target.value)}/></label>
-      <p className="page-subtitle">The on-time period begins at the section start time. The late window begins when the grace period ends.</p>
+      <p className="page-subtitle">Students are Present during the on-time grace period after the section starts. After that they are Late. Late check-in stays open until this many minutes after the section end time; when that deadline is reached, students without a recorded check-in are marked Absent automatically.</p>
       {formError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{formError}</div>}
       <div className="modal__actions"><Action variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Action><button className="action action--primary" type="submit" disabled={saving}>{saving ? "Saving…" : editing ? "Save section rules" : "Create Section"}</button></div>
     </form></div>}
