@@ -131,19 +131,20 @@ export default function StudentShiftAttendanceHistoryPage() {
       </div>
     </section>
 
-    <details className="student-history__date-search">
-      <summary>Find attendance on a specific date</summary>
-      <div className="student-history__date-controls">
-        <label htmlFor="student-history-date">Choose a date</label>
-        <input id="student-history-date" type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} />
-        {selectedDate && <button type="button" onClick={() => setSelectedDate("")}>Clear date</button>}
-      </div>
-    </details>
+    <section className="student-history__date-search" aria-label="Search attendance by date">
+      <label className="student-history__date-search-label" htmlFor="student-history-date">
+        <span>Search attendance by date</span>
+        <span className="student-history__date-search-control">
+          <span className="student-history__date-search-icon" aria-hidden="true">⌕</span>
+          <input id="student-history-date" type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} />
+          {selectedDate && <button type="button" onClick={() => setSelectedDate("")}>Clear</button>}
+        </span>
+      </label>
+    </section>
 
     <section className="card student-history__records">
       <div className="student-history__records-heading">
         <div><h3>Attendance records</h3><p>{selectedDate ? `Showing records for ${dateLabel(selectedDate)}.` : "Your most recent attendance appears first."}</p></div>
-        
       </div>
       {loading ? <StateBlock icon="clock" title="Loading attendance" detail="Your attendance records are being retrieved." /> :
         error ? null :
