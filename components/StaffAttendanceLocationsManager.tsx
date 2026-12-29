@@ -82,7 +82,7 @@ export default function StaffAttendanceLocationsManager() {
   return <section className="card settings-card attendance-location-manager" aria-labelledby="attendance-locations-heading">
     <div className="section-title">
       <span className="section-title__main" id="attendance-locations-heading">Physical attendance locations</span>
-      <span className="section-title__sub">Manage multiple institution areas. Instructors can check in within any active location's radius.</span>
+      <span className="section-title__sub">Manage multiple institution areas. Each branch can independently allow student attendance, staff attendance, or both.</span>
     </div>
     <div className="status-banner"><Icon name="scan" /><div>
       <strong>{activeCount} active geofence{activeCount === 1 ? "" : "s"}</strong>
