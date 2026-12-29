@@ -51,7 +51,7 @@ AS $function$
         ORDER BY s.sort_order NULLS LAST, b.display_name
       )
       FROM public.training_batches b
-      LEFT JOIN public.training_shifts s
+      JOIN public.training_shifts s
         ON s.id = b.shift_id
        AND s.organisation_id = b.organisation_id
        AND s.is_active = true
@@ -137,7 +137,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF v_batch.shift_id IS NOT NULL AND NOT EXISTS (
+  IF v_batch.shift_id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.training_shifts s
     WHERE s.id = v_batch.shift_id
       AND s.organisation_id = v_batch.organisation_id
