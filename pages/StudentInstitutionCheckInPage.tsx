@@ -41,7 +41,8 @@ function getInstitutionClock(timezone: string) {
 }
 function getScheduleState(shift: AssignedShift, timezone: string, earlyMinutes: number) {
   const start = minutesFromTime(shift.suggested_start_time);
-  if (start == null || shift.on_time_grace_minutes == null || shift.late_window_minutes == null || !shift.operating_days?.length) {
+  const end = minutesFromTime(shift.suggested_end_time);
+  if (start == null || end == null || shift.on_time_grace_minutes == null || shift.late_window_minutes == null || !shift.operating_days?.length) {
     return { label: "Needs configuration", detail: "The institution administrator must finish setting this section's attendance rules.", tone: "warning" as const, canCheckIn: false };
   }
   const clock = getInstitutionClock(timezone);
@@ -50,15 +51,15 @@ function getScheduleState(shift: AssignedShift, timezone: string, earlyMinutes: 
   }
   const open = start - earlyMinutes;
   const onTimeEnd = start + shift.on_time_grace_minutes;
-  const lateEnd = onTimeEnd + shift.late_window_minutes;
+  const lateEnd = end + shift.late_window_minutes;
   if (clock.minute < open) {
     return { label: "Not open yet", detail: `Check-in opens at ${formatMinute(open)} (${timezone}).`, tone: "info" as const, canCheckIn: false };
   }
   if (clock.minute <= onTimeEnd) {
     return { label: "On-time check-in open", detail: `On-time check-in closes at ${formatMinute(onTimeEnd)}. Late check-in closes at ${formatMinute(lateEnd)}.`, tone: "success" as const, canCheckIn: true };
   }
-  if (clock.minute <= lateEnd) {
-    return { label: "Late check-in open", detail: `On-time check-in ended at ${formatMinute(onTimeEnd)}. Late check-in closes at ${formatMinute(lateEnd)}.`, tone: "warning" as const, canCheckIn: true };
+  if (clock.minute < lateEnd) {
+    return { label: "Late check-in open", detail: `On-time check-in ended at ${formatMinute(onTimeEnd)}. Late check-in remains open until ${formatMinute(lateEnd)}, 30 minutes after section closing.`, tone: "warning" as const, canCheckIn: true };
   }
   return { label: "Check-in closed", detail: `Today's check-in window closed at ${formatMinute(lateEnd)}.`, tone: "neutral" as const, canCheckIn: false };
 }
@@ -215,7 +216,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
               <div style={{ padding: 14, border: "1px solid var(--border, #e5e7eb)", borderRadius: 12 }}><span className="page-subtitle" style={{ display: "block" }}>Section hours</span><strong>{displayTime(selectedShift.suggested_start_time)} – {displayTime(selectedShift.suggested_end_time)}</strong></div>
               <div style={{ padding: 14, border: "1px solid var(--border, #e5e7eb)", borderRadius: 12 }}><span className="page-subtitle" style={{ display: "block" }}>Operating days</span><strong>{selectedShift.operating_days?.length ? WEEKDAYS.filter((_, index) => selectedShift.operating_days?.includes(index + 1)).map(day => day.slice(0, 3)).join(", ") : "Not configured"}</strong></div>
               <div style={{ padding: 14, border: "1px solid var(--border, #e5e7eb)", borderRadius: 12 }}><span className="page-subtitle" style={{ display: "block" }}>On-time grace</span><strong>{selectedShift.on_time_grace_minutes == null ? "Not set" : `${selectedShift.on_time_grace_minutes} minutes`}</strong></div>
-              <div style={{ padding: 14, border: "1px solid var(--border, #e5e7eb)", borderRadius: 12 }}><span className="page-subtitle" style={{ display: "block" }}>Late check-in window</span><strong>{selectedShift.late_window_minutes == null ? "Not set" : `${selectedShift.late_window_minutes} minutes`}</strong></div>
+              <div style={{ padding: 14, border: "1px solid var(--border, #e5e7eb)", borderRadius: 12 }}><span className="page-subtitle" style={{ display: "block" }}>Late window after closing</span><strong>{selectedShift.late_window_minutes == null ? "Not set" : `${selectedShift.late_window_minutes} minutes`}</strong></div>
             </div>
             {schedule && <div className="security-note" style={{ marginTop: 18 }}>
               <span><strong>{schedule.label}</strong><span>{schedule.detail} Times shown in institution timezone: {timezone}.</span></span>
