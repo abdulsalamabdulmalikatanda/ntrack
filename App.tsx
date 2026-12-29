@@ -1815,7 +1815,7 @@ export default function App() {
     return () => window.removeEventListener("ontells:student-directory-refresh", refreshDirectory);
   }, []);
 
-  const handleStudentRegistration = async (registration: { fullName: string; email: string; phone: string; programmeId: string; programmeName: string; courseIds: string[]; courseNames: string[]; password: string }) => {
+  const handleStudentRegistration = async (registration: { fullName: string; email: string; phone: string; sectionId: string; sectionName: string; password: string }) => {
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.auth.signUp({
       email: registration.email.trim().toLowerCase(),
@@ -1825,12 +1825,8 @@ export default function App() {
         data: {
           full_name: registration.fullName.trim(),
           phone: registration.phone.trim(),
-          programme_id: registration.programmeId,
-          course_ids: registration.courseIds,
-          // Keep readable labels for older account/profile screens; the database
-          // trigger independently validates IDs and writes canonical catalogue names.
-          program: registration.programmeName,
-          course: registration.courseNames.join(", "),
+          section_id: registration.sectionId,
+          section_name: registration.sectionName,
         },
       },
     });
@@ -1838,7 +1834,7 @@ export default function App() {
     if (!data.user) throw new Error("Registration could not be completed. Please try again.");
     if (data.session) {
       setRole("Student");
-      setAccountStatus("pending");
+      setAccountStatus("approved");
       setAccountName(registration.fullName.trim());
       setAccountMessage("");
       setRealAccount(true);
