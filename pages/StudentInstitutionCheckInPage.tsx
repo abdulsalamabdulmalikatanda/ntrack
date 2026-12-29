@@ -95,11 +95,10 @@ function friendlyCheckInError(cause: unknown) {
 
 export default function StudentInstitutionCheckInPage({ institutionSlug }: Props) {
   const [shifts, setShifts] = useState<AssignedShift[]>([]);
-  const [selectedShiftId, setSelectedShiftId] = useState("");
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [busyShiftId, setBusyShiftId] = useState("");
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [successByShift, setSuccessByShift] = useState<Record<string, string>>({});
   const [resolvedSlug, setResolvedSlug] = useState(institutionSlug?.trim() ?? "");
   const [timezone, setTimezone] = useState("Africa/Lagos");
   const [earlyMinutes, setEarlyMinutes] = useState(0);
@@ -108,7 +107,6 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
-    setSuccess("");
     try {
       const supabase = getSupabaseClient();
       const { data: auth, error: authError } = await supabase.auth.getUser();
@@ -133,7 +131,9 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
       if (assignmentError) throw assignmentError;
       const ids = [...new Set((assignments ?? []).map(row => row.shift_id))];
       if (!ids.length) {
-        setShifts([]); setSelectedShiftId(""); return;
+        setShifts([]);
+        setSuccessByShift({});
+        return;
       }
 
       const { data: shiftRows, error: shiftsError } = await supabase
@@ -142,9 +142,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
         .in("id", ids).eq("is_active", true).order("sort_order");
       if (shiftsError) throw shiftsError;
 
-      const available = (shiftRows ?? []) as AssignedShift[];
-      setShifts(available);
-      setSelectedShiftId(current => available.some(item => item.id === current) ? current : available.length === 1 ? available[0].id : "");
+      setShifts((shiftRows ?? []) as AssignedShift[]);
     } catch (cause) {
       setError(friendlyCheckInError(cause));
     } finally {
@@ -158,17 +156,18 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
     return () => window.clearInterval(timer);
   }, []);
 
-  const selectedShift = useMemo(() => shifts.find(item => item.id === selectedShiftId) ?? null, [shifts, selectedShiftId]);
-  const schedule = useMemo(() => selectedShift ? getScheduleState(selectedShift, timezone, earlyMinutes) : null, [selectedShift, timezone, earlyMinutes, clockTick]);
+  const orderedShifts = useMemo(() => [...shifts].sort((a, b) => a.sort_order - b.sort_order), [shifts]);
 
-  const checkIn = async () => {
-    if (!selectedShiftId || busy || !schedule?.canCheckIn) return;
-    setBusy(true); setError(""); setSuccess("");
+  const checkIn = async (shift: AssignedShift) => {
+    const schedule = getScheduleState(shift, timezone, earlyMinutes);
+    if (busyShiftId || !schedule.canCheckIn || successByShift[shift.id]) return;
+    setBusyShiftId(shift.id);
+    setError("");
     try {
       const [installationIdHash, position] = await Promise.all([getCurrentDeviceInstallationHash(), getBrowserLocation()]);
       const { data: recordId, error: checkInError } = await getSupabaseClient().rpc("student_check_in_with_institution_qr", {
         p_organisation_slug: resolvedSlug,
-        p_shift_id: selectedShiftId,
+        p_shift_id: shift.id,
         p_installation_id_hash: installationIdHash,
         p_latitude: position.coords.latitude,
         p_longitude: position.coords.longitude,
@@ -179,61 +178,59 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
         .from("shift_attendance_records").select("attendance_status,check_in_at").eq("id", recordId).single();
       if (attendanceError) throw attendanceError;
       const result = attendance.attendance_status === "late" ? "Late" : "Present";
-      setSuccess(`Attendance recorded: ${result}. Your ${selectedShift?.name ?? "section"} check-in was saved successfully.`);
+      setSuccessByShift(current => ({ ...current, [shift.id]: `Attendance recorded: ${result}. Your ${shift.name} check-in was saved successfully.` }));
     } catch (cause) {
-      setError(friendlyCheckInError(cause));
+      setError(`${shift.name}: ${friendlyCheckInError(cause)}`);
     } finally {
-      setBusy(false);
+      setBusyShiftId("");
     }
   };
 
   return <div className="live-workspace student-checkin-page">
     <div className="hero-row">
-      <div><span className="page-title">Student Check In</span><span className="page-subtitle">Confirm your attendance for your assigned section.</span></div>
-      <Badge tone={success ? "success" : "info"}>{success ? "Recorded" : "Student attendance"}</Badge>
+      <div><span className="page-title">Student Check In</span><span className="page-subtitle">Choose your assigned section and confirm your attendance.</span></div>
+      <Badge tone="info">Student attendance</Badge>
     </div>
 
-    <div className="card directory-card student-checkin-card">
-      {loading ? <StateBlock icon="clock" title="Loading your assigned sections" detail="NTrack is checking the active sections linked to your student account." /> :
-        error && shifts.length === 0 ? <StateBlock icon="alert" title="Unable to load check-in" detail={error} /> :
-        shifts.length === 0 ? <StateBlock icon="calendar" title="No active section assigned" detail="Your account does not currently have an active section assignment. Please contact the institution administrator." /> :
-        <>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-            <div><span className="page-subtitle" style={{ display: "block", marginBottom: 5 }}>YOUR ASSIGNED SECTION{shifts.length > 1 ? "S" : ""}</span><strong style={{ fontSize: 20 }}>{selectedShift?.name ?? "Select your section"}</strong></div>
-            <Badge tone="success">{shifts.length === 1 ? "Automatically selected" : `${shifts.length} active assignments`}</Badge>
-          </div>
-
-          {shifts.length > 1 && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginTop: 18 }}>
-            {shifts.map(shift => <button type="button" key={shift.id} onClick={() => { setSelectedShiftId(shift.id); setSuccess(""); setError(""); }}
-              aria-pressed={selectedShiftId === shift.id}
-              style={{ textAlign: "left", padding: 15, borderRadius: 12, border: selectedShiftId === shift.id ? "2px solid var(--color-primary, #2563eb)" : "1px solid var(--border, #e5e7eb)", background: "var(--surface, #fff)", cursor: "pointer" }}>
-              <strong>{shift.name}</strong>{selectedShiftId === shift.id && <span style={{ display: "block", marginTop: 5 }}><Badge tone="info">Selected</Badge></span>}
-            </button>)}
-          </div>}
-
-          {selectedShift && <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginTop: 20 }}>
-              <div style={{ padding: 14, border: "1px solid var(--border, #e5e7eb)", borderRadius: 12 }}><span className="page-subtitle" style={{ display: "block" }}>Section hours</span><strong>{displayTime(selectedShift.suggested_start_time)} – {displayTime(selectedShift.suggested_end_time)}</strong></div>
-              <div style={{ padding: 14, border: "1px solid var(--border, #e5e7eb)", borderRadius: 12 }}><span className="page-subtitle" style={{ display: "block" }}>Operating days</span><strong>{selectedShift.operating_days?.length ? WEEKDAYS.filter((_, index) => selectedShift.operating_days?.includes(index + 1)).map(day => day.slice(0, 3)).join(", ") : "Not configured"}</strong></div>
-              <div style={{ padding: 14, border: "1px solid var(--border, #e5e7eb)", borderRadius: 12 }}><span className="page-subtitle" style={{ display: "block" }}>On-time grace</span><strong>{selectedShift.on_time_grace_minutes == null ? "Not set" : `${selectedShift.on_time_grace_minutes} minutes`}</strong></div>
-              <div style={{ padding: 14, border: "1px solid var(--border, #e5e7eb)", borderRadius: 12 }}><span className="page-subtitle" style={{ display: "block" }}>Late window after closing</span><strong>{selectedShift.late_window_minutes == null ? "Not set" : `${selectedShift.late_window_minutes} minutes`}</strong></div>
+    {loading ? <div className="card student-checkin-loading"><StateBlock icon="clock" title="Loading your assigned sections" detail="NTrack is checking the active sections linked to your student account." /></div> :
+      error && shifts.length === 0 ? <div className="card student-checkin-loading"><StateBlock icon="alert" title="Unable to load check-in" detail={error} /></div> :
+      shifts.length === 0 ? <div className="card student-checkin-loading"><StateBlock icon="calendar" title="No active section assigned" detail="Your account does not currently have an active section assignment. Please contact the institution administrator." /></div> :
+      <div className="student-checkin-sections">
+        {orderedShifts.map(shift => {
+          const schedule = getScheduleState(shift, timezone, earlyMinutes);
+          const recorded = successByShift[shift.id];
+          const isBusy = busyShiftId === shift.id;
+          return <section className="card student-checkin-section-card" key={shift.id}>
+            <div className="student-checkin-section-top">
+              <div>
+                <span className="student-checkin-eyebrow">YOUR ASSIGNED SECTION</span>
+                <h2>{shift.name}</h2>
+              </div>
+              <Badge tone={recorded ? "success" : schedule.tone}>{recorded ? "Attendance recorded" : schedule.label}</Badge>
             </div>
-            {schedule && <div className="security-note" style={{ marginTop: 18 }}>
-              <span><strong>{schedule.label}</strong><span>{schedule.detail} Times shown in institution timezone: {timezone}.</span></span>
-            </div>}
-          </>}
+            <div className="student-checkin-section-facts">
+              <div><span>Section hours</span><strong>{displayTime(shift.suggested_start_time)} – {displayTime(shift.suggested_end_time)}</strong></div>
+              <div><span>Operating days</span><strong>{shift.operating_days?.length ? WEEKDAYS.filter((_, index) => shift.operating_days?.includes(index + 1)).map(day => day.slice(0, 3)).join(", ") : "Not configured"}</strong></div>
+              <div><span>On-time grace</span><strong>{shift.on_time_grace_minutes == null ? "Not set" : `${shift.on_time_grace_minutes} minutes`}</strong></div>
+              <div><span>Late window after closing</span><strong>{shift.late_window_minutes == null ? "Not set" : `${shift.late_window_minutes} minutes`}</strong></div>
+            </div>
+            <div className={`student-checkin-schedule student-checkin-schedule--${schedule.tone}`}>
+              <strong>{recorded ? "Successfully recorded" : schedule.label}</strong>
+              <span>{recorded || schedule.detail} {!recorded && `Times shown in institution timezone: ${timezone}.`}</span>
+            </div>
+            {recorded && <div className="form-message success" role="status">{recorded}</div>}
+            <Action disabled={!schedule.canCheckIn || Boolean(busyShiftId) || Boolean(recorded)} onClick={() => void checkIn(shift)}>
+              {isBusy ? "Checking your device and location…" : recorded ? "Attendance Recorded" : `Mark ${shift.name} Attendance`}
+            </Action>
+          </section>;
+        })}
+      </div>
+    }
 
-          <div className="security-note" style={{ marginTop: 18 }}>
-            <span><strong>Before marking attendance</strong><span>Use your approved registered device, turn on precise location and make sure you have an internet connection. Your phone camera is only needed to scan the institution QR code; NTrack does not need camera access for this check-in.</span></span>
-          </div>
-
-          {success && <div className="form-message success" role="status" style={{ marginTop: 18 }}>{success}</div>}
-          {error && <div className="form-message error" role="alert" style={{ marginTop: 18 }}>{error}</div>}
-          {!success && <div style={{ marginTop: 20 }}><Action disabled={!selectedShiftId || busy || !schedule?.canCheckIn} onClick={() => void checkIn()}>{busy ? "Checking your device and location…" : "Mark My Attendance"}</Action></div>}
-        </>
-      }
-      <div style={{ marginTop: 18, display: "flex", gap: 10, flexWrap: "wrap" }}><Action variant="secondary" disabled={loading || busy} onClick={() => void load()}>Refresh sections</Action></div>
+    {error && shifts.length > 0 && <div className="form-message error student-checkin-global-error" role="alert">{error}</div>}
+    <div className="student-checkin-footer-actions">
+      <Action variant="secondary" disabled={loading || Boolean(busyShiftId)} onClick={() => void load()}>Refresh sections</Action>
     </div>
-    <div className="security-note"><span><strong>Secure attendance verification</strong><span>The database rechecks your approved student account, operating day, attendance window, active section assignment, registered device and GPS distance from an approved institution location before saving Present or Late.</span></span></div>
+    <div className="security-note student-checkin-security-note"><span><strong>Secure attendance verification</strong><span>The database rechecks your approved student account, operating day, attendance window, active section assignment, registered device and GPS distance from an approved institution location before saving Present or Late.</span></span></div>
   </div>;
 }
