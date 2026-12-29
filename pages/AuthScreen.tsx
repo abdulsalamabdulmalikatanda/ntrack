@@ -1,15 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, Icon } from "../components/ui";
-import { getPublicStudentRegistrationCatalogue, type PublicSection } from "../src/services/publicStudentRegistrationCatalogueService";
+import { getPublicActiveTrainingShifts, type PublicTrainingShift } from "../src/services/publicStudentRegistrationCatalogueService";
 
-export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSignIn, authError, onPasswordReset, onUpdatePassword, passwordRecovery }: { onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; sectionId: string; sectionName: string; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; authError?: string; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
+export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSignIn, authError, onPasswordReset, onUpdatePassword, passwordRecovery }: { onSignIn: (email: string, password: string) => Promise<void>; onStudentRegistration: (registration: { fullName: string; email: string; phone: string; shiftIds: string[]; shiftNames: string[]; password: string }) => Promise<{ emailConfirmationRequired: boolean }>; onGoogleSignIn: () => Promise<void>; authError?: string; onPasswordReset: (email: string) => Promise<void>; onUpdatePassword: (password: string) => Promise<void>; passwordRecovery: boolean }) {
   const [mode, setMode] = useState<"login" | "register" | "forgot" | "reset">("login");
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [sectionId, setSectionId] = useState("");
-  const [sections, setSections] = useState<PublicSection[]>([]);
+  const [selectedShiftIds, setSelectedShiftIds] = useState<string[]>([]);
+  const [shifts, setShifts] = useState<PublicTrainingShift[]>([]);
   const [catalogueLoading, setCatalogueLoading] = useState(false);
   const [catalogueLoaded, setCatalogueLoaded] = useState(false);
   const [catalogueError, setCatalogueError] = useState("");
@@ -18,15 +18,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
   const [message, setMessage] = useState("");
   const [resetPreviewSubmitted, setResetPreviewSubmitted] = useState(false);
   const [applicationSubmitted, setApplicationSubmitted] = useState(false);
-  const selectedSection = sections.find(item => item.id === sectionId) ?? null;
-  const sectionChoices = [
-    { label: "Morning Section", shift: "morning" },
-    { label: "Afternoon Section", shift: "afternoon" },
-    { label: "Evening Section", shift: "evening" },
-  ].map(choice => ({
-    ...choice,
-    section: sections.find(item => item.shift_name?.toLowerCase().includes(choice.shift)) ?? null,
-  }));
+  const selectedShifts = shifts.filter(item => selectedShiftIds.includes(item.id));
 
   useEffect(() => { if (passwordRecovery) { setMode("reset"); setMessage(""); setResetPreviewSubmitted(false); } }, [passwordRecovery]);
 
@@ -35,13 +27,13 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
     let active = true;
     setCatalogueLoading(true);
     setCatalogueError("");
-    getPublicStudentRegistrationCatalogue()
+    getPublicActiveTrainingShifts()
       .then(data => {
         if (!active) return;
-        setSections(data.sections);
+        setShifts(data);
       })
       .catch(cause => {
-        if (active) setCatalogueError(cause instanceof Error ? cause.message : "Unable to load available sections.");
+        if (active) setCatalogueError(cause instanceof Error ? cause.message : "Unable to load available shifts.");
       })
       .finally(() => { if (active) { setCatalogueLoading(false); setCatalogueLoaded(true); } });
     return () => { active = false; };
@@ -92,8 +84,8 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
         setMessage("Enter your phone number to continue.");
         return;
       }
-      if (!sectionId || !selectedSection || selectedSection.is_full) {
-        setMessage("Select an available section to continue.");
+      if (selectedShiftIds.length < 1 || selectedShifts.length !== selectedShiftIds.length) {
+        setMessage("Select at least one available shift to continue.");
         return;
       }
       setBusy(true);
@@ -103,8 +95,8 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
           fullName: name,
           email,
           phone,
-          sectionId,
-          sectionName: selectedSection.display_name,
+          shiftIds: selectedShiftIds,
+          shiftNames: selectedShifts.map(item => item.name),
           password,
         });
         setPassword("");
@@ -145,9 +137,9 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
           </>}
           {mode !== "reset" && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
           {mode === "register" && <>
-            <label className="field"><span>Choose your section</span><select className="field__control" value={sectionId} required disabled={catalogueLoading || Boolean(catalogueError)} onChange={event => setSectionId(event.target.value)}><option value="">{catalogueLoading ? "Loading sections…" : "Select a section"}</option>{sectionChoices.map(choice => <option key={choice.shift} value={choice.section?.id ?? ""} disabled={!choice.section || choice.section.is_full}>{choice.label}</option>)}</select></label>
-            {catalogueError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{catalogueError}<button type="button" onClick={() => { setSections([]); setCatalogueLoaded(false); setCatalogueError(""); }}>Retry</button></div>}
-            {!catalogueLoading && !catalogueError && sections.length === 0 && <div className="form-message info" role="status">There are no active sections available for registration right now. Please check again later.</div>}
+            <div className="field"><span>Choose your shift(s)</span><span className="page-subtitle">You may select more than one shift. Your assignments can be managed by the institution.</span><div style={{ display: "grid", gap: 10, marginTop: 8 }}>{shifts.map(shift => <label key={shift.id} className="field" style={{ display: "flex", alignItems: "center", gap: 10, flexDirection: "row" }}><input type="checkbox" checked={selectedShiftIds.includes(shift.id)} disabled={catalogueLoading || Boolean(catalogueError)} onChange={event => setSelectedShiftIds(current => event.target.checked ? [...current, shift.id] : current.filter(id => id !== shift.id))} /><span>{shift.name}</span></label>)}</div></div>
+            {catalogueError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{catalogueError}<button type="button" onClick={() => { setShifts([]); setCatalogueLoaded(false); setCatalogueError(""); }}>Retry</button></div>}
+            {!catalogueLoading && !catalogueError && shifts.length === 0 && <div className="form-message info" role="status">There are no active shifts available for registration right now. Please check again later.</div>}
           </>}
           {(mode === "login" || mode === "register" || mode === "reset") && <Field label="Password" value={password} placeholder={mode === "register" || mode === "reset" ? "At least 8 characters" : "Enter your password"} onChange={setPassword} secret autoComplete={mode === "login" ? "current-password" : "new-password"} required />}
           {(mode === "register" || mode === "reset") && <Field label="Confirm password" value={confirmation} placeholder="Re-enter your password" onChange={setConfirmation} secret autoComplete="new-password" required />}
@@ -163,9 +155,9 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
       <div className="auth-success-modal">
         <div className="auth-success-icon"><Icon name="check" size={26}/></div>
         <h2 id="application-success-title">Student account created!</h2>
-        <p>Your registration and section selection have been saved.</p>
+        <p>Your registration and shift selection have been saved.</p>
         <p><strong>Next step:</strong> Check your email and confirm your email address, then sign in. Email confirmation is still required before account access.</p>
-        <p>Your account is active and enrolled in the selected section. You do not need to wait for an administrator to approve your registration.</p>
+        <p>Your account is active and assigned to the selected shift(s). You do not need to wait for an administrator to approve your registration.</p>
         <button className="action action--primary auth-submit" type="button" onClick={() => setApplicationSubmitted(false)}>Go to sign in</button>
       </div>
     </div>}
