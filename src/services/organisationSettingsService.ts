@@ -169,6 +169,9 @@ export type OrganisationStaffAttendanceLocation = {
   longitude: number | null;
   radius_meters: number;
   is_active: boolean;
+  supports_student_attendance: boolean;
+  supports_staff_attendance: boolean;
+  max_location_accuracy_meters: number;
   updated_at: string;
 };
 
@@ -187,6 +190,9 @@ export async function saveOrganisationStaffAttendanceLocation(input: {
   longitude: number | null;
   radius_meters: number;
   is_active: boolean;
+  supports_student_attendance: boolean;
+  supports_staff_attendance: boolean;
+  max_location_accuracy_meters: number;
 }): Promise<OrganisationStaffAttendanceLocation> {
   const { data, error } = await getSupabaseClient().rpc("save_organisation_staff_attendance_location", {
     p_location_id: input.id,
@@ -197,6 +203,9 @@ export async function saveOrganisationStaffAttendanceLocation(input: {
     p_longitude: input.longitude,
     p_radius_meters: input.radius_meters,
     p_is_active: input.is_active,
+    p_supports_student_attendance: input.supports_student_attendance,
+    p_supports_staff_attendance: input.supports_staff_attendance,
+    p_max_location_accuracy_meters: input.max_location_accuracy_meters,
   });
   if (error) throw error;
   const record = Array.isArray(data) ? data[0] : data;
