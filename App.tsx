@@ -2084,7 +2084,7 @@ export default function App() {
     if(realAccount && role==="Student" && active==="Check In") return <StudentInstitutionCheckInPage/>;
     if(realAccount && role==="Student" && active==="My Courses") return <LiveStudentCoursesPage/>;
     if(realAccount && role==="Student" && active==="Daily Attendance") return <StudentDailyAttendancePage/>;
-    if(realAccount && role==="Student" && active==="Session History") return <StudentShiftAttendanceHistoryPage/ >;
+    if(realAccount && role==="Student" && active==="Session History") return <StudentShiftAttendanceHistoryPage />;
     if(realAccount && role==="Student" && active==="Notifications") return <LiveNotificationsPage role="Student"/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(realAccount && role==="Instructor" && ["Dashboard","My Students","My Courses","My Timetable","My Class Sections","Class Sessions","Student Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
