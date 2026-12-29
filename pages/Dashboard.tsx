@@ -38,7 +38,7 @@ type StudentShiftAttendance = {
   check_in_at: string | null; check_in_method: string | null; training_shifts: { name: string } | null;
 };
 
-export default function Dashboard({ role, navigate, openModal, liveOverview, displayName, isLiveAccount = false }: { role: Role; navigate: (page: string) => void; openModal: (type: string) => void; liveOverview?: InstitutionOverview | null; displayName?: string; isLiveAccount?: boolean }) {
+export default function Dashboard({ role, navigate, openModal, liveOverview, displayName, isLiveAccount = false, isSignedIn = false }: { role: Role; navigate: (page: string) => void; openModal: (type: string) => void; liveOverview?: InstitutionOverview | null; displayName?: string; isLiveAccount?: boolean; isSignedIn?: boolean }) {
   const [studentProfile, setStudentProfile] = useState<StudentDashboardProfile | null>(null);
   const [studentIdentity, setStudentIdentity] = useState<StudentDashboardIdentity | null>(null);
   const [studentAttendance, setStudentAttendance] = useState<StudentShiftAttendance[]>([]);
@@ -53,7 +53,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
   const [institutionActivityError, setInstitutionActivityError] = useState("");
   const [activityRefresh, setActivityRefresh] = useState(0);
   useEffect(() => {
-    if (!isLiveAccount || role !== "Student") return;
+    if (!isLiveAccount || !isSignedIn || role !== "Student") return;
     let active = true;
     setStudentWorkspaceLoading(true);
     setStudentWorkspaceError("");
@@ -115,7 +115,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       if (active) setStudentWorkspaceLoading(false);
     });
     return () => { active = false; };
-  }, [isLiveAccount, role]);
+  }, [isLiveAccount, isSignedIn, role, displayName]);
 
   useEffect(() => {
     if (!isLiveAccount || role !== "Instructor") return;
