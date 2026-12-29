@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Action, Badge, Icon, StateBlock } from "./ui";
 import { listOrganisationStaffAttendanceLocations, saveOrganisationStaffAttendanceLocation, type OrganisationStaffAttendanceLocation } from "../src/services/organisationSettingsService";
 
-type Draft = { id: string | null; name: string; address: string; google_maps_place_id: string; latitude: string; longitude: string; radius_meters: number; is_active: boolean };
-const blank = (): Draft => ({ id: null, name: "", address: "", google_maps_place_id: "", latitude: "", longitude: "", radius_meters: 100, is_active: false });
+type Draft = { id: string | null; name: string; address: string; google_maps_place_id: string; latitude: string; longitude: string; radius_meters: number; is_active: boolean; supports_student_attendance: boolean; supports_staff_attendance: boolean; max_location_accuracy_meters: number };
+const blank = (): Draft => ({ id: null, name: "", address: "", google_maps_place_id: "", latitude: "", longitude: "", radius_meters: 100, is_active: false, supports_student_attendance: true, supports_staff_attendance: true, max_location_accuracy_meters: 100 });
 
 export default function StaffAttendanceLocationsManager() {
   const [locations, setLocations] = useState<OrganisationStaffAttendanceLocation[]>([]);
@@ -28,6 +28,8 @@ export default function StaffAttendanceLocationsManager() {
       id: item.id, name: item.name, address: item.address, google_maps_place_id: item.google_maps_place_id ?? "",
       latitude: item.latitude == null ? "" : String(item.latitude), longitude: item.longitude == null ? "" : String(item.longitude),
       radius_meters: Number(item.radius_meters), is_active: item.is_active,
+      supports_student_attendance: item.supports_student_attendance, supports_staff_attendance: item.supports_staff_attendance,
+      max_location_accuracy_meters: Number(item.max_location_accuracy_meters ?? 100),
     } : blank());
     setError(""); setSuccess(""); setEditing(true);
   };
@@ -55,7 +57,9 @@ export default function StaffAttendanceLocationsManager() {
     try {
       await saveOrganisationStaffAttendanceLocation({ id: draft.id, name: draft.name.trim(), address: draft.address.trim(),
         google_maps_place_id: draft.google_maps_place_id.trim() || null, latitude: lat, longitude: lng,
-        radius_meters: draft.radius_meters, is_active: draft.is_active });
+        radius_meters: draft.radius_meters, is_active: draft.is_active,
+        supports_student_attendance: draft.supports_student_attendance, supports_staff_attendance: draft.supports_staff_attendance,
+        max_location_accuracy_meters: draft.max_location_accuracy_meters });
       await load(); setEditing(false); setSuccess("Attendance location saved.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to save this location."); }
     finally { setSaving(false); }
@@ -67,7 +71,9 @@ export default function StaffAttendanceLocationsManager() {
     try {
       await saveOrganisationStaffAttendanceLocation({ id: item.id, name: item.name, address: item.address,
         google_maps_place_id: item.google_maps_place_id, latitude: item.latitude, longitude: item.longitude,
-        radius_meters: item.radius_meters, is_active: !item.is_active });
+        radius_meters: item.radius_meters, is_active: !item.is_active,
+        supports_student_attendance: item.supports_student_attendance, supports_staff_attendance: item.supports_staff_attendance,
+        max_location_accuracy_meters: item.max_location_accuracy_meters });
       await load(); setSuccess(item.is_active ? item.name + " has been deactivated." : item.name + " is now active.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to update this location."); }
   };
@@ -93,6 +99,7 @@ export default function StaffAttendanceLocationsManager() {
             </div>
             <span>{item.address}</span>
             <span>{ready ? Number(item.latitude).toFixed(6) + ", " + Number(item.longitude).toFixed(6) + " · " + item.radius_meters + " m radius" : "Coordinates not entered · geofence cannot be activated"}</span>
+            <span>Applies to: {item.supports_student_attendance ? "Students" : ""}{item.supports_student_attendance && item.supports_staff_attendance ? " + " : ""}{item.supports_staff_attendance ? "Staff" : ""} · GPS accuracy up to {item.max_location_accuracy_meters} m</span>
             {item.google_maps_place_id && <a href={"https://www.google.com/maps/search/?api=1&query_place_id=" + encodeURIComponent(item.google_maps_place_id)} target="_blank" rel="noreferrer">Open Google Maps listing</a>}
           </div>
           <div className="hero-actions attendance-location-actions">
@@ -116,6 +123,12 @@ export default function StaffAttendanceLocationsManager() {
       </div>
       <div className="settings-footer"><span>Optional: capture the current device location while physically at the site.</span><Action variant="secondary" icon="scan" disabled={capturing} onClick={capture}>{capturing ? "Reading location…" : "Use this device's location"}</Action></div>
       <label className="field"><span>Attendance radius</span><select className="field__control" value={draft.radius_meters} onChange={e => setDraft(d => ({ ...d, radius_meters: Number(e.target.value) }))}>{[50,75,100,125,150,200,250,300,500].map(m => <option key={m} value={m}>{m} metres</option>)}</select></label>
+      <div className="field">
+        <span>Who can use this location?</span>
+        <label className="setting-row attendance-location-toggle"><div><strong>Student attendance</strong><span>Allow student QR check-in at this location.</span></div><input type="checkbox" checked={draft.supports_student_attendance} onChange={e => setDraft(d => ({ ...d, supports_student_attendance: e.target.checked }))} /></label>
+        <label className="setting-row attendance-location-toggle"><div><strong>Staff attendance</strong><span>Keep existing staff geofencing available here.</span></div><input type="checkbox" checked={draft.supports_staff_attendance} onChange={e => setDraft(d => ({ ...d, supports_staff_attendance: e.target.checked }))} /></label>
+      </div>
+      <label className="field"><span>Maximum allowed GPS accuracy</span><select className="field__control" value={draft.max_location_accuracy_meters} onChange={e => setDraft(d => ({ ...d, max_location_accuracy_meters: Number(e.target.value) }))}>{[20,30,50,75,100,150,200,300,500].map(m => <option key={m} value={m}>{m} metres</option>)}</select><small className="settings-help">Check-ins with a less accurate GPS reading will be rejected.</small></label>
       <label className="setting-row attendance-location-toggle"><div><strong>Enable this geofence</strong><span>Coordinates are required before activation.</span></div><input type="checkbox" checked={draft.is_active} onChange={e => setDraft(d => ({ ...d, is_active: e.target.checked }))} /></label>
       {error && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
       {success && <div className="form-message success" role="status"><Icon name="check" size={15}/>{success}</div>}
