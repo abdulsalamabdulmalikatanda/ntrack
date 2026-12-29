@@ -1,0 +1,2 @@
+-- Applied to Supabase project knnyitasoeenacazwiqx.
+-- See the committed function definition in the database migration.
