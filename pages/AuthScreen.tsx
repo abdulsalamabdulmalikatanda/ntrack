@@ -19,6 +19,14 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
   const [resetPreviewSubmitted, setResetPreviewSubmitted] = useState(false);
   const [applicationSubmitted, setApplicationSubmitted] = useState(false);
   const selectedSection = sections.find(item => item.id === sectionId) ?? null;
+  const sectionChoices = [
+    { label: "Morning Section", shift: "morning" },
+    { label: "Afternoon Section", shift: "afternoon" },
+    { label: "Evening Section", shift: "evening" },
+  ].map(choice => ({
+    ...choice,
+    section: sections.find(item => item.shift_name?.toLowerCase().includes(choice.shift)) ?? null,
+  }));
 
   useEffect(() => { if (passwordRecovery) { setMode("reset"); setMessage(""); setResetPreviewSubmitted(false); } }, [passwordRecovery]);
 
@@ -137,7 +145,7 @@ export default function AuthScreen({ onSignIn, onStudentRegistration, onGoogleSi
           </>}
           {mode !== "reset" && <Field label="Email address" value={email} placeholder="name@institution.edu" onChange={setEmail} inputType="email" autoComplete="email" required />}
           {mode === "register" && <>
-            <label className="field"><span>Choose your section</span><select className="field__control" value={sectionId} required disabled={catalogueLoading || Boolean(catalogueError)} onChange={event => setSectionId(event.target.value)}><option value="">{catalogueLoading ? "Loading sections…" : "Select Morning, Afternoon or Evening"}</option>{sections.map(item => <option key={item.id} value={item.id} disabled={item.is_full}>{item.display_name}{item.shift_name ? " · " + item.shift_name : ""}{item.is_full ? " · Full" : item.remaining_slots !== null ? " · " + item.remaining_slots + " spaces left" : ""}</option>)}</select></label>
+            <label className="field"><span>Choose your section</span><select className="field__control" value={sectionId} required disabled={catalogueLoading || Boolean(catalogueError)} onChange={event => setSectionId(event.target.value)}><option value="">{catalogueLoading ? "Loading sections…" : "Select a section"}</option>{sectionChoices.map(choice => <option key={choice.shift} value={choice.section?.id ?? ""} disabled={!choice.section || choice.section.is_full}>{choice.label}</option>)}</select></label>
             {catalogueError && <div className="form-message error" role="alert"><Icon name="alert" size={16}/>{catalogueError}<button type="button" onClick={() => { setSections([]); setCatalogueLoaded(false); setCatalogueError(""); }}>Retry</button></div>}
             {!catalogueLoading && !catalogueError && sections.length === 0 && <div className="form-message info" role="status">There are no active sections available for registration right now. Please check again later.</div>}
           </>}
