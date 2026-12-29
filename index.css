@@ -4136,3 +4136,50 @@ button {
 .password-requirements .is-valid,.password-match.is-valid{color:var(--green)}
 .password-requirements .is-invalid,.password-match.is-invalid{color:#c3443f}
 .password-match{display:block;margin-top:1px}
+
+
+/* Student QR check-in: focused, responsive attendance experience. */
+.student-checkin-page{display:grid;gap:18px;min-width:0}
+.student-checkin-page>.hero-row{margin:0;align-items:flex-start}
+.student-checkin-page>.hero-row>div:first-child{gap:6px}
+.student-checkin-page>.hero-row .page-title{font-size:26px;letter-spacing:-.7px}
+.student-checkin-page>.hero-row>.badge{margin-top:4px}
+.student-checkin-card{width:100%;max-width:860px!important;margin:0 auto!important;padding:clamp(17px,3vw,30px)!important;border-radius:20px!important;box-shadow:0 8px 28px rgba(35,36,52,.055)!important}
+.student-checkin-card>div:first-child{min-width:0}
+.student-checkin-card .page-subtitle{font-size:10px;letter-spacing:.055em;font-weight:750;color:#85899a}
+.student-checkin-card strong{overflow-wrap:anywhere}
+.student-checkin-card>div:first-child>div:first-child strong{font-size:clamp(19px,2.5vw,23px)!important;letter-spacing:-.4px}
+.student-checkin-card button[aria-pressed]{transition:border-color .18s,background .18s,box-shadow .18s}
+.student-checkin-card button[aria-pressed=true]{background:#f2f7ff!important;box-shadow:0 0 0 3px rgba(13,110,253,.07)}
+.student-checkin-card button[aria-pressed]:focus-visible{outline:3px solid rgba(13,110,253,.2);outline-offset:2px}
+.student-checkin-card>div[style*="grid-template-columns"]>div{min-width:0;background:linear-gradient(145deg,#fff 0%,#fafbfe 100%);border-color:#e9ebf1!important}
+.student-checkin-card>div[style*="grid-template-columns"]>div strong{display:block;margin-top:7px;font-size:13px;line-height:1.45;color:#303247}
+.student-checkin-card .security-note{display:flex;align-items:flex-start;gap:12px;padding:14px 15px;border:1px solid #e7edf7;border-radius:13px;background:#f7faff;color:#46516a}
+.student-checkin-card .security-note strong{display:block;margin-bottom:4px;font-size:12px;color:#303b52}
+.student-checkin-card .security-note span span{display:block;font-size:11px;line-height:1.6;color:#68748a}
+.student-checkin-card .form-message{padding:13px 15px;border-radius:12px;font-size:12px;line-height:1.55}
+.student-checkin-card .form-message.success{border:1px solid #cdebdc;background:#effaf4;color:#176b49}
+.student-checkin-card .form-message.error{border:1px solid #f3d2d0;background:#fff5f4;color:#a83d37}
+.student-checkin-card>div[style*="margin-top: 20px"]>.action{width:100%;min-height:50px;border-radius:12px;font-size:14px;letter-spacing:.01em}
+.student-checkin-card>div[style*="margin-top: 18px"]>.action{min-height:38px}
+.student-checkin-page>.security-note{max-width:860px;width:100%;margin:0 auto;padding:14px 16px;border:1px solid #e8eaf0;border-radius:14px;background:#fff}
+.student-checkin-page>.security-note strong{display:block;margin-bottom:4px;font-size:12px}
+.student-checkin-page>.security-note span{font-size:11px;line-height:1.6;color:#737789}
+@media(max-width:760px){
+ .student-checkin-page{gap:14px}
+ .student-checkin-page>.hero-row{gap:10px}
+ .student-checkin-page>.hero-row .page-title{font-size:22px}
+ .student-checkin-card{padding:16px!important;border-radius:16px!important}
+ .student-checkin-card>div:first-child>div:first-child{align-items:flex-start!important}
+ .student-checkin-card>div:first-child>div:first-child>.badge{white-space:normal;text-align:center}
+ .student-checkin-card>div[style*="grid-template-columns"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .student-checkin-card>div[style*="grid-template-columns"]>div{padding:12px!important}
+ .student-checkin-card>div[style*="grid-template-columns"]>div strong{font-size:12px}
+ .student-checkin-card .security-note{padding:12px}
+ .student-checkin-card>div[style*="margin-top: 20px"]>.action{min-height:48px}
+}
+@media(max-width:390px){
+ .student-checkin-page>.hero-row{align-items:flex-start;flex-direction:column}
+ .student-checkin-card>div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+ .student-checkin-card>div:first-child>div:first-child{flex-direction:column}
+}
