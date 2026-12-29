@@ -137,7 +137,11 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
         .eq("organisation_id", profile.organisation_id).eq("is_active", true).order("sort_order");
       if (shiftsError) throw shiftsError;
 
-      setShifts((shiftRows ?? []).map(row => ({ ...row, isAssigned: assignedIds.has(row.id) })) as AssignedShift[]);
+      // Only render sections the student is actively assigned to.
+      // Unassigned institution sections must not appear on the student's check-in page.
+      setShifts((shiftRows ?? [])
+        .filter(row => assignedIds.has(row.id))
+        .map(row => ({ ...row, isAssigned: true })) as AssignedShift[]);
     } catch (cause) {
       setError(friendlyCheckInError(cause));
     } finally {
@@ -183,7 +187,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
 
   return <div className="live-workspace student-checkin-page">
     <div className="hero-row">
-      <div><span className="page-title">Student Check In</span><span className="page-subtitle">View Morning, Afternoon and Evening sections and mark your assigned attendance.</span></div>
+      <div><span className="page-title">Student Check In</span><span className="page-subtitle">View your registered sections and mark your attendance.</span></div>
       <Badge tone="info">Student attendance</Badge>
     </div>
 
