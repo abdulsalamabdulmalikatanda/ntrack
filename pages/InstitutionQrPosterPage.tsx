@@ -78,7 +78,7 @@ export default function InstitutionQrPosterPage({ role, notify }: Props) {
       <div><span className="page-title">Institution QR Poster</span><span className="page-subtitle">One permanent attendance QR for all OnTells Academy classes.</span></div>
       <Action variant="secondary" icon="scan" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh QR"}</Action>
     </div>
-    <div className="status-banner"><Icon name="scan" /><div><strong>One QR. Every class.</strong><span>Display this same QR at the institution's attendance point. Students scan it, sign in and select an eligible open class if more than one is available.</span></div><Badge tone="success">Institution-wide</Badge></div>
+    <div className="status-banner"><Icon name="scan" /><div><strong>One QR. Every class.</strong><span>Display this same QR at the institution's attendance point. Students scan it, sign in and select one of their assigned shifts. NTrack verifies their registered device and physical location.</span></div><Badge tone="success">Institution-wide</Badge></div>
     <div className="card directory-card" style={{ maxWidth: 760, padding: 24 }}>
       {loading ? <StateBlock icon="clock" title="Preparing institution QR" detail="Loading the official QR poster for your organisation." /> :
         error ? <><StateBlock icon="alert" title="QR poster unavailable" detail={error} /><Action onClick={() => void load()}>Try again</Action></> :
@@ -87,10 +87,10 @@ export default function InstitutionQrPosterPage({ role, notify }: Props) {
           <div style={{ display: "grid", justifyItems: "center", gap: 14, padding: 20 }}>
             <img alt="Permanent OnTells Academy institution attendance QR code" src={"data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(qr.svg)))} style={{ width: "min(100%, 360px)", background: "#fff", padding: 12, border: "1px solid #e5e7eb", borderRadius: 12 }} />
             <strong>SCAN TO MARK ATTENDANCE</strong>
-            <span className="page-subtitle">Students must sign in with their approved account. The system checks their active enrolments and open class sessions.</span>
+            <span className="page-subtitle">Students must sign in with their approved account, choose an assigned shift and allow precise device location.</span>
           </div>
           <div className="session-actions"><Action icon="download" onClick={openForPrinting}>Open QR to print</Action><Action variant="secondary" onClick={() => { void navigator.clipboard?.writeText(window.location.origin + "/?institution_qr=" + qr.organisation_slug); notify("Institution check-in link copied."); }}>Copy check-in link</Action></div>
-          <div className="security-note"><Icon name="shield"/><div><strong>Attendance protection</strong><span>The QR identifies the institution; it does not mark attendance by itself. The database verifies the signed-in student's approval, enrolment, open session and duplicate status. Staff manual attendance remains available.</span></div></div>
+          <div className="security-note"><Icon name="shield"/><div><strong>Attendance protection</strong><span>The QR identifies the institution; it does not mark attendance by itself. The database verifies the signed-in student's approval, active shift assignment, approved device, GPS geofence and duplicate status. Staff manual attendance remains available.</span></div></div>
         </> : null}
     </div>
   </>;
