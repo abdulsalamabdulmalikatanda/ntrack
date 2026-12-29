@@ -12,6 +12,7 @@ type AssignedShift = {
   operating_days: number[] | null;
   on_time_grace_minutes: number | null;
   late_window_minutes: number | null;
+  isAssigned: boolean;
 };
 type Props = { institutionSlug?: string };
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -129,20 +130,14 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
         .from("student_shift_assignments").select("shift_id")
         .eq("student_profile_id", auth.user.id).is("ended_at", null);
       if (assignmentError) throw assignmentError;
-      const ids = [...new Set((assignments ?? []).map(row => row.shift_id))];
-      if (!ids.length) {
-        setShifts([]);
-        setSuccessByShift({});
-        return;
-      }
-
+      const assignedIds = new Set((assignments ?? []).map(row => row.shift_id));
       const { data: shiftRows, error: shiftsError } = await supabase
         .from("training_shifts")
         .select("id,name,sort_order,suggested_start_time,suggested_end_time,operating_days,on_time_grace_minutes,late_window_minutes")
-        .in("id", ids).eq("is_active", true).order("sort_order");
+        .eq("organisation_id", profile.organisation_id).eq("is_active", true).order("sort_order");
       if (shiftsError) throw shiftsError;
 
-      setShifts((shiftRows ?? []) as AssignedShift[]);
+      setShifts((shiftRows ?? []).map(row => ({ ...row, isAssigned: assignedIds.has(row.id) })) as AssignedShift[]);
     } catch (cause) {
       setError(friendlyCheckInError(cause));
     } finally {
@@ -160,7 +155,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
 
   const checkIn = async (shift: AssignedShift) => {
     const schedule = getScheduleState(shift, timezone, earlyMinutes);
-    if (busyShiftId || !schedule.canCheckIn || successByShift[shift.id]) return;
+    if (!shift.isAssigned || busyShiftId || !schedule.canCheckIn || successByShift[shift.id]) return;
     setBusyShiftId(shift.id);
     setError("");
     try {
@@ -188,7 +183,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
 
   return <div className="live-workspace student-checkin-page">
     <div className="hero-row">
-      <div><span className="page-title">Student Check In</span><span className="page-subtitle">Choose your assigned section and confirm your attendance.</span></div>
+      <div><span className="page-title">Student Check In</span><span className="page-subtitle">View Morning, Afternoon and Evening sections and mark your assigned attendance.</span></div>
       <Badge tone="info">Student attendance</Badge>
     </div>
 
@@ -206,7 +201,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
                 <span className="student-checkin-eyebrow">YOUR ASSIGNED SECTION</span>
                 <h2>{shift.name}</h2>
               </div>
-              <Badge tone={recorded ? "success" : schedule.tone}>{recorded ? "Attendance recorded" : schedule.label}</Badge>
+              <Badge tone={recorded ? "success" : !shift.isAssigned ? "neutral" : schedule.tone}>{recorded ? "Attendance recorded" : !shift.isAssigned ? "Not assigned" : schedule.label}</Badge>
             </div>
             <div className="student-checkin-section-facts">
               <div><span>Section hours</span><strong>{displayTime(shift.suggested_start_time)} – {displayTime(shift.suggested_end_time)}</strong></div>
@@ -215,12 +210,12 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
               <div><span>Late window after closing</span><strong>{shift.late_window_minutes == null ? "Not set" : `${shift.late_window_minutes} minutes`}</strong></div>
             </div>
             <div className={`student-checkin-schedule student-checkin-schedule--${schedule.tone}`}>
-              <strong>{recorded ? "Successfully recorded" : schedule.label}</strong>
-              <span>{recorded || schedule.detail} {!recorded && `Times shown in institution timezone: ${timezone}.`}</span>
+              <strong>{recorded ? "Successfully recorded" : !shift.isAssigned ? "This section is not assigned to your account" : schedule.label}</strong>
+              <span>{recorded || (!shift.isAssigned ? "You can view this section, but only students assigned to it can mark attendance." : schedule.detail)} {!recorded && `Times shown in institution timezone: ${timezone}.`}</span>
             </div>
             {recorded && <div className="form-message success" role="status">{recorded}</div>}
-            <Action disabled={!schedule.canCheckIn || Boolean(busyShiftId) || Boolean(recorded)} onClick={() => void checkIn(shift)}>
-              {isBusy ? "Checking your device and location…" : recorded ? "Attendance Recorded" : `Mark ${shift.name} Attendance`}
+            <Action disabled={!shift.isAssigned || !schedule.canCheckIn || Boolean(busyShiftId) || Boolean(recorded)} onClick={() => void checkIn(shift)}>
+              {isBusy ? "Checking your device and location…" : recorded ? "Attendance Recorded" : !shift.isAssigned ? "Not Assigned" : `Mark ${shift.name} Attendance`}
             </Action>
           </section>;
         })}
