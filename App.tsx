@@ -1759,6 +1759,7 @@ export default function App() {
   const [accountStatus,setAccountStatus]=useState<"approved"|"pending"|"error">("approved");
   const [accountMessage,setAccountMessage]=useState("");
   const [authCallbackError,setAuthCallbackError]=useState("");
+  const [googleOnboarding,setGoogleOnboarding]=useState<{fullName:string;email:string}|null>(null);
   const [passwordRecovery,setPasswordRecovery]=useState(false);
   const [signedIn,setSignedIn]=useState(false);
   const [role,setRole]=useState<Role>("Admin");
@@ -1856,6 +1857,27 @@ export default function App() {
     const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.href, queryParams: { prompt: "select_account" } } });
     if (error) throw error;
   };
+  const handleGoogleStudentOnboarding = async (details: { fullName: string; phone: string; shiftIds: string[] }) => {
+    const supabase = getSupabaseClient();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session?.user) throw new Error("Your Google sign-in session has expired. Please sign in again.");
+    const { error } = await supabase.rpc("complete_google_student_onboarding", {
+      p_full_name: details.fullName,
+      p_phone: details.phone,
+      p_shift_ids: details.shiftIds,
+    });
+    if (error) throw error;
+    setRole("Student");
+    setAccountName(details.fullName);
+    setAccountStatus("approved");
+    setAccountMessage("");
+    setGoogleOnboarding(null);
+    setAuthCallbackError("");
+    setRealAccount(true);
+    setSignedIn(true);
+    void registerCurrentDevice().catch(() => notify("Your account is ready, but this device could not be registered. Open My Devices and retry."));
+  };
   const handlePasswordReset = async (email: string) => {
     const supabase = getSupabaseClient();
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
@@ -1904,6 +1926,25 @@ export default function App() {
       try {
         const account = await loadSupabaseAccount(userId);
         if (!active) return;
+        if (account.role === "Student" && session.user.app_metadata?.provider === "google") {
+          const { data: studentProfile, error: studentProfileError } = await getSupabaseClient()
+            .from("student_profiles").select("profile_id").eq("profile_id", userId).maybeSingle();
+          if (studentProfileError) throw studentProfileError;
+          if (!studentProfile) {
+            const googleName = account.full_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || account.email || "";
+            setRole("Student");
+            setAccountName(googleName);
+            setGoogleOnboarding({ fullName: googleName, email: account.email || session.user.email || "" });
+            setAccountStatus("approved");
+            setAccountMessage("");
+            setRealAccount(true);
+            setSignedIn(false);
+            setAuthCallbackError("");
+            restoredUserId = userId;
+            return;
+          }
+        }
+        setGoogleOnboarding(null);
         // Device registration is best-effort: an unavailable device RPC must never block account access.
         void registerCurrentDevice().catch(() => {
           if (active) notify("Your account is signed in, but this device could not be registered. Open My Devices and retry.");
@@ -2111,6 +2152,8 @@ export default function App() {
     onPasswordReset={handlePasswordReset}
     onUpdatePassword={handleUpdatePassword}
     passwordRecovery={passwordRecovery}
+    googleOnboarding={googleOnboarding || undefined}
+    onGoogleStudentOnboarding={handleGoogleStudentOnboarding}
   />;
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen?"sidebar--open":""}`}>
