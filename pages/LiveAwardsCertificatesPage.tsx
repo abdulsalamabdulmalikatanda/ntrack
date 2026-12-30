@@ -365,13 +365,15 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 }
 
 
+function ordinalAwardPosition(rank: number) { return rank === 1 ? "1st" : rank === 2 ? "2nd" : rank === 3 ? "3rd" : rank + "th"; }
+
 function CertificatePreview({ certificate, onClose }: { certificate: CertificateRow; onClose: () => void }) {
   const snapshot = certificate.criteria_snapshot ?? {};
   const studentName = String(snapshot.student_name ?? "Student");
   const studentNumber = String(snapshot.student_number ?? "—");
-  const course = String(snapshot.course_title ?? "Course");
-  const section = String(snapshot.section_name ?? "Section");
-  const period = String(snapshot.academic_period_name ?? "Academic period");
+  const course = snapshot.course_title ? String(snapshot.course_title) : "Shift-based attendance";
+  const section = snapshot.section_name ? String(snapshot.section_name) : "Institution attendance";
+  const period = String(snapshot.period_name ?? snapshot.academic_period_name ?? "Attendance award period");
   const signatory = certificate.signatory_name ?? String(snapshot.signatory_name ?? "Authorised signatory");
   const designation = certificate.signatory_designation ?? String(snapshot.signatory_designation ?? "");
   const institutionName = String(snapshot.institution_name ?? "nTells");
@@ -385,13 +387,15 @@ function CertificatePreview({ certificate, onClose }: { certificate: Certificate
         <span className="cert-copy">This certificate is proudly presented to</span>
         <strong className="certificate__student">{studentName}</strong>
         <span className="cert-award">{certificate.certificate_title || String(snapshot.award_name ?? "Attendance Award")}</span>
-        <span className="cert-copy">In recognition of outstanding attendance and commitment throughout the academic period.</span>
+        <span className="cert-copy">In recognition of verified attendance, punctuality and consistency throughout the award period.</span>
         <div className="certificate__details">
           <div><span>STUDENT ID</span><strong>{studentNumber}</strong></div>
-          <div><span>COURSE</span><strong>{course}</strong></div>
-          <div><span>SECTION</span><strong>{section}</strong></div>
-          <div><span>ACADEMIC PERIOD</span><strong>{period}</strong></div>
+          <div><span>AWARD BASIS</span><strong>{course}</strong></div>
+          <div><span>ATTENDANCE GROUP</span><strong>{section}</strong></div>
+          <div><span>AWARD PERIOD</span><strong>{period}</strong></div>
           <div><span>ATTENDANCE</span><strong>{certificate.attendance_percentage === null ? "—" : Number(certificate.attendance_percentage).toFixed(1) + "%"}</strong></div>
+          {snapshot.on_time_percentage !== undefined && <div><span>ON-TIME ATTENDANCE</span><strong>{Number(snapshot.on_time_percentage).toFixed(1)}%</strong></div>}
+          {snapshot.rank_position !== undefined && <div><span>AWARD POSITION</span><strong>{ordinalAwardPosition(Number(snapshot.rank_position))}</strong></div>}
           <div><span>DATE ISSUED</span><strong>{formatAwardDate(certificate.issued_at, "long")}</strong></div>
         </div>
         <div className="certificate__footer">
