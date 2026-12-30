@@ -3592,6 +3592,7 @@ button {
 .announcement-preview-copy small { color:var(--muted); font-size:9px; }
 .announcement-preview-item > svg { color:var(--muted); flex:0 0 auto; }
 .announcement-preview-empty { padding:16px 2px 3px; color:var(--muted); font-size:11px; line-height:1.5; }
+.announcement-preview-retry { margin-left:5px; padding:0; border:0; color:#315e9c; background:transparent; font:inherit; font-weight:750; text-decoration:underline; cursor:pointer; }
 .announcement-preview-unread { padding-top:9px; color:#c92335; font-size:10px; font-weight:750; }
 .announcement-inbox-row { width:100%; min-height:84px; display:flex; align-items:center; gap:13px; padding:14px 16px; border:0; border-bottom:1px solid var(--border); background:transparent; text-align:left; cursor:pointer; }
 .announcement-inbox-row:last-child { border-bottom:0; }
