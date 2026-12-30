@@ -1,20 +1,6 @@
 import { getSupabaseClient } from "../lib/supabase";
 
 
-export type StudentAttendanceLocation = {
-  name: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  radius_meters: number;
-};
-
-export async function listStudentAttendanceLocations(): Promise<StudentAttendanceLocation[]> {
-  const { data, error } = await getSupabaseClient().rpc("list_student_attendance_locations");
-  if (error) throw error;
-  return (data ?? []) as StudentAttendanceLocation[];
-}
-
 export type OrganisationProfileSettings = {
   id: string;
   name: string;
