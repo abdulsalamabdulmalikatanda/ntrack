@@ -1,0 +1,3 @@
+-- Shift-based attendance awards: additive migration. Legacy course/section award records are preserved.
+-- See the applied Supabase migration for the complete schema, policies and RPC definitions.
+-- This file is maintained in source control to keep the database migration history aligned.
