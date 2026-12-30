@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, Icon, StateBlock } from "../components/ui";
 import { listMyNotifications, listMyInstitutionNotifications, markAllNotificationsRead, markNotificationRead, markInstitutionNotificationRead, type AwardAdminNotification, type InstitutionNotification } from "../src/services/notificationService";
-import { listMyAnnouncementInbox, markAnnouncementRead, type AnnouncementInboxItem } from "../src/services/announcementService";
+import { listMyAnnouncementInbox, markAnnouncementRead, markAllAnnouncementsRead, type AnnouncementInboxItem } from "../src/services/announcementService";
+
 
 type Props = { role: Role };
 function formatTime(value: string) {
@@ -46,6 +47,14 @@ export default function LiveNotificationsPage({ role }: Props) {
     (filter === "all" || (filter === "unread" ? !item.read_at : !!item.read_at)) &&
     (item.title + " " + item.message).toLowerCase().includes(query.toLowerCase())
   ), [items, filter, query]);
+  const filteredAnnouncements = useMemo(() => announcements.filter(item =>
+    (filter === "all" || (filter === "unread" ? !item.read_at : !!item.read_at)) &&
+    (item.subject + " " + item.body + " " + item.sender_name).toLowerCase().includes(query.toLowerCase())
+  ), [announcements, filter, query]);
+  const filteredAttendance = useMemo(() => attendanceNotifications.filter(item =>
+    (filter === "all" || (filter === "unread" ? !item.read_at : !!item.read_at)) &&
+    (item.title + " " + item.message).toLowerCase().includes(query.toLowerCase())
+  ), [attendanceNotifications, filter, query]);
 
   const openItem = async (item: AwardAdminNotification) => {
     setSelected(item);
@@ -78,9 +87,23 @@ export default function LiveNotificationsPage({ role }: Props) {
       await markInstitutionNotificationRead(item.id);
       const now = new Date().toISOString();
       setAttendanceNotifications(current => current.map(row => row.id === item.id ? { ...row, read_at: now, popup_dismissed_at: now } : row));
+      window.dispatchEvent(new CustomEvent("ntrack:notifications-read"));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to mark attendance notification as read.");
     }
+  };
+
+  const markAllStudentInstructor = async () => {
+    setSaving(true); setError("");
+    try {
+      await Promise.all([markAllAnnouncementsRead(), markAllInstitutionNotificationsRead()]);
+      const now = new Date().toISOString();
+      setAnnouncements(current => current.map(row => row.read_at ? row : { ...row, read_at: now }));
+      setAttendanceNotifications(current => current.map(row => row.read_at ? row : { ...row, read_at: now, popup_dismissed_at: row.popup_dismissed_at ?? now }));
+      window.dispatchEvent(new CustomEvent("ntrack:notifications-read"));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to mark notifications as read.");
+    } finally { setSaving(false); }
   };
 
   const markAll = async () => {
@@ -89,19 +112,21 @@ export default function LiveNotificationsPage({ role }: Props) {
       await markAllNotificationsRead();
       const now = new Date().toISOString();
       setItems(current => current.map(row => row.read_at ? row : { ...row, read_at: now }));
+      window.dispatchEvent(new CustomEvent("ntrack:notifications-read"));
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to mark notifications as read."); }
     finally { setSaving(false); }
   };
 
   if (!supportedRole) return <>
-    <div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">Announcements sent by your academy's Admin team.</span></div><Action variant="secondary" icon="clock" disabled={loading} onClick={()=>void load()}>Refresh</Action></div>
+    <div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">Announcements and important attendance updates from your academy.</span></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Action variant="secondary" icon="clock" disabled={loading} onClick={()=>void load()}>{loading?"Refreshing…":"Refresh"}</Action><Action variant="secondary" disabled={saving||unread===0} onClick={()=>void markAllStudentInstructor()}>{saving?"Saving…":"Mark all as read"}</Action></div></div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Your institution inbox</strong><span>Only announcements addressed to your account are shown here. Open a message to read it and clear its unread status.</span></div><Badge tone="success">Live inbox</Badge></div>
-    <div className="staff-account-summary"><div><strong>{announcements.length+attendanceNotifications.length}</strong><span>Total notifications</span></div><div><strong>{unread}</strong><span>Unread</span></div><div><strong>{announcements.length+attendanceNotifications.length-unread}</strong><span>Read</span></div></div>
+    <div className="staff-account-summary"><div><strong>{announcements.length+attendanceNotifications.length}</strong><span>Total notifications</span></div><div><strong>{unread}</strong><span>Unread</span></div><div><strong>{announcements.length+attendanceNotifications.length-unread}</strong><span>Read</span></div><div><strong>{filteredAnnouncements.length+filteredAttendance.length}</strong><span>Showing</span></div></div>
+    <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search notifications" placeholder="Search announcements and attendance…" value={query} onChange={event=>setQuery(event.target.value)}/></div><select className="field__control" value={filter} onChange={event=>setFilter(event.target.value as typeof filter)} aria-label="Notification read status"><option value="all">All notifications</option><option value="unread">Unread</option><option value="read">Read</option></select></div>
     {error&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
     <div className="card notification-list">
       {loading ? <StateBlock icon="bell" title="Loading announcements" detail="Checking your institution inbox."/> :
-       announcements.length===0 ? <StateBlock icon="bell" title="No announcements yet" detail="Messages from the Admin team will appear here."/> :
-       announcements.map(item=><button type="button" className={`announcement-inbox-row ${item.read_at ? "is-read" : "is-unread"}`} key={item.recipient_id} onClick={()=>void openAnnouncement(item)}>
+       filteredAnnouncements.length===0 ? <StateBlock icon="bell" title={announcements.length===0?"No announcements yet":"No matching announcements"} detail={announcements.length===0?"Messages from the Admin team will appear here.":"Try another search or read-status filter."}/> :
+       filteredAnnouncements.map(item=><button type="button" className={`announcement-inbox-row ${item.read_at ? "is-read" : "is-unread"}`} key={item.recipient_id} onClick={()=>void openAnnouncement(item)}>
          <span className="announcement-inbox-icon"><Icon name="mail"/></span>
          <span className="announcement-inbox-copy"><strong>{item.subject}</strong><span>{item.body.replace(/\s+/g," ").slice(0,170)}{item.body.length>170?"…":""}</span><small>From {item.sender_name} · {formatTime(item.created_at)}</small></span>
          <Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>
@@ -111,8 +136,8 @@ export default function LiveNotificationsPage({ role }: Props) {
     <div className="card notification-list" style={{marginTop:16}}>
       <div style={{padding:"16px 18px 8px"}}><strong>Attendance notifications</strong><p className="page-subtitle">Important updates about your shift attendance.</p></div>
       {loading ? <StateBlock icon="bell" title="Loading attendance updates" detail="Checking your attendance notifications."/> :
-       attendanceNotifications.length===0 ? <StateBlock icon="calendar" title="No attendance alerts" detail="Absence and other attendance updates will appear here."/> :
-       attendanceNotifications.map(item=><button type="button" className={`announcement-inbox-row ${item.read_at ? "is-read" : "is-unread"}`} key={item.id} onClick={()=>void openAttendanceNotification(item)}>
+       filteredAttendance.length===0 ? <StateBlock icon="calendar" title={attendanceNotifications.length===0?"No attendance alerts":"No matching attendance alerts"} detail={attendanceNotifications.length===0?"Important shift attendance updates will appear here.":"Try another search or read-status filter."}/> :
+       filteredAttendance.map(item=><button type="button" className={`announcement-inbox-row ${item.read_at ? "is-read" : "is-unread"}`} key={item.id} onClick={()=>void openAttendanceNotification(item)}>
          <span className="announcement-inbox-icon"><Icon name="calendar"/></span>
          <span className="announcement-inbox-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{formatTime(item.created_at)}</small></span>
          <Badge tone={item.read_at?"neutral":"warning"}>{item.read_at?"Read":"Unread"}</Badge>
