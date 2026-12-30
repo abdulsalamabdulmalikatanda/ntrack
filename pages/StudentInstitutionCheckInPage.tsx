@@ -91,17 +91,29 @@ function friendlyCheckInError(cause: unknown) {
     : cause && typeof cause === "object" && "message" in cause && typeof (cause as { message?: unknown }).message === "string"
       ? (cause as { message: string }).message
       : "";
-  if (/outside the approved institution attendance area/i.test(message)) return "You appear to be outside the institution's approved attendance area. Move to the institution and try again.";
-  if (/approved device|registered device/i.test(message)) return "This device is not approved for your account. Open My Devices or contact the institution administrator for help.";
+  if (/outside the approved institution attendance area/i.test(message)) return "You are outside the approved attendance location. Move to the correct branch and try again.";
+  if (/device is not registered|not registered.*device/i.test(message)) return "This device has not been registered. Open My Devices and complete device registration before checking in.";
+  if (/device.*not active|pending reactivation|not approved|approved device/i.test(message)) return "This device is not approved for attendance. Open My Devices or contact the institution administrator.";
   if (/already been recorded/i.test(message)) return "Your attendance for this section has already been recorded today.";
-  if (/GPS|location|accuracy/i.test(message)) return message;
-  if (/not assigned to this shift|not assigned to this section/i.test(message)) return "You are not currently assigned to this section. Contact the institution administrator.";
-  if (/active, approved student account/i.test(message)) return "Your student account is not yet active and approved for attendance.";
+  if (/permission.*denied|location permission/i.test(message)) return "Location permission is turned off. Allow location access for NTrack in your phone settings, then try again.";
+  if (/does not support location/i.test(message)) return "This browser does not support location services. Try a supported browser or device.";
+  if (/timed out/i.test(message)) return "Your phone took too long to provide its location. Move to an open area, check that Location is turned on, and try again.";
+  if (/GPS signal is too weak|GPS accuracy is not sufficient|precise location/i.test(message)) return "Your GPS reading is not accurate enough yet. Turn on Precise Location, move to an open area and try again.";
+  if (/current GPS location could not be found|location.*unavailable|position unavailable/i.test(message)) return "We couldn't determine your current location. Turn on your phone's Location setting and try again.";
+  if (/turn on location permission/i.test(message)) return "Location permission is required for physical attendance. Allow location access and try again.";
+  if (/not assigned to this shift|not assigned to this section/i.test(message)) return "You are not assigned to this section. Contact the institution administrator if this is unexpected.";
+  if (/active, approved student account/i.test(message)) return "Your student account is not active and approved for attendance yet. Contact the institution administrator.";
+  if (/student profile is not active/i.test(message)) return "Your student profile is inactive. Contact the institution administrator.";
   if (/does not operate today/i.test(message)) return "This section is not scheduled to operate today.";
-  if (/not open yet/i.test(message)) return message;
+  if (/not open yet/i.test(message)) return "Check-in is not open yet. Please return when the scheduled check-in window begins.";
   if (/window.*closed/i.test(message)) return "The check-in window for this section has closed for today.";
-  if (/not been fully configured/i.test(message)) return "This section's attendance rules have not been configured yet. Please contact the institution administrator.";
-  return message || "We could not record your attendance. Please try again or ask your instructor for assistance.";
+  if (/not been fully configured|no active student attendance location is configured/i.test(message)) return "Attendance location settings are incomplete for this institution. Please contact the administrator.";
+  if (/institution QR is invalid|QR code does not match your institution/i.test(message)) return "This check-in link does not match your institution. Open Student Check In from your NTrack account.";
+  if (/selected shift is not available/i.test(message)) return "This section is currently unavailable for check-in. Refresh your sections or contact the administrator.";
+  if (/not linked to an institution/i.test(message)) return "Your student account is not linked to an institution. Contact the administrator.";
+  if (/sign in|session.*expired/i.test(message)) return "Your sign-in session has expired. Sign in again and retry your check-in.";
+  if (/network|fetch failed|failed to fetch|timeout/i.test(message)) return "We couldn't reach the attendance service. Check your internet connection and try again.";
+  return "We couldn't record your attendance because of an unexpected verification issue. Please try again. If it continues, contact your instructor or institution administrator.";
 }
 
 export default function StudentInstitutionCheckInPage({ institutionSlug }: Props) {
@@ -260,7 +272,10 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
       </div>
     }
 
-    {error && shifts.length > 0 && <div className="form-message error student-checkin-global-error" role="alert">{error}</div>}
+    {error && <div className="student-checkin-alert-popup" role="alert" aria-live="assertive">
+      <div><strong>Check-in unsuccessful</strong><span>{error}</span></div>
+      <button type="button" aria-label="Dismiss check-in message" onClick={() => setError("")}>Dismiss</button>
+    </div>}
     <div className="student-checkin-footer-actions">
       <Action variant="secondary" disabled={loading || Boolean(busyShiftId)} onClick={() => void load()}>Refresh sections</Action>
     </div>
