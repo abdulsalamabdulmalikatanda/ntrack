@@ -2087,6 +2087,8 @@ export default function App() {
     if(realAccount && role==="Student" && active==="Daily Attendance") return <StudentDailyAttendancePage/>;
     if(realAccount && role==="Student" && active==="Session History") return <StudentShiftAttendanceHistoryPage />;
     if(realAccount && role==="Student" && active==="Notifications") return <LiveNotificationsPage role="Student"/>;
+    // Dedicated Student support page must be resolved before the generic workspace fallback.
+    if(realAccount && role==="Student" && active==="My Support Requests") return <SupportTicketsPage role="Student" notify={notify}/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(realAccount && role==="Instructor" && ["Dashboard","My Students","My Courses","My Timetable","My Class Sections","Class Sessions","Student Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount} isSignedIn={signedIn}/>;
@@ -2101,7 +2103,6 @@ export default function App() {
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Training Shifts") return <LiveTrainingShiftsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Shift Assignments") return <LiveStudentShiftAssignmentsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Notifications") return <LiveAdminNotificationsPage role={role} notify={notify}/>;
-    if(realAccount && role==="Student" && active==="My Support Requests") return <SupportTicketsPage role="Student" notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Support Inbox") return <SupportTicketsPage role={role} notify={notify}/>;
     if(realAccount && active==="Notifications") return <LiveNotificationsPage role={role}/>;
     if(realAccount && active==="Device Management" && role==="Super Admin") return <LiveDeviceManagementPage role={role}/>;
