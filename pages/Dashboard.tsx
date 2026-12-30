@@ -291,9 +291,8 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     const formatShiftTime = (value: string | null) => {
       if (!value) return "Time not set";
       const [hours, minutes] = value.slice(0, 5).split(":").map(Number);
-      const date = new Date();
-      date.setHours(hours, minutes, 0, 0);
-      return date.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" });
+      const date = new Date(Date.UTC(2000, 0, 1, hours, minutes));
+      return new Intl.DateTimeFormat("en-NG", { timeZone: "UTC", hour: "numeric", minute: "2-digit" }).format(date);
     };
     const formatOperatingDays = (days: number[] | null) => days?.length
       ? dayLabels.filter((_, index) => days.includes(index + 1)).join(" · ")
@@ -311,7 +310,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       </div>
       {studentWorkspaceError && <div className="data-note" role="alert">{studentWorkspaceError}</div>}
 
-      <section className="student-training-overview card">
+      <section id="student-my-shifts" className="student-training-overview card">
         <div className="student-training-heading">
           <div><span className="student-section-eyebrow">YOUR TRAINING</span><h2>Training overview</h2><p>Your active shift assignments and schedule.</p></div>
           <span className="student-training-mark"><Icon name="calendar" size={21}/></span>
@@ -364,7 +363,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
           studentAttendance.length === 0 ? <div className="data-note">No attendance records have been saved yet. Your check-ins will appear here.</div> :
           <div className="super-admin-activity-list">{studentAttendance.slice(0, 5).map(record => <div className="super-admin-activity-item" key={record.id}>
             <span className={record.attendance_status === "present" || record.attendance_status === "late" ? "super-admin-activity-icon is-success" : "super-admin-activity-icon is-alert"}><Icon name={record.attendance_status === "present" || record.attendance_status === "late" ? "check" : "clock"} size={15}/></span>
-            <div className="super-admin-activity-copy"><strong>{record.training_shifts?.name || "Assigned shift"} · {record.attendance_status.charAt(0).toUpperCase() + record.attendance_status.slice(1)}</strong><span>{new Date(record.attendance_date + "T00:00:00").toLocaleDateString("en-NG", { dateStyle: "medium" })}{record.check_in_at ? " · " + new Date(record.check_in_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" }) : ""}</span></div>
+            <div className="super-admin-activity-copy"><strong>{record.training_shifts?.name || "Assigned shift"} · {record.attendance_status.charAt(0).toUpperCase() + record.attendance_status.slice(1)}</strong><span>{new Date(record.attendance_date + "T00:00:00.000Z").toLocaleDateString("en-NG", { timeZone: "UTC", dateStyle: "medium" })}{record.check_in_at ? " · " + new Date(record.check_in_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" }) : ""}</span></div>
             <Badge tone={record.attendance_status === "present" ? "success" : record.attendance_status === "late" ? "warning" : "neutral"}>{record.check_in_method?.replaceAll("_", " ") || "Recorded"}</Badge>
           </div>)}</div>}
       </section>
