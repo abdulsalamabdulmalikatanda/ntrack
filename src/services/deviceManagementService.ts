@@ -39,9 +39,25 @@ function getDeviceDescription(): { platform: "web" | "android" | "ios"; label: s
   const os = isIOS ? "iPhone/iPad" : isAndroid ? "Android" : ua.includes("Windows") ? "Windows" : (ua.includes("Macintosh") || ua.includes("Mac OS X")) ? "Mac" : ua.includes("Linux") ? "Linux" : "Web device";
   const browser = ua.includes("Edg/") ? "Edge" : ua.includes("Firefox/") ? "Firefox" : ua.includes("Chrome/") ? "Chrome" : ua.includes("Safari/") ? "Safari" : "Browser";
   const userAgentData = (navigator as Navigator & { userAgentData?: { model?: string } }).userAgentData;
-  const model = userAgentData?.model?.trim();
-  const deviceName = model || os;
-  return { platform, label: deviceName + " · " + browser };
+  const model = userAgentData?.model?.trim() ?? "";
+  const deviceText = `${model} ${ua}`.toLowerCase();
+  const brandRules: Array<[RegExp, string]> = [
+    [/\\b(tecno)\\b/, "TECNO"],
+    [/\\b(samsung|sm-[a-z0-9]+)/, "Samsung"],
+    [/\\b(infinix)\\b/, "Infinix"],
+    [/\\b(itel)\\b/, "itel"],
+    [/\\b(xiaomi|redmi|poco)\\b/, deviceText.includes("poco") ? "POCO" : deviceText.includes("redmi") ? "Redmi" : "Xiaomi"],
+    [/\\b(oppo)\\b/, "OPPO"],
+    [/\\b(vivo)\\b/, "vivo"],
+    [/\\b(oneplus)\\b/, "OnePlus"],
+    [/\\b(huawei)\\b/, "HUAWEI"],
+    [/\\b(honor)\\b/, "HONOR"],
+    [/\\b(pixel)\\b/, "Google"],
+    [/\\b(iphone|ipad|ipod)\\b/, "Apple"],
+  ];
+  const detectedBrand = brandRules.find(([pattern]) => pattern.test(deviceText))?.[1];
+  const deviceName = detectedBrand || (isIOS ? "Apple" : isAndroid ? "Android" : os);
+  return { platform, label: deviceName };
 }
 export async function registerCurrentDevice(): Promise<MyRegisteredDevice> {
   const installationIdHash = await getCurrentDeviceInstallationHash();
