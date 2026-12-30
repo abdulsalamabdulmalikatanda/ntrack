@@ -180,11 +180,15 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         signatoryName,
         signatoryDesignation,
       });
-      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
       setIssueTarget(null);
       setSignatoryName("");
       setSignatoryDesignation("");
       notify("Certificate " + issued.certificate_number + " issued successfully.");
+      try {
+        if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      } catch {
+        setError("The certificate was issued successfully, but the award list could not be refreshed. Refresh the page to update it.");
+      }
       try {
         const certificate = await getCertificateById(issued.certificate_id);
         setSelectedCertificate(certificate as CertificateRow);
