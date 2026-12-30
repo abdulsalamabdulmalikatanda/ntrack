@@ -172,7 +172,7 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
           </div>}
       </section>
       <section className="card" style={{padding:18,minWidth:0,minHeight:320}}>
-        {!selected ? <StateBlock icon="message" title="Select a request" detail="Choose a request from the list to view its conversation and take action."/> :
+        {!selected ? <StateBlock icon="mail" title="Select a request" detail="Choose a request from the list to view its conversation and take action."/> :
           <>
             <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"start"}}>
               <div><span style={{fontSize:12,opacity:.65}}>{selected.ticket_number} · {selected.category}</span><h2 style={{fontSize:20,margin:"6px 0"}}>{selected.subject}</h2>{!isStudent && selected.student && <span style={{fontSize:13,opacity:.7}}>{selected.student.full_name} · {selected.student.email}</span>}<div style={{marginTop:8}}><Badge tone={statusTone(selected.status)}>{statusLabel[selected.status]}</Badge></div></div>
@@ -185,11 +185,11 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
                   <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><strong style={{fontSize:12}}>{item.sender?.full_name || (own ? "Student" : "Institution support")}</strong><span style={{fontSize:11,opacity:.65}}>{dateLabel(item.created_at)}</span></div>
                   <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",margin:"8px 0 0",fontSize:14,lineHeight:1.55}}>{item.message}</p>
                 </div>;})}
-              {!detailLoading && messages.length===0 && <StateBlock icon="message" title="No messages yet" detail="The conversation will appear here."/>}
+              {!detailLoading && messages.length===0 && <StateBlock icon="mail" title="No messages yet" detail="The conversation will appear here."/>}
             </div>
             {selected.status !== "closed" && <div style={{marginTop:16,borderTop:"1px solid var(--border, #e5e7eb)",paddingTop:14}}>
               <label className="field"><span className="field__label">{isStudent ? "Add a message" : "Reply to student"}</span><textarea className="field__control" rows={3} maxLength={10000} value={reply} onChange={e=>setReply(e.target.value)} placeholder={isStudent?"Add more information or respond to the support team…":"Write a helpful response to the student…"} style={{resize:"vertical",minHeight:90}}/></label>
-              <div style={{display:"flex",justifyContent:"flex-end",marginTop:10}}><Action icon="send" disabled={saving||!reply.trim()} onClick={()=>void sendReply()}>{saving?"Sending…":"Send reply"}</Action></div>
+              <div style={{display:"flex",justifyContent:"flex-end",marginTop:10}}><Action icon="mail" disabled={saving||!reply.trim()} onClick={()=>void sendReply()}>{saving?"Sending…":"Send reply"}</Action></div>
             </div>}
             {selected.status === "closed" && <p style={{fontSize:13,opacity:.7}}>This request is closed. Replies are no longer accepted.</p>}
           </>}
@@ -203,7 +203,7 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
           <label className="field"><span className="field__label">Subject</span><input className="field__control" maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Briefly describe what you need help with"/></label>
           <label className="field"><span className="field__label">Description</span><textarea className="field__control" rows={6} maxLength={10000} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Explain the issue and include any details that can help us resolve it." style={{resize:"vertical",minHeight:130}}/></label>
         </div>
-        <div className="modal__actions"><Action variant="secondary" onClick={()=>setComposeOpen(false)}>Cancel</Action><Action icon="send" disabled={saving||subject.trim().length<4||!message.trim()} onClick={()=>void createTicket()}>{saving?"Submitting…":"Submit request"}</Action></div>
+        <div className="modal__actions"><Action variant="secondary" onClick={()=>setComposeOpen(false)}>Cancel</Action><Action icon="mail" disabled={saving||subject.trim().length<4||!message.trim()} onClick={()=>void createTicket()}>{saving?"Submitting…":"Submit request"}</Action></div>
       </div>
     </div>}
     <div className="security-note" style={{marginTop:16}}><Icon name="shield"/><div><strong>Private institution support</strong><span>{isStudent ? "Only you and authorised Admin/Super Admin staff at your institution can view this conversation." : "This inbox is restricted to authorised Admin and Super Admin staff in your institution."}</span></div></div>
