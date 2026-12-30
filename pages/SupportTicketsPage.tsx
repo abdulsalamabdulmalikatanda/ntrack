@@ -18,7 +18,7 @@ const statusLabel: Record<TicketStatus, string> = {
   submitted: "Submitted", under_review: "Under review", resolved: "Resolved", closed: "Closed",
 };
 const statusTone = (status: TicketStatus) => status === "resolved" || status === "closed" ? "success" : status === "under_review" ? "warning" : "info";
-const dateLabel = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const dateLabel = (value: string) => new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
 export default function SupportTicketsPage({ role, notify }: { role: Role; notify: (message: string) => void }) {
   const isStudent = role === "Student";
@@ -31,7 +31,6 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
-  const [composeOpen, setComposeOpen] = useState(false);
   const [category, setCategory] = useState("Other");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -75,21 +74,15 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
     setSaving(true); setError("");
     try {
       const supabase = getSupabaseClient();
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError) throw authError;
-      if (!user) throw new Error("Your session has expired. Please sign in again.");
-      const { data: profile, error: profileError } = await supabase.from("profiles").select("organisation_id").eq("id", user.id).single();
-      if (profileError) throw profileError;
-      if (!profile?.organisation_id) throw new Error("Your account is not linked to an institution.");
-      const { data: ticket, error: insertError } = await supabase.from("support_tickets")
-        .insert({ organisation_id: profile.organisation_id, student_profile_id: user.id, category, subject: subject.trim() })
-        .select("id,ticket_number,category,subject,status,priority,created_at,updated_at,last_message_at")
-        .single();
-      if (insertError) throw insertError;
-      const { error: messageError } = await supabase.from("support_ticket_messages")
-        .insert({ ticket_id: ticket.id, sender_profile_id: user.id, message: message.trim() });
-      if (messageError) throw messageError;
-      setSubject(""); setMessage(""); setCategory("Other"); setComposeOpen(false);
+      const { data, error: submitError } = await supabase.rpc("create_student_support_ticket", {
+        p_category: category,
+        p_subject: subject.trim(),
+        p_message: message.trim(),
+      });
+      if (submitError) throw submitError;
+      const ticket = Array.isArray(data) ? data[0] : data;
+      if (!ticket) throw new Error("The request was not returned after submission. Refresh your requests before trying again.");
+      setSubject(""); setMessage(""); setCategory("Other");
       notify("Your support request has been submitted.");
       await loadTickets();
       await openTicket(ticket as Ticket);
@@ -143,7 +136,7 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
     <div className="hero-row">
       <div><span className="page-title">{isStudent ? "My Support Requests" : "Support Inbox"}</span><span className="page-subtitle">{isStudent ? "Send a complaint or request help, then follow replies and progress here." : "Review student requests, reply to conversations and update their status."}</span></div>
 
-      {!isStudent && <Action variant="secondary" icon="clock" onClick={() => void loadTickets()}>Refresh</Action>}
+      <Action variant="secondary" icon="clock" disabled={loading} onClick={() => void loadTickets()}>Refresh</Action>
     </div>
     {!isStudent && <div className="kpi-grid">
       <div className="card" style={{padding:16}}><span className="page-subtitle">Open requests</span><strong style={{display:"block",fontSize:28,marginTop:6}}>{counts.open}</strong></div>
