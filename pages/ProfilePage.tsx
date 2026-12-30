@@ -436,14 +436,14 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Registered devices</span><span className="section-title__sub">Devices linked to your account for secure access and attendance.</span></div></div>
         {devicesLoading ? <div className="profile-readonly-note"><Icon name="clock" size={16}/><span>Loading registered devices…</span></div> : devicesError ? <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>{devicesError}</span></div> : devices.length ? <div className="profile-account-grid">{devices.map((device) => <div key={device.id}><span>{device.device_label || device.platform || "Registered device"}</span><strong>{device.revoked_at ? "Revoked" : device.approval_status === "approved" ? "Approved" : device.approval_status}</strong><span>Last active: {new Date(device.last_seen_at).toLocaleString()}</span>{device.app_version && <span>App version: {device.app_version}</span>}</div>)}</div> : <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>No registered devices are currently linked to your account.</span></div>}
-        <div className="profile-readonly-note"><Icon name="info" size={16}/><span>Device approval and removal are managed by your institution. You can sign out other active sessions in Account security.</span></div>
+        <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>Device approval and removal are managed by your institution. You can sign out other active sessions in Account security.</span></div>
       </section>
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Help &amp; institution support</span><span className="section-title__sub">Contact your institution for account or training assistance.</span></div></div>
         {organisation?.contact_email || organisation?.contact_phone ? <div className="profile-account-grid">
           {organisation.contact_email && <div><span>Support email</span><strong><a href={`mailto:${organisation.contact_email}`}>{organisation.contact_email}</a></strong></div>}
           {organisation.contact_phone && <div><span>Support phone</span><strong><a href={`tel:${organisation.contact_phone}`}>{organisation.contact_phone}</a></strong></div>}
-        </div> : <div className="profile-readonly-note"><Icon name="info" size={16}/><span>Institution support contact details have not been provided. Contact your administrator through the usual institution channel.</span></div>}
+        </div> : <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>Institution support contact details have not been provided. Contact your administrator through the usual institution channel.</span></div>}
       </section>
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
