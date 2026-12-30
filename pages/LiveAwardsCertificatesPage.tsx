@@ -243,7 +243,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       <div className="hero-row"><div><span className="page-title">My Awards &amp; Certificates</span><span className="page-subtitle">Your officially approved nTells awards and certificates.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>
       {error && <StateBlock icon="alert" title="Certificates could not be loaded" detail={error}/>}
       {loading ? <StateBlock icon="clock" title="Loading certificates" detail="Checking your issued certificate records."/> :
-        certificates.length === 0 ? <StateBlock icon="award" title="No awards issued yet" detail="When an administrator approves an attendance award for your Section, your certificate will appear here."/> :
+        certificates.length === 0 ? <StateBlock icon="award" title="No awards issued yet" detail="When an administrator approves an attendance award for your shift, your certificate will appear here."/> :
         <div className="award-gallery">{certificates.map(cert => <div className="card award-card" key={cert.id}>
           <div className="award-seal award-seal--premium"><span className="icon-placeholder">✦</span></div>
           <span className="award-card__eyebrow">nTells · OFFICIAL RECOGNITION</span>
