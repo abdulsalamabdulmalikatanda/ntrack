@@ -32,7 +32,7 @@ function formatMinute(value: number) {
   const normalized = ((value % 1440) + 1440) % 1440;
   return displayTime(`${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(normalized % 60).padStart(2, "0")}`);
 }
-function getInstitutionClock(timezone: string) {
+function getInstitutionDate(timezone: string) {\n  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());\n  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));\n  return `${values.year}-${values.month}-${values.day}`;\n}\nfunction getInstitutionClock(timezone: string) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: timezone, weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).formatToParts(new Date());
@@ -99,7 +99,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
   const [loading, setLoading] = useState(true);
   const [busyShiftId, setBusyShiftId] = useState("");
   const [error, setError] = useState("");
-  const [successByShift, setSuccessByShift] = useState<Record<string, string>>({});
+  const [attendanceByShift, setAttendanceByShift] = useState<Record<string, { status: string; message: string }>>({});
   const [resolvedSlug, setResolvedSlug] = useState(institutionSlug?.trim() ?? "");
   const [timezone, setTimezone] = useState("Africa/Lagos");
   const [earlyMinutes, setEarlyMinutes] = useState(0);
@@ -159,7 +159,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
 
   const checkIn = async (shift: AssignedShift) => {
     const schedule = getScheduleState(shift, timezone, earlyMinutes);
-    if (!shift.isAssigned || busyShiftId || !schedule.canCheckIn || successByShift[shift.id]) return;
+    if (!shift.isAssigned || busyShiftId || !schedule.canCheckIn || attendanceByShift[shift.id]) return;
     setBusyShiftId(shift.id);
     setError("");
     try {
@@ -177,7 +177,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
         .from("shift_attendance_records").select("attendance_status,check_in_at").eq("id", recordId).single();
       if (attendanceError) throw attendanceError;
       const result = attendance.attendance_status === "late" ? "Late" : "Present";
-      setSuccessByShift(current => ({ ...current, [shift.id]: `Attendance recorded: ${result}. Your ${shift.name} check-in was saved successfully.` }));
+      setAttendanceByShift(current => ({ ...current, [shift.id]: { status: attendance.attendance_status, message: `Attendance recorded: ${result}. Your ${shift.name} check-in was saved successfully.` } }));
     } catch (cause) {
       setError(`${shift.name}: ${friendlyCheckInError(cause)}`);
     } finally {
@@ -197,7 +197,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
       <div className="student-checkin-sections">
         {orderedShifts.map(shift => {
           const schedule = getScheduleState(shift, timezone, earlyMinutes);
-          const recorded = successByShift[shift.id];
+          const recorded = attendanceByShift[shift.id];\n          const isAbsent = recorded?.status === "absent";\n          const isExcused = recorded?.status === "excused";
           const isBusy = busyShiftId === shift.id;
           return <section className="card student-checkin-section-card" key={shift.id}>
             <div className="student-checkin-section-top">
@@ -205,7 +205,7 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
                 <span className="student-checkin-eyebrow">YOUR ASSIGNED SECTION</span>
                 <h2>{shift.name}</h2>
               </div>
-              <Badge tone={recorded ? "success" : !shift.isAssigned ? "neutral" : schedule.tone}>{recorded ? "Attendance recorded" : !shift.isAssigned ? "Not assigned" : schedule.label}</Badge>
+              <Badge tone={recorded ? (isAbsent ? "danger" : isExcused ? "neutral" : "success") : !shift.isAssigned ? "neutral" : schedule.tone}>{recorded ? (isAbsent ? "Absent" : isExcused ? "Excused" : recorded.status === "late" ? "Late attendance recorded" : "Attendance recorded") : !shift.isAssigned ? "Not assigned" : schedule.label}</Badge>
             </div>
             <div className="student-checkin-section-facts">
               <div><span>Section hours</span><strong>{displayTime(shift.suggested_start_time)} – {displayTime(shift.suggested_end_time)}</strong></div>
@@ -217,9 +217,9 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
               <strong>{recorded ? "Successfully recorded" : !shift.isAssigned ? "This section is not assigned to your account" : schedule.label}</strong>
               <span>{recorded || (!shift.isAssigned ? "You can view this section, but only students assigned to it can mark attendance." : schedule.detail)} {!recorded && `Times shown in institution timezone: ${timezone}.`}</span>
             </div>
-            {recorded && <div className="form-message success" role="status">{recorded}</div>}
+            {recorded && <div className={`form-message ${isAbsent ? "error" : "success"}`} role="status">{recorded.message}</div>}
             <Action disabled={!shift.isAssigned || !schedule.canCheckIn || Boolean(busyShiftId) || Boolean(recorded)} onClick={() => void checkIn(shift)}>
-              {isBusy ? "Checking your device and location…" : recorded ? "Attendance Recorded" : !shift.isAssigned ? "Not Assigned" : `Mark ${shift.name} Attendance`}
+              {isBusy ? "Checking your device and location…" : recorded ? (isAbsent ? "Attendance Finalised" : isExcused ? "Excused" : "Attendance Recorded") : !shift.isAssigned ? "Not Assigned" : `Mark ${shift.name} Attendance`}
             </Action>
           </section>;
         })}
