@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, Icon, StateBlock } from "../components/ui";
-import { listMyNotifications, listMyInstitutionNotifications, markAllNotificationsRead, markNotificationRead, markInstitutionNotificationRead, type AwardAdminNotification, type InstitutionNotification } from "../src/services/notificationService";
+import { listMyNotifications, listMyInstitutionNotifications, markAllNotificationsRead, markAllInstitutionNotificationsRead, markNotificationRead, markInstitutionNotificationRead, type AwardAdminNotification, type InstitutionNotification } from "../src/services/notificationService";
 import { listMyAnnouncementInbox, markAnnouncementRead, markAllAnnouncementsRead, type AnnouncementInboxItem } from "../src/services/announcementService";
 
 
