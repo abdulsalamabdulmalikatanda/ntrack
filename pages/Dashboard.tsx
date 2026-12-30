@@ -286,7 +286,6 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     const formatOperatingDays = (days: number[] | null) => days?.length
       ? dayLabels.filter((_, index) => days.includes(index + 1)).join(" · ")
       : "Operating days not set";
-    const unreadAnnouncements = 0;
     return <>
       <div className="hero-row student-dashboard-hero">
         <div>
