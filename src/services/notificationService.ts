@@ -46,7 +46,7 @@ export type InstitutionNotification = {
   source_audit_log_id: string;
   title: string;
   message: string;
-  category: "Applications" | "Security" | "Academic operations" | "Accounts" | "System" | "Attendance" | "Support";
+  category: "Applications" | "Security" | "Academic operations" | "Accounts" | "System" | "Attendance" | "Support" | "Awards";
   priority: "info" | "warning" | "critical";
   created_at: string;
   read_at: string | null;
