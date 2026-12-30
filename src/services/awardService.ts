@@ -229,3 +229,93 @@ export async function markAwardAdminNotificationRead(notificationId: string) {
     .update({ read_at: new Date().toISOString() }).eq("id", notificationId);
   if (error) throw error;
 }
+
+
+export type ShiftAwardSettings = {
+  organisation_id: string;
+  period_months: number;
+  minimum_expected_shifts: number;
+  updated_at: string;
+};
+export type ShiftAwardPeriod = {
+  id: string; organisation_id: string; name: string; starts_on: string; ends_on: string;
+  period_months: number; minimum_expected_shifts: number; status: "scheduled" | "active" | "ready_for_review" | "closed";
+  created_at: string;
+};
+export type ShiftAwardResult = {
+  id: string; student_profile_id: string; student_name: string; student_number: string;
+  expected_shift_count: number; present_count: number; late_count: number; absent_count: number; excused_count: number;
+  attendance_percentage: number; on_time_percentage: number; consistency_percentage: number;
+  rank_position: number | null; is_winner: boolean; review_status: "pending" | "approved" | "excluded";
+  review_reason: string | null; certificate_id: string | null; certificate_number: string | null; certificate_status: string | null;
+};
+
+export async function getShiftAwardWorkspace() {
+  const client = getSupabaseClient();
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) throw new Error("Your session has expired. Sign in again.");
+  const { data: profile, error: profileError } = await client.from("profiles")
+    .select("organisation_id,role").eq("id", auth.user.id).single();
+  if (profileError) throw profileError;
+  if (!profile.organisation_id) throw new Error("Your account is not linked to an institution.");
+  const [settingsResult, periodsResult, shiftsResult] = await Promise.all([
+    client.from("attendance_award_settings").select("*").eq("organisation_id", profile.organisation_id).maybeSingle(),
+    client.from("attendance_award_periods").select("*").eq("organisation_id", profile.organisation_id).order("starts_on", { ascending: false }),
+    client.from("training_shifts").select("id,name,operating_days,suggested_start_time,suggested_end_time,is_active").eq("organisation_id", profile.organisation_id).order("sort_order"),
+  ]);
+  for (const result of [settingsResult, periodsResult, shiftsResult]) if (result.error) throw result.error;
+  return {
+    organisationId: profile.organisation_id as string,
+    settings: (settingsResult.data ?? { organisation_id: profile.organisation_id, period_months: 2, minimum_expected_shifts: 10 }) as ShiftAwardSettings,
+    periods: (periodsResult.data ?? []) as ShiftAwardPeriod[],
+    shifts: shiftsResult.data ?? [],
+  };
+}
+
+export async function saveShiftAwardSettings(periodMonths: number, minimumExpectedShifts: number) {
+  const { data, error } = await getSupabaseClient().rpc("update_attendance_award_settings", {
+    p_period_months: periodMonths, p_minimum_expected_shifts: minimumExpectedShifts,
+  });
+  if (error) throw error;
+  return data as ShiftAwardSettings;
+}
+
+export async function createShiftAwardPeriod(startsOn: string, name?: string) {
+  const { data, error } = await getSupabaseClient().rpc("create_attendance_award_period", {
+    p_starts_on: startsOn, p_name: name?.trim() || null,
+  });
+  if (error) throw error;
+  return data as ShiftAwardPeriod;
+}
+
+export async function calculateShiftAttendanceAwards(periodId: string) {
+  const { data, error } = await getSupabaseClient().rpc("calculate_shift_attendance_awards", { p_award_period_id: periodId });
+  if (error) throw error;
+  return (Array.isArray(data) ? data[0] : data) as {
+    calculation_run_id: string; result_count: number; winner_count: number; from_date: string; through_date: string;
+  };
+}
+
+export async function listShiftAwardResults(runId: string): Promise<ShiftAwardResult[]> {
+  const { data, error } = await getSupabaseClient().rpc("list_shift_attendance_award_results", { p_calculation_run_id: runId });
+  if (error) throw error;
+  return (data ?? []) as ShiftAwardResult[];
+}
+
+export async function reviewShiftAttendanceAward(resultId: string, status: "approved" | "excluded", reason?: string) {
+  const { error } = await getSupabaseClient().rpc("review_shift_attendance_award", {
+    p_result_id: resultId, p_review_status: status, p_reason: reason?.trim() || null,
+  });
+  if (error) throw error;
+}
+
+export async function issueShiftAttendanceAwardCertificate(input: { resultId: string; signatoryName: string; signatoryDesignation: string }) {
+  const { data, error } = await getSupabaseClient().rpc("issue_shift_attendance_award_certificate", {
+    p_result_id: input.resultId, p_signatory_name: input.signatoryName.trim(),
+    p_signatory_designation: input.signatoryDesignation.trim(),
+  });
+  if (error) throw error;
+  return (Array.isArray(data) ? data[0] : data) as {
+    certificate_id: string; certificate_number: string; certificate_title: string; issued_at: string; attendance_percentage: number;
+  };
+}
