@@ -243,7 +243,7 @@ export type ShiftAwardPeriod = {
   created_at: string;
 };
 export type ShiftAwardResult = {
-  id: string; student_profile_id: string; student_name: string; student_number: string;
+  id: string; student_profile_id: string; student_name: string; student_number: string; shift_id: string; shift_name: string;
   expected_shift_count: number; present_count: number; late_count: number; absent_count: number; excused_count: number;
   attendance_percentage: number; on_time_percentage: number; consistency_percentage: number;
   rank_position: number | null; is_winner: boolean; review_status: "pending" | "approved" | "excluded";
