@@ -93,9 +93,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     setLoading(true);
     setError("");
     try {
-      if (!isStudent) return <ShiftAwardsAdminWorkspace notify={notify} />;
-
-  if (isStudent) {
+      if (isStudent) {
         setCertificates(await listMyCertificates() as CertificateRow[]);
       } else {
         const [data, notifications] = await Promise.all([getAwardWorkspace(), listAwardAdminNotifications()]);
@@ -263,6 +261,9 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     </div>;
   }
 
+  return <ShiftAwardsAdminWorkspace notify={notify} />;
+
+  /* Legacy section-award admin UI retained temporarily for migration reference. */
   const sectionOptions = sections.map(item => ({ value: item.id, label: item.display_name, description: [item.course_code, item.course_title, item.active_student_count + " active student" + (item.active_student_count === 1 ? "" : "s"), /test/i.test(item.display_name) ? "Development/test Section" : periods.find(period => period.id === item.academic_period_id)?.name ?? "Academic period"].filter(Boolean).join(" · ") }));
   return <div className="live-workspace awards-workspace">
     <div className="hero-row">
