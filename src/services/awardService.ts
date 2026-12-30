@@ -319,3 +319,11 @@ export async function issueShiftAttendanceAwardCertificate(input: { resultId: st
     certificate_id: string; certificate_number: string; certificate_title: string; issued_at: string; attendance_percentage: number;
   };
 }
+
+export async function getLatestShiftAwardRun(periodId: string): Promise<{ id: string; calculated_at: string; result_count: number } | null> {
+  const { data, error } = await getSupabaseClient().from("attendance_award_runs")
+    .select("id,calculated_at,result_count").eq("award_period_id", periodId)
+    .order("calculated_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  return data ?? null;
+}
