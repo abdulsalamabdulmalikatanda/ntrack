@@ -38,7 +38,10 @@ function getDeviceDescription(): { platform: "web" | "android" | "ios"; label: s
   const platform = isIOS ? "ios" : isAndroid ? "android" : "web";
   const os = isIOS ? "iPhone/iPad" : isAndroid ? "Android" : ua.includes("Windows") ? "Windows" : (ua.includes("Macintosh") || ua.includes("Mac OS X")) ? "Mac" : ua.includes("Linux") ? "Linux" : "Web device";
   const browser = ua.includes("Edg/") ? "Edge" : ua.includes("Firefox/") ? "Firefox" : ua.includes("Chrome/") ? "Chrome" : ua.includes("Safari/") ? "Safari" : "Browser";
-  return { platform, label: os + " · " + browser };
+  const userAgentData = (navigator as Navigator & { userAgentData?: { model?: string } }).userAgentData;
+  const model = userAgentData?.model?.trim();
+  const deviceName = model || os;
+  return { platform, label: deviceName + " · " + browser };
 }
 export async function registerCurrentDevice(): Promise<MyRegisteredDevice> {
   const installationIdHash = await getCurrentDeviceInstallationHash();
