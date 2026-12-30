@@ -88,3 +88,12 @@ export async function markAllInstitutionNotificationsRead(): Promise<void> {
     .is("read_at", null);
   if (error) throw error;
 }
+
+export async function markAllSupportNotificationsRead(): Promise<void> {
+  const { error } = await getSupabaseClient()
+    .from("institution_notifications")
+    .update({ read_at: new Date().toISOString(), popup_dismissed_at: new Date().toISOString() })
+    .eq("category", "Support")
+    .is("read_at", null);
+  if (error) throw error;
+}
