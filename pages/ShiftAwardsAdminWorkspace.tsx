@@ -18,7 +18,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
   const [periods,setPeriods]=useState<ShiftAwardPeriod[]>([]);
   const [selectedId,setSelectedId]=useState("");
   const [periodMonths,setPeriodMonths]=useState(2);
-  const [minimum,setMinimum]=useState(10);
+  const [minimum,setMinimum]=useState(5);
   const [startDate,setStartDate]=useState(new Date().toISOString().slice(0,10));
   const [run,setRun]=useState<Run|null>(null);
   const [rows,setRows]=useState<ShiftAwardResult[]>([]);
