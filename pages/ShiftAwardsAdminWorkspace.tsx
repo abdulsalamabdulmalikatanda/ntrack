@@ -139,15 +139,15 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
     {run&&selected&&<section className="card award-performance-panel">
       <div className="award-category-picker__heading"><div><h3>Attendance award rankings</h3><p>{selected.name} · Calculated {new Date(run.calculated_at).toLocaleString("en-NG")}</p></div><Badge tone="success">{winners.length} winner results</Badge></div>
       {rows.length===0?<StateBlock icon="award" title="No eligible students found" detail="No students met the minimum expected-shift requirement for this period."/>:
-      <div className="section-award-table-wrap"><table className="section-award-table"><thead><tr><th>Rank</th><th>Student</th><th>Student ID</th><th>Attendance</th><th>On time</th><th>Expected</th><th>Decision</th></tr></thead>
+      <div className="section-award-table-wrap"><table className="section-award-table"><thead><tr><th>Rank</th><th>Student</th><th>Shift</th><th>Student ID</th><th>Attendance</th><th>On time</th><th>Expected</th><th>Decision</th></tr></thead>
         <tbody>{rows.map(row=><tr key={row.id}>
           <td><strong>{row.is_winner?ordinal(row.rank_position):"—"}</strong>{row.is_winner&&<span>{awardName(row.rank_position)}</span>}</td>
-          <td>{row.student_name}</td><td>{row.student_number||"—"}</td>
+          <td>{row.student_name}</td><td>{row.shift_name}</td><td>{row.student_number||"—"}</td>
           <td>{Number(row.attendance_percentage).toFixed(2)}%</td><td>{Number(row.on_time_percentage).toFixed(2)}%</td><td>{row.expected_shift_count}</td>
           <td>{row.certificate_number?<Badge tone={row.certificate_status==="issued"?"success":"danger"}>{row.certificate_status==="issued"?"Certificate issued":"Certificate revoked"}</Badge>:row.review_status==="approved"?<Badge tone="success">Approved</Badge>:row.review_status==="excluded"?<Badge tone="danger">Excluded</Badge>:row.is_winner?<Action compact onClick={()=>void approve(row)} disabled={saving}>Approve</Action>:<Badge>Not in top three</Badge>}</td>
           {row.is_winner&&row.review_status==="approved"&&!row.certificate_number&&<td><Action compact onClick={()=>{setIssueTarget(row);setSignatoryName("");setSignatoryDesignation("");}} disabled={saving}>Issue certificate</Action></td>}
         </tr>)}</tbody></table></div>}
-      <p className="page-subtitle">Equal scores share the same rank. All students tied within the first three positions remain eligible for the same award.</p>
+      <p className="page-subtitle">Rankings are calculated separately within each shift. Equal scores share the same rank, and every student tied within the first three positions remains eligible for the same award.</p>
     </section>}
     {issueTarget&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setIssueTarget(null);}}>
       <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="shift-award-issue-title">
