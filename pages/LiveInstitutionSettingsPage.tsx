@@ -38,6 +38,7 @@ export default function LiveInstitutionSettingsPage() {
   const [attendanceSuccess, setAttendanceSuccess] = useState("");
   const [notificationPreferences, setNotificationPreferences] = useState<OrganisationNotificationPreferences>({
     student_approved: true, student_rejected: true, student_absence: true,
+    support_ticket_created: true, support_ticket_reply: true, support_ticket_status_changed: true,
   });
   const [savingNotifications, setSavingNotifications] = useState(false);
   const [notificationError, setNotificationError] = useState("");
@@ -226,7 +227,7 @@ export default function LiveInstitutionSettingsPage() {
     try {
       const updated = await saveOrganisationNotificationPreferences(notificationPreferences);
       setNotificationPreferences(updated);
-      setNotificationSuccess("Notification preferences saved. Disabled email types will remain queued but will not be sent.");
+      setNotificationSuccess("Notification preferences saved. Disabled support alerts will no longer create in-app notifications; security alerts remain enabled.");
     } catch (cause) {
       setNotificationError(cause instanceof Error ? cause.message : "Unable to save notification preferences.");
     } finally {
@@ -436,7 +437,7 @@ export default function LiveInstitutionSettingsPage() {
       <form className="card settings-card" onSubmit={saveNotifications}>
         <div className="section-title">
           <span className="section-title__main">Notification preferences</span>
-          <span className="section-title__sub">Control which supported academy email events are sent. The scheduler runs automatically and records delivery attempts.</span>
+          <span className="section-title__sub">Manage student email notices and in-app support updates. Critical security and audit alerts remain protected.</span>
         </div>
         <label className="setting-row">
           <div><strong>Student application approved</strong><span>Send the student their approval notice and student ID.</span></div>
@@ -450,9 +451,25 @@ export default function LiveInstitutionSettingsPage() {
           <div><strong>Student absence notice</strong><span>Send an email when a finalized absence is recorded.</span></div>
           <input type="checkbox" checked={notificationPreferences.student_absence} onChange={event => setNotificationPreferences(current => ({ ...current, student_absence: event.target.checked }))} />
         </label>
+        <div className="section-title" style={{ marginTop: 18 }}>
+          <span className="section-title__main">In-app support notifications</span>
+          <span className="section-title__sub">Choose which support-ticket events create notifications in the relevant user's NTrack inbox.</span>
+        </div>
+        <label className="setting-row">
+          <div><strong>New student support request</strong><span>Notify active Admins and Super Admins when a student submits a request.</span></div>
+          <input type="checkbox" checked={notificationPreferences.support_ticket_created} onChange={event => setNotificationPreferences(current => ({ ...current, support_ticket_created: event.target.checked }))} />
+        </label>
+        <label className="setting-row">
+          <div><strong>Staff reply to a support request</strong><span>Notify the student when an Admin or Super Admin replies.</span></div>
+          <input type="checkbox" checked={notificationPreferences.support_ticket_reply} onChange={event => setNotificationPreferences(current => ({ ...current, support_ticket_reply: event.target.checked }))} />
+        </label>
+        <label className="setting-row">
+          <div><strong>Support request status update</strong><span>Notify the student when staff changes the request status.</span></div>
+          <input type="checkbox" checked={notificationPreferences.support_ticket_status_changed} onChange={event => setNotificationPreferences(current => ({ ...current, support_ticket_status_changed: event.target.checked }))} />
+        </label>
         <div className="status-banner">
           <Icon name="shield" />
-          <div><strong>Delivery safeguards</strong><span>Preferences apply to future queued delivery attempts. Turning an event off pauses its queued emails; it does not delete them or recall emails already sent.</span></div>
+          <div><strong>Security alerts are always on</strong><span>These preferences do not disable critical security, account-protection or audit alerts. Turning off a support event affects new notifications only; existing inbox history is preserved.</span></div>
         </div>
         {notificationError && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{notificationError}</div>}
         {notificationSuccess && <div className="form-message success" role="status"><Icon name="check" size={15}/>{notificationSuccess}</div>}
