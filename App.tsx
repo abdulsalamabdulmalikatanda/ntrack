@@ -1870,6 +1870,15 @@ export default function App() {
       p_shift_ids: details.shiftIds,
     });
     if (error) throw error;
+    // Confirm this installation before exposing attendance actions. The device
+    // RPC automatically approves new student devices; previously revoked devices
+    // remain blocked and are directed to the review workflow.
+    let deviceRegistrationMessage = "";
+    try {
+      await registerCurrentDevice();
+    } catch (cause) {
+      deviceRegistrationMessage = cause instanceof Error ? cause.message : "Device registration could not be confirmed.";
+    }
     setRole("Student");
     setAccountName(details.fullName);
     setAccountStatus("approved");
@@ -1878,7 +1887,7 @@ export default function App() {
     setAuthCallbackError("");
     setRealAccount(true);
     setSignedIn(true);
-    void registerCurrentDevice().catch(() => notify("Your account is ready, but this device could not be registered. Open My Devices and retry."));
+    if (deviceRegistrationMessage) notify(`Your account is ready, but this device could not be registered: ${deviceRegistrationMessage} Open My Devices to retry.`);
   };
   const handlePasswordReset = async (email: string) => {
     const supabase = getSupabaseClient();
@@ -1947,10 +1956,17 @@ export default function App() {
           }
         }
         setGoogleOnboarding(null);
-        // Device registration is best-effort: an unavailable device RPC must never block account access.
-        void registerCurrentDevice().catch(() => {
-          if (active) notify("Your account is signed in, but this device could not be registered. Open My Devices and retry.");
-        });
+        // Wait for device registration to finish before exposing the student
+        // attendance workspace. A successful registration is automatically
+        // approved for new devices; revoked-device errors remain visible without
+        // preventing access to the rest of the account.
+        let deviceRegistrationMessage = "";
+        try {
+          await registerCurrentDevice();
+        } catch (cause) {
+          deviceRegistrationMessage = cause instanceof Error ? cause.message : "Device registration could not be confirmed.";
+        }
+        if (!active) return;
         setRole(account.role);
         setAccountStatus(account.status);
         setAccountMessage("");
@@ -1962,6 +1978,9 @@ export default function App() {
         setAuthCallbackError("");
             setRealAccount(true);
         setSignedIn(true);
+        if (deviceRegistrationMessage && active) {
+          notify(`Your account is signed in, but this device could not be registered: ${deviceRegistrationMessage} Open My Devices to retry.`);
+        }
         restoredUserId = userId;
       } catch (cause) {
         if (!active) return;
