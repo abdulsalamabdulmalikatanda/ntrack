@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, StateBlock } from "../components/ui";
+import ShiftAwardsAdminWorkspace from "./ShiftAwardsAdminWorkspace";
 import {
   getAwardWorkspace, listAwardEligibility, listMyCertificates, getCertificateById,
   getLatestSectionAwardRun, approveSectionAward, issueAwardCertificate, revokeAwardCertificate,
@@ -92,7 +93,9 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     setLoading(true);
     setError("");
     try {
-      if (isStudent) {
+      if (!isStudent) return <ShiftAwardsAdminWorkspace notify={notify} />;
+
+  if (isStudent) {
         setCertificates(await listMyCertificates() as CertificateRow[]);
       } else {
         const [data, notifications] = await Promise.all([getAwardWorkspace(), listAwardAdminNotifications()]);
@@ -111,7 +114,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     }
   }, [isStudent, selectedSectionId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (isStudent) void load(); }, [load, isStudent]);
 
   useEffect(() => {
     let cancelled = false;
