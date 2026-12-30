@@ -46,7 +46,7 @@ const roleLabels: Record<Role, string> = {
 
 const profileFields = "id,organisation_id,full_name,email,phone,avatar_url,department,role,is_active,approval_status,created_at";
 
-export default function ProfilePage({ role, notify, onProfileUpdated }: { role: Role; notify: (message: string) => void; onProfileUpdated?: (name: string) => void }) {
+export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate }: { role: Role; notify: (message: string) => void; onProfileUpdated?: (name: string) => void; onNavigate?: (page: string) => void }) {
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [studentShifts, setStudentShifts] = useState<StudentShift[]>([]);
   const [devices, setDevices] = useState<RegisteredDevice[]>([]);
@@ -377,6 +377,21 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
         </div>
       </section>
 
+      <section className="card profile-card profile-card--account">
+        <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
+        <form className="profile-security-form" onSubmit={changePassword}>
+          <Field label="Current password" value={currentPassword} onChange={setCurrentPassword} secret placeholder="Enter your current password" required/>
+          <Field label="New password" value={newPassword} onChange={setNewPassword} secret placeholder="At least 8 characters" required/>
+          <Field label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} secret placeholder="Re-enter your new password" required/>
+          <div className="profile-security-actions"><button className="action action--primary" type="submit" disabled={securityBusy}>{securityBusy ? "Updating…" : "Change password"}</button><button className="action action--secondary" type="button" onClick={() => void sendPasswordRecovery()} disabled={securityBusy}>Email password reset link</button></div>
+        </form>
+        <div className="profile-session-row">
+          <div><strong>Other signed-in sessions</strong><span>Sign out other devices while keeping this session active. This does not display a list of devices.</span></div>
+          <button className="action action--secondary" type="button" onClick={() => void signOutOtherSessions()} disabled={sessionBusy}>{sessionBusy ? "Signing out…" : "Sign out other sessions"}</button>
+        </div>
+        {securityMessage && <div className="profile-success" role="status">{securityMessage}</div>}
+      </section>
+
       {role === "Super Admin" && <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Governance access</span><span className="section-title__sub">Your highest-level institutional administration responsibilities.</span></div></div>
         <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>You can oversee institution administration, Admin accounts, institutional security policies, organisation settings and audit history. These privileges are enforced by the application and database, not by profile settings.</span></div>
@@ -398,24 +413,13 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
         {devicesLoading ? <div className="profile-readonly-note"><Icon name="clock" size={16}/><span>Loading registered devices…</span></div> : devicesError ? <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>{devicesError}</span></div> : devices.length ? <div className="profile-account-grid">{devices.map((device) => <div key={device.id}><span>{device.device_label || device.platform || "Registered device"}</span><strong>{device.revoked_at ? "Revoked" : device.approval_status === "approved" ? "Approved" : device.approval_status}</strong><span>Last active: {new Date(device.last_seen_at).toLocaleString()}</span>{device.app_version && <span>App version: {device.app_version}</span>}</div>)}</div> : <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>No registered devices are currently linked to your account.</span></div>}
         <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>Device approval and removal are managed by your institution. You can sign out other active sessions in Account security.</span></div>
       </section>
-      <section className="card profile-card profile-card--account">
-        <div className="section-title"><div><span className="section-title__main">Help &amp; institution support</span><span className="section-title__sub">Submit a support request in NTrack and track the response from your account.</span></div></div>
-        <div className="profile-readonly-note"><Icon name="mail" size={16}/><span>{role === "Student" ? <>Use <strong>My Support Requests</strong> in the main menu to submit a complaint, report an issue or ask for help. You can follow replies and request status there.</> : <>Use <strong>Support Inbox</strong> in the main menu to review student requests and respond to them.</>}</span></div><div className="profile-account-grid"><div><span>Backup support email</span><strong><a href="mailto:abdulsalamabdulmalikatanda@gmail.com">abdulsalamabdulmalikatanda@gmail.com</a></strong></div></div>
+      <section className="card profile-card profile-card--account profile-support-card">
+        <div className="section-title"><div><span className="section-title__main">Help &amp; Support</span><span className="section-title__sub">Tell the institution what you are experiencing and get help.</span></div></div>
+        <div className="profile-readonly-note"><Icon name="mail" size={16}/><span>{role === "Student" ? "Have a complaint, question, attendance issue or feedback? Send a message to your institution. Admin and Super Admin can review it and reply to you here in NTrack." : role === "Instructor" ? "For assistance with your account or teaching access, contact your institution administrator." : "Review student complaints, feedback and support requests in the Support Inbox."}</span></div>
+        {(role === "Student" || role === "Admin" || role === "Super Admin") && <div className="profile-support-actions"><button className="action action--primary" type="button" onClick={() => onNavigate?.(role === "Student" ? "My Support Requests" : "Support Inbox")}><Icon name="message-circle" size={16}/>{role === "Student" ? "Send feedback or request help" : "Open Support Inbox"}</button></div>}
+        <div className="profile-account-grid"><div><span>Backup support email</span><strong><a href="mailto:abdulsalamabdulmalikatanda@gmail.com">abdulsalamabdulmalikatanda@gmail.com</a></strong></div></div>
       </section>
-      <section className="card profile-card profile-card--account">
-        <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
-        <form className="profile-security-form" onSubmit={changePassword}>
-          <Field label="Current password" value={currentPassword} onChange={setCurrentPassword} secret placeholder="Enter your current password" required/>
-          <Field label="New password" value={newPassword} onChange={setNewPassword} secret placeholder="At least 8 characters" required/>
-          <Field label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} secret placeholder="Re-enter your new password" required/>
-          <div className="profile-security-actions"><button className="action action--primary" type="submit" disabled={securityBusy}>{securityBusy ? "Updating…" : "Change password"}</button><button className="action action--secondary" type="button" onClick={() => void sendPasswordRecovery()} disabled={securityBusy}>Email password reset link</button></div>
-        </form>
-        <div className="profile-session-row">
-          <div><strong>Other signed-in sessions</strong><span>Sign out other devices while keeping this session active. This does not display a list of devices.</span></div>
-          <button className="action action--secondary" type="button" onClick={() => void signOutOtherSessions()} disabled={sessionBusy}>{sessionBusy ? "Signing out…" : "Sign out other sessions"}</button>
-        </div>
-        {securityMessage && <div className="profile-success" role="status">{securityMessage}</div>}
-      </section>
+
     </div>
     {error && <div className="profile-error profile-page-error" role="alert">{error}</div>}
     <div className="security-note"><Icon name="shield"/><div><strong>Your account identity is protected</strong><span>Profile editing is limited to your own name, phone number and photo. Email, role, approval status and access permissions remain controlled by trusted Academy workflows.</span></div></div>
