@@ -16,14 +16,6 @@ type ProfileRecord = {
   approval_status: string;
   created_at: string;
 };
-type OrganisationRecord = {
-  name: string;
-  slug: string;
-  timezone: string;
-  contact_email: string | null;
-  contact_phone: string | null;
-  is_active: boolean;
-};
 type RegisteredDevice = { id: string; platform: string; device_label: string | null; app_version: string | null; last_seen_at: string; created_at: string; approval_status: string; revoked_at: string | null; };
 type StudentShift = {
   id: string;
@@ -56,7 +48,6 @@ const profileFields = "id,organisation_id,full_name,email,phone,avatar_url,depar
 
 export default function ProfilePage({ role, notify, onProfileUpdated }: { role: Role; notify: (message: string) => void; onProfileUpdated?: (name: string) => void }) {
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
-  const [organisation, setOrganisation] = useState<OrganisationRecord | null>(null);
   const [studentShifts, setStudentShifts] = useState<StudentShift[]>([]);
   const [devices, setDevices] = useState<RegisteredDevice[]>([]);
   const [devicesLoading, setDevicesLoading] = useState(false);
@@ -77,7 +68,6 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [securityMessage, setSecurityMessage] = useState("");
-  const [orgMessage, setOrgMessage] = useState("");
 
   const loadProfile = async () => {
     setLoading(true);
@@ -110,24 +100,6 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
         }
       } else {
         setPhotoUrl("");
-      }
-
-      if (record.organisation_id) {
-        const { data: org, error: orgError } = await supabase
-          .from("organisations")
-          .select("name,slug,timezone,contact_email,contact_phone,is_active")
-          .eq("id", record.organisation_id)
-          .single();
-        if (orgError) {
-          setOrganisation(null);
-          setOrgMessage("Your organisation is linked to this account, but its details could not be loaded with the current access policy.");
-        } else {
-          setOrganisation(org as OrganisationRecord);
-          setOrgMessage("");
-        }
-      } else {
-        setOrganisation(null);
-        setOrgMessage(record.organisation_id ? "" : "No institution is currently linked to this profile.");
       }
 
       setDevicesLoading(true);
@@ -389,7 +361,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
           <label className="field"><span>Email address</span><input className="field__control" type="email" value={profile.email} readOnly/></label>
           <Field label="Phone number" value={phone} onChange={setPhone} placeholder="Enter your phone number" inputType="tel"/>
           {profile.department && <label className="field"><span>Department</span><input className="field__control" value={profile.department} readOnly/></label>}
-          <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>Email, role, account status and institution access are controlled by OnTells administrators and cannot be changed from this page.</span></div>
+          <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>Email, role and account status are controlled by OnTells administrators and cannot be changed from this page.</span></div>
           <div className="profile-form__actions"><button className="action action--primary" type="submit" disabled={saving || photoBusy}>{saving ? "Saving…" : "Save changes"}</button></div>
         </form>
       </section>
@@ -404,18 +376,6 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
 
         </div>
       </section>
-
-      {profile.organisation_id && <section className="card profile-card profile-card--account">
-        <div className="section-title"><div><span className="section-title__main">Institution association</span><span className="section-title__sub">The institution linked to your authenticated account.</span></div></div>
-        {organisation ? <div className="profile-account-grid">
-          <div><span>Institution</span><strong>{organisation.name}</strong></div>
-          <div><span>Organisation code</span><strong>{organisation.slug}</strong></div>
-          <div><span>Institution timezone</span><strong>{organisation.timezone}</strong></div>
-          <div><span>Institution status</span><strong>{organisation.is_active ? "Active" : "Inactive"}</strong></div>
-          <div><span>Contact email</span><strong>{organisation.contact_email || "Not provided"}</strong></div>
-          <div><span>Contact phone</span><strong>{organisation.contact_phone || "Not provided"}</strong></div>
-        </div> : <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>{orgMessage || "No organisation details are available for this account."}</span></div>}
-      </section>}
 
       {role === "Super Admin" && <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Governance access</span><span className="section-title__sub">Your highest-level institutional administration responsibilities.</span></div></div>
@@ -440,10 +400,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
       </section>
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Help &amp; institution support</span><span className="section-title__sub">Contact your institution for account or training assistance.</span></div></div>
-        {organisation?.contact_email || organisation?.contact_phone ? <div className="profile-account-grid">
-          {organisation.contact_email && <div><span>Support email</span><strong><a href={`mailto:${organisation.contact_email}`}>{organisation.contact_email}</a></strong></div>}
-          {organisation.contact_phone && <div><span>Support phone</span><strong><a href={`tel:${organisation.contact_phone}`}>{organisation.contact_phone}</a></strong></div>}
-        </div> : <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>Institution support contact details have not been provided. Contact your administrator through the usual institution channel.</span></div>}
+        <div className="profile-account-grid"><div><span>Support email</span><strong><a href="mailto:abdulsalamabdulmalikatanda@gmail.com">abdulsalamabdulmalikatanda@gmail.com</a></strong></div></div>
       </section>
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
@@ -461,6 +418,6 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
       </section>
     </div>
     {error && <div className="profile-error profile-page-error" role="alert">{error}</div>}
-    <div className="security-note"><Icon name="shield"/><div><strong>Your account identity is protected</strong><span>Profile editing is limited to your own name, phone number and photo. Email, role, organisation association, approval status and access permissions remain controlled by trusted Academy workflows.</span></div></div>
+    <div className="security-note"><Icon name="shield"/><div><strong>Your account identity is protected</strong><span>Profile editing is limited to your own name, phone number and photo. Email, role, approval status and access permissions remain controlled by trusted Academy workflows.</span></div></div>
   </div>;
 }
