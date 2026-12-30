@@ -34,7 +34,7 @@ type StudentDashboardProfile = {
   approval_status: string; organisation_id: string | null;
 };
 type StudentDashboardIdentity = { student_number: string; admission_date: string | null; status: string };
-type StudentShift = { id: string; name: string; sort_order: number };
+type StudentShift = { id: string; name: string; sort_order: number; suggested_start_time: string | null; suggested_end_time: string | null; operating_days: number[] | null };
 type StudentShiftAttendance = {
   id: string; attendance_date: string; attendance_status: "present" | "late" | "absent" | "excused";
   check_in_at: string | null; check_in_method: string | null; training_shifts: { name: string } | null;
@@ -79,7 +79,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     void loadPopup();
     const interval = window.setInterval(() => { if (!studentPopup) void loadPopup(); }, 60000);
     return () => { active = false; window.clearInterval(interval); };
-  }, [isLiveAccount, isSignedIn, role, studentPopupRefresh]);
+  }, [isLiveAccount, isSignedIn, role, studentPopupRefresh, studentPopup]);
 
   useEffect(() => {
     if (!isLiveAccount || !isSignedIn || role !== "Student") return;
@@ -100,7 +100,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
           .select("student_number,admission_date,status")
           .eq("profile_id", auth.user.id).maybeSingle(),
         supabase.from("student_shift_assignments")
-          .select("shift_id,training_shifts!inner(id,name,sort_order)")
+          .select("shift_id,training_shifts!inner(id,name,sort_order,suggested_start_time,suggested_end_time,operating_days)")
           .eq("student_profile_id", auth.user.id)
           .is("ended_at", null),
       ]);
@@ -269,88 +269,106 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     const attendanceRate = eligibleAttendance.length
       ? (presentCount / eligibleAttendance.length * 100).toFixed(1) + "%"
       : "—";
-    const accountStatus = !studentProfile?.is_active ? "Inactive"
+    const accountStatus = !studentProfile ? (studentWorkspaceLoading ? "Checking…" : "Unavailable")
+      : !studentProfile.is_active ? "Inactive"
       : studentProfile.approval_status === "approved" ? "Active"
       : studentProfile.approval_status.replaceAll("_", " ");
+    const today = dashboardNow.getDay() || 7;
+    const todayShifts = studentShifts.filter(shift => shift.operating_days?.includes(today));
+    const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const formatShiftTime = (value: string | null) => {
+      if (!value) return "Time not set";
+      const [hours, minutes] = value.slice(0, 5).split(":").map(Number);
+      const date = new Date();
+      date.setHours(hours, minutes, 0, 0);
+      return date.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" });
+    };
+    const formatOperatingDays = (days: number[] | null) => days?.length
+      ? dayLabels.filter((_, index) => days.includes(index + 1)).join(" · ")
+      : "Operating days not set";
+    const unreadAnnouncements = 0;
     return <>
-      <div className="hero-row">
+      <div className="hero-row student-dashboard-hero">
         <div>
           <span className="page-title">{dashboardNow.getHours() < 12 ? "Good morning" : dashboardNow.getHours() < 17 ? "Good afternoon" : "Good evening"}, {firstName}</span>
-          <span className="page-subtitle">Your NTrack student dashboard and attendance overview.</span>
+          <span className="page-subtitle">Here’s your training overview for {dashboardNow.toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" })}.</span>
         </div>
         <div className="hero-actions">
-          <Badge tone={studentProfile?.is_active && studentProfile.approval_status === "approved" ? "success" : "warning"}>{accountStatus}</Badge>
+          <Badge tone={studentProfile?.is_active && studentProfile.approval_status === "approved" ? "success" : studentProfile ? "warning" : "neutral"}>{accountStatus}</Badge>
+          {studentIdentity?.student_number && <span className="student-dashboard-id">{studentIdentity.student_number}</span>}
         </div>
       </div>
-      {studentWorkspaceError && <div className="data-note">{studentWorkspaceError}</div>}
-      {studentWorkspaceLoading && <div className="data-note">Loading your student information…</div>}
+      {studentWorkspaceError && <div className="data-note" role="alert">{studentWorkspaceError}</div>}
 
-      <section className="card quick-card">
-        <SectionTitle title="Student information" subtitle="Your registered account details." action={<Action variant="ghost" compact onClick={() => navigate("My Profile")}>View profile <Icon name="arrow" size={15}/></Action>}/>
-        <div className="dashboard-stat-row"><span>Full name</span><strong>{studentProfile?.full_name || displayName || "—"}</strong></div>
-        <div className="dashboard-stat-row"><span>Student number</span><strong>{studentIdentity?.student_number || "Not assigned"}</strong></div>
-        <div className="dashboard-stat-row"><span>Email</span><strong>{studentProfile?.email || "—"}</strong></div>
-        <div className="dashboard-stat-row"><span>Phone</span><strong>{studentProfile?.phone || "Not provided"}</strong></div>
-        {studentIdentity?.admission_date && <div className="dashboard-stat-row"><span>Admission date</span><strong>{new Date(studentIdentity.admission_date + "T00:00:00").toLocaleDateString("en-NG", { dateStyle: "medium" })}</strong></div>}
+      <section className="student-training-overview card">
+        <div className="student-training-heading">
+          <div><span className="student-section-eyebrow">YOUR TRAINING</span><h2>Training overview</h2><p>Your active shift assignments and schedule.</p></div>
+          <span className="student-training-mark"><Icon name="calendar" size={21}/></span>
+        </div>
+        {studentWorkspaceLoading ? <div className="data-note">Loading your assigned shifts…</div> :
+          studentShifts.length ? <div className="student-shift-grid">{studentShifts.map(shift => <article className="student-shift-card" key={shift.id}>
+            <div className="student-shift-card-top"><strong>{shift.name}</strong><Badge tone="success">Assigned</Badge></div>
+            <div className="student-shift-time"><Icon name="clock" size={16}/><strong>{formatShiftTime(shift.suggested_start_time)} – {formatShiftTime(shift.suggested_end_time)}</strong></div>
+            <div className="student-shift-days"><Icon name="calendar" size={15}/><span>{formatOperatingDays(shift.operating_days)}</span></div>
+            {shift.operating_days?.includes(today) && <div className="student-shift-today"><span className="live-dot"/> Scheduled for today</div>}
+          </article>)}</div> :
+          <div className="student-empty-shifts"><Icon name="calendar" size={22}/><div><strong>No active shifts assigned</strong><span>Your institution administrator will assign your training shift.</span></div></div>}
+        {todayShifts.length > 0 && <div className="student-today-note">{todayShifts.length} assigned shift{todayShifts.length === 1 ? "" : "s"} scheduled for today.</div>}
       </section>
 
-      <div className="analytics-grid">
-        <Quick icon="scan" title="Check In" detail="Record your attendance for an assigned shift." action="Check in" onClick={() => navigate("Check In")}/>
-        <Quick icon="clock" title="Session History" detail="Review your previous attendance records." action="View history" onClick={() => navigate("Session History")}/>
-        <Quick icon="bell" title="Notifications" detail="Read announcements and important attendance updates." action="Open" onClick={() => navigate("Notifications")}/>
-        <Quick icon="calendar" title="My Shifts" detail="See the shifts currently assigned to you." action="View shifts" onClick={() => document.getElementById("student-my-shifts")?.scrollIntoView({ behavior: "smooth", block: "start" })}/>
-      </div>
-
-      <div className="kpi-grid">
-        <Kpi label="Attendance rate" value={attendanceRate} change="Present and late ÷ non-excused records · last 30 days" icon="chart" tone="blue"/>
-        <Kpi label="Attendance records" value={String(studentAttendance.length)} change="Recent records · last 30 days" icon="calendar" tone="green"/>
-        <Kpi label="Assigned shifts" value={String(studentShifts.length)} change="Active shifts assigned by the institution" icon="clock" tone="coral"/>
-      </div>
-
-      <div className="analytics-grid">
-        <div className="card quick-card" id="student-my-shifts">
-          <SectionTitle title="My shifts" subtitle="The active shifts assigned to your student account." action={<Action variant="ghost" compact onClick={() => navigate("My Profile")}>Profile <Icon name="arrow" size={15}/></Action>}/>
-          {studentWorkspaceLoading ? <div className="data-note">Loading assigned shifts…</div> :
-            studentShifts.length ? studentShifts.map(shift => <div className="dashboard-stat-row" key={shift.id}><span>{shift.name}</span><Badge tone="success">Assigned</Badge></div>) :
-            <div className="data-note">No active shifts are assigned yet. Please contact your institution administrator.</div>}
+      <section className="student-actions-section">
+        <div className="student-section-heading"><div><h2>Quick actions</h2><p>Go straight to what you need.</p></div></div>
+        <div className="student-quick-actions">
+          <button type="button" className="student-action-tile student-action-primary" onClick={() => navigate("Check In")}><span className="student-action-icon"><Icon name="scan" size={20}/></span><span><strong>Check In</strong><small>Record attendance</small></span><Icon name="arrow" size={16}/></button>
+          <button type="button" className="student-action-tile" onClick={() => navigate("Session History")}><span className="student-action-icon"><Icon name="clock" size={20}/></span><span><strong>Session History</strong><small>Review past records</small></span><Icon name="arrow" size={16}/></button>
+          <button type="button" className="student-action-tile" onClick={() => navigate("Notifications")}><span className="student-action-icon"><Icon name="bell" size={20}/></span><span><strong>Notifications</strong><small>Messages and updates</small></span><Icon name="arrow" size={16}/></button>
+          <button type="button" className="student-action-tile" onClick={() => document.getElementById("student-my-shifts")?.scrollIntoView({ behavior: "smooth", block: "start" })}><span className="student-action-icon"><Icon name="calendar" size={20}/></span><span><strong>My Shifts</strong><small>View your schedule</small></span><Icon name="arrow" size={16}/></button>
         </div>
-        <div className="card quick-card">
-          <SectionTitle title="Attendance summary" subtitle="Your saved shift attendance records from the last 30 days."/>
+      </section>
+
+      <section className="student-metrics-section">
+        <div className="student-section-heading"><div><h2>Attendance at a glance</h2><p>Your recorded attendance over the last 30 days.</p></div><Action variant="ghost" compact onClick={() => navigate("Session History")}>Full history <Icon name="arrow" size={14}/></Action></div>
+        <div className="student-metric-grid">
+          <div className="student-metric-card"><span className="student-metric-icon metric-blue"><Icon name="chart" size={18}/></span><div><small>Attendance rate</small><strong>{attendanceRate}</strong><span>Present and late records</span></div></div>
+          <div className="student-metric-card"><span className="student-metric-icon metric-green"><Icon name="calendar" size={18}/></span><div><small>Attendance records</small><strong>{studentAttendance.length}</strong><span>Saved in the last 30 days</span></div></div>
+          <div className="student-metric-card"><span className="student-metric-icon metric-coral"><Icon name="clock" size={18}/></span><div><small>Assigned shifts</small><strong>{studentShifts.length}</strong><span>Currently active assignments</span></div></div>
+        </div>
+      </section>
+
+      <div className="student-dashboard-columns">
+        <section className="card quick-card" id="student-my-shifts">
+          <SectionTitle title="My shifts" subtitle="Your current training schedule." action={<Action variant="ghost" compact onClick={() => navigate("My Profile")}>Profile <Icon name="arrow" size={14}/></Action>}/>
+          {studentWorkspaceLoading ? <div className="data-note">Loading shifts…</div> :
+            studentShifts.length ? studentShifts.map(shift => <div className="student-shift-list-row" key={shift.id}><div><strong>{shift.name}</strong><span>{formatOperatingDays(shift.operating_days)}</span></div><strong>{shift.suggested_start_time && shift.suggested_end_time ? formatShiftTime(shift.suggested_start_time) + " – " + formatShiftTime(shift.suggested_end_time) : "Hours not set"}</strong></div>) :
+            <div className="data-note">No active shifts are assigned to your account.</div>}
+        </section>
+        <section className="card quick-card">
+          <SectionTitle title="Attendance breakdown" subtitle="Your records by attendance status."/>
           {(["present", "late", "absent", "excused"] as const).map(status =>
-            <div className="dashboard-stat-row" key={status}>
-              <span>{status.charAt(0).toUpperCase() + status.slice(1)}</span>
-              <strong>{studentAttendance.filter(row => row.attendance_status === status).length}</strong>
-            </div>)}
-          <Quick icon="clock" title="Attendance history" detail="Review your previous shift attendance" action="Open" onClick={() => navigate("Session History")}/>
-        </div>
+            <div className="student-attendance-row" key={status}><span><i className={"attendance-dot attendance-dot-" + status}/>{status.charAt(0).toUpperCase() + status.slice(1)}</span><strong>{studentAttendance.filter(row => row.attendance_status === status).length}</strong></div>)}
+        </section>
       </div>
 
-      <div className="card quick-card">
-        <SectionTitle title="Recent attendance activity" subtitle="Your latest recorded shift check-ins." action={<Action variant="ghost" compact onClick={() => navigate("Session History")}>View history <Icon name="arrow" size={15}/></Action>}/>
+      <section className="card quick-card student-activity-card">
+        <SectionTitle title="Recent attendance activity" subtitle="Your latest saved attendance records." action={<Action variant="ghost" compact onClick={() => navigate("Session History")}>View history <Icon name="arrow" size={14}/></Action>}/>
         {studentWorkspaceLoading ? <div className="data-note">Loading recent attendance…</div> :
           studentAttendance.length === 0 ? <div className="data-note">No attendance records have been saved yet. Your check-ins will appear here.</div> :
-          <div className="super-admin-activity-list">
-            {studentAttendance.slice(0, 5).map(record => <div className="super-admin-activity-item" key={record.id}>
-              <span className={record.attendance_status === "present" || record.attendance_status === "late" ? "super-admin-activity-icon is-success" : "super-admin-activity-icon is-alert"}><Icon name={record.attendance_status === "present" || record.attendance_status === "late" ? "check" : "clock"} size={15}/></span>
-              <div className="super-admin-activity-copy">
-                <strong>{record.training_shifts?.name || "Assigned shift"} · {record.attendance_status.charAt(0).toUpperCase() + record.attendance_status.slice(1)}</strong>
-                <span>{new Date(record.attendance_date + "T00:00:00").toLocaleDateString("en-NG", { dateStyle: "medium" })}{record.check_in_at ? " · " + new Date(record.check_in_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
-              </div>
-              <Badge tone={record.attendance_status === "present" ? "success" : record.attendance_status === "late" ? "warning" : "neutral"}>{record.check_in_method?.replaceAll("_", " ") || "Recorded"}</Badge>
-            </div>)}
-          </div>}
-      </div>
+          <div className="super-admin-activity-list">{studentAttendance.slice(0, 5).map(record => <div className="super-admin-activity-item" key={record.id}>
+            <span className={record.attendance_status === "present" || record.attendance_status === "late" ? "super-admin-activity-icon is-success" : "super-admin-activity-icon is-alert"}><Icon name={record.attendance_status === "present" || record.attendance_status === "late" ? "check" : "clock"} size={15}/></span>
+            <div className="super-admin-activity-copy"><strong>{record.training_shifts?.name || "Assigned shift"} · {record.attendance_status.charAt(0).toUpperCase() + record.attendance_status.slice(1)}</strong><span>{new Date(record.attendance_date + "T00:00:00").toLocaleDateString("en-NG", { dateStyle: "medium" })}{record.check_in_at ? " · " + new Date(record.check_in_at).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" }) : ""}</span></div>
+            <Badge tone={record.attendance_status === "present" ? "success" : record.attendance_status === "late" ? "warning" : "neutral"}>{record.check_in_method?.replaceAll("_", " ") || "Recorded"}</Badge>
+          </div>)}</div>}
+      </section>
 
       <AnnouncementDashboardPreview navigate={navigate}/>
       {studentPopup && <div className="modal-backdrop" role="presentation"><div className="modal compact-modal announcement-detail-modal" role="dialog" aria-modal="true" aria-labelledby="student-dashboard-popup-title">
         <div className="modal__head"><div><span className="section-title__main" id="student-dashboard-popup-title">{studentPopup.kind === "announcement" ? studentPopup.item.subject : studentPopup.item.title}</span><span>{studentPopup.kind === "announcement" ? "From " + studentPopup.item.sender_name : studentPopup.item.category} · {new Date(studentPopup.item.created_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</span></div><span className="announcement-preview-icon"><Icon name="bell" size={17}/></span></div>
         <div className="announcement-detail-body">{studentPopup.kind === "announcement" ? studentPopup.item.body : studentPopup.item.message}</div>
-        <div className="modal__actions"><Action variant="secondary" onClick={async () => { const popup = studentPopup; setStudentPopup(null); try { if (popup.kind === "announcement") await markAnnouncementRead(popup.item.recipient_id); else await dismissInstitutionNotificationPopup(popup.item.id); } finally { setStudentPopupRefresh(value => value + 1); } }}>Dismiss</Action><Action onClick={() => { setStudentPopup(null); navigate("Notifications"); }}>View notifications</Action></div>
+        <div className="modal__actions">
+          <Action variant="secondary" onClick={async () => { const popup = studentPopup; setStudentPopup(null); try { if (popup.kind === "announcement") await markAnnouncementRead(popup.item.recipient_id); else await dismissInstitutionNotificationPopup(popup.item.id); } finally { setStudentPopupRefresh(value => value + 1); } }}>Dismiss</Action>
+          <Action onClick={async () => { const popup = studentPopup; setStudentPopup(null); try { if (popup.kind === "announcement") await markAnnouncementRead(popup.item.recipient_id); else await dismissInstitutionNotificationPopup(popup.item.id); } finally { setStudentPopupRefresh(value => value + 1); navigate("Notifications"); } }}>View notifications</Action>
+        </div>
       </div></div>}
-      <div className="card quick-card">
-        <SectionTitle title="Stay up to date" subtitle="Keep track of important messages from your institution."/>
-        <Quick icon="bell" title="Notifications" detail="View messages, updates and announcements from the institution." action="Open" onClick={() => navigate("Notifications")}/>
-      </div>
     </>;
   }
   if (isLiveAccount && role === "Instructor") {
