@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "./ui";
 import { listMyAnnouncementInbox, type AnnouncementInboxItem } from "../src/services/announcementService";
+import { listMyInstitutionNotifications, type InstitutionNotification } from "../src/services/notificationService";
 
 type Props = { navigate: (page: string) => void };
 
@@ -10,18 +11,26 @@ function formatTime(value: string) {
 
 export default function AnnouncementNotificationBell({ navigate }: Props) {
   const [items, setItems] = useState<AnnouncementInboxItem[]>([]);
+  const [attendanceItems, setAttendanceItems] = useState<InstitutionNotification[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const unreadCount = useMemo(() => items.filter(item => !item.read_at).length, [items]);
+  const unreadCount = useMemo(() => items.filter(item => !item.read_at).length + attendanceItems.filter(item => !item.read_at).length, [items, attendanceItems]);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       try {
         setLoading(true);
-        const records = await listMyAnnouncementInbox();
-        if (active) { setItems(records); setError(""); }
+        const [records, attendance] = await Promise.all([
+          listMyAnnouncementInbox(),
+          listMyInstitutionNotifications(),
+        ]);
+        if (active) {
+          setItems(records);
+          setAttendanceItems(attendance.filter(item => item.category === "Attendance"));
+          setError("");
+        }
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : "Announcements could not be loaded.");
       } finally {
@@ -51,13 +60,21 @@ export default function AnnouncementNotificationBell({ navigate }: Props) {
       {error && <div className="notification-inline-error">{error}</div>}
       <div className="notification-popover-list">
         {loading && items.length === 0 ? <div className="notification-empty">Loading announcements…</div> :
-          items.length === 0 ? <div className="notification-empty"><Icon name="mail" size={22}/><strong>No announcements yet</strong><span>Messages from your academy will appear here.</span></div> :
-          items.slice(0, 8).map(item => <button type="button" className={`notification-popover-item ${item.read_at ? "is-read" : "is-unread"}`} key={item.recipient_id}
-            onClick={() => { setOpen(false); navigate("Notifications"); }}>
-            <span className="notification-priority-dot priority-info"/>
-            <span className="notification-popover-copy"><strong>{item.subject}</strong><span>{item.body.replace(/\s+/g, " ").slice(0, 115)}{item.body.length > 115 ? "…" : ""}</span><small>From {item.sender_name} · {formatTime(item.created_at)}</small></span>
-            {!item.read_at && <span className="notification-unread-dot"/>}
-          </button>)}
+          items.length === 0 && attendanceItems.length === 0 ? <div className="notification-empty"><Icon name="mail" size={22}/><strong>No notifications yet</strong><span>Attendance updates and academy messages will appear here.</span></div> :
+          <>
+            {attendanceItems.slice(0, 5).map(item => <button type="button" className={`notification-popover-item ${item.read_at ? "is-read" : "is-unread"}`} key={item.id}
+              onClick={() => { setOpen(false); navigate("Notifications"); }}>
+              <span className="notification-priority-dot priority-warning"/>
+              <span className="notification-popover-copy"><strong>{item.title}</strong><span>{item.message.slice(0, 115)}{item.message.length > 115 ? "…" : ""}</span><small>Attendance · {formatTime(item.created_at)}</small></span>
+              {!item.read_at && <span className="notification-unread-dot"/>}
+            </button>)}
+            {items.slice(0, 5).map(item => <button type="button" className={`notification-popover-item ${item.read_at ? "is-read" : "is-unread"}`} key={item.recipient_id}
+              onClick={() => { setOpen(false); navigate("Notifications"); }}>
+              <span className="notification-priority-dot priority-info"/>
+              <span className="notification-popover-copy"><strong>{item.subject}</strong><span>{item.body.replace(/\s+/g, " ").slice(0, 115)}{item.body.length > 115 ? "…" : ""}</span><small>From {item.sender_name} · {formatTime(item.created_at)}</small></span>
+              {!item.read_at && <span className="notification-unread-dot"/>}
+            </button>)}
+          </>}
       </div>
       <div className="notification-popover-foot"><button type="button" onClick={() => { setOpen(false); navigate("Notifications"); }}>Open notification centre <Icon name="arrow" size={13}/></button></div>
     </div>}
