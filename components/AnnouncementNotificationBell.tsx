@@ -62,7 +62,7 @@ export default function AnnouncementNotificationBell({ navigate }: Props) {
     </button>
     {open && <div className="notification-popover" role="dialog" aria-label="Your announcements">
       <div className="notification-popover-head">
-        <div><strong>Announcements</strong><span>{unreadCount ? `${unreadCount} unread messages` : "You're all caught up"}</span></div>
+        <div><strong>Notifications</strong><span>{unreadCount ? `${unreadCount} unread updates` : "You're all caught up"}</span></div>
         <button type="button" onClick={() => { setOpen(false); navigate("Notifications"); }}>View all</button>
       </div>
       {error && <div className="notification-inline-error">{error}</div>}
