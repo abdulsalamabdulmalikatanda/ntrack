@@ -27,13 +27,13 @@ export default function LiveMyDevicesPage() {
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
+    try { setDevices(await listMyRegisteredDevices()); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load your registered devices."); }
     try {
-      const [registeredDevices, locations] = await Promise.all([listMyRegisteredDevices(), listStudentAttendanceLocations()]);
-      setDevices(registeredDevices);
-      setAttendanceLocations(locations);
+      setAttendanceLocations(await listStudentAttendanceLocations());
       setLocationsError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load your registered devices.");
+      setLocationsError(cause instanceof Error ? cause.message : "Unable to load institution attendance locations.");
     } finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
