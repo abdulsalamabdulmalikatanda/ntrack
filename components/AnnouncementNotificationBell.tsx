@@ -12,10 +12,11 @@ function formatTime(value: string) {
 export default function AnnouncementNotificationBell({ navigate }: Props) {
   const [items, setItems] = useState<AnnouncementInboxItem[]>([]);
   const [attendanceItems, setAttendanceItems] = useState<InstitutionNotification[]>([]);
+  const [supportItems, setSupportItems] = useState<InstitutionNotification[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const unreadCount = useMemo(() => items.filter(item => !item.read_at).length + attendanceItems.filter(item => !item.read_at).length, [items, attendanceItems]);
+  const unreadCount = useMemo(() => items.filter(item => !item.read_at).length + attendanceItems.filter(item => !item.read_at).length + supportItems.filter(item => !item.read_at).length, [items, attendanceItems, supportItems]);
 
   useEffect(() => {
     let active = true;
@@ -29,6 +30,7 @@ export default function AnnouncementNotificationBell({ navigate }: Props) {
         if (active) {
           setItems(records);
           setAttendanceItems(attendance.filter(item => item.category === "Attendance"));
+          setSupportItems(attendance.filter(item => item.category === "Support"));
           setError("");
         }
       } catch (cause) {
@@ -53,7 +55,7 @@ export default function AnnouncementNotificationBell({ navigate }: Props) {
   return <div className="notification-center">
     <button className={`icon-action notification-bell ${open ? "is-open" : ""}`} type="button"
       onClick={() => setOpen(value => !value)}
-      aria-label={unreadCount ? `${unreadCount} unread announcements` : "Open announcements"}
+      aria-label={unreadCount ? `${unreadCount} unread notifications` : "Open notifications"}
       aria-expanded={open}>
       <Icon name="bell"/>
       {unreadCount > 0 && <span className="notification-count">{unreadCount > 99 ? "99+" : unreadCount}</span>}
@@ -65,9 +67,15 @@ export default function AnnouncementNotificationBell({ navigate }: Props) {
       </div>
       {error && <div className="notification-inline-error">{error}</div>}
       <div className="notification-popover-list">
-        {loading && items.length === 0 ? <div className="notification-empty">Loading announcements…</div> :
-          items.length === 0 && attendanceItems.length === 0 ? <div className="notification-empty"><Icon name="mail" size={22}/><strong>No notifications yet</strong><span>Attendance updates and academy messages will appear here.</span></div> :
+        {loading && items.length === 0 ? <div className="notification-empty">Loading notifications…</div> :
+          items.length === 0 && attendanceItems.length === 0 && supportItems.length === 0 ? <div className="notification-empty"><Icon name="mail" size={22}/><strong>No notifications yet</strong><span>Attendance updates and academy messages will appear here.</span></div> :
           <>
+            {supportItems.slice(0, 5).map(item => <button type="button" className={"notification-popover-item " + (item.read_at ? "is-read" : "is-unread")} key={item.id}
+              onClick={() => { setOpen(false); navigate("Notifications"); }}>
+              <span className="notification-priority-dot priority-info"/>
+              <span className="notification-popover-copy"><strong>{item.title}</strong><span>{item.message.slice(0, 115)}{item.message.length > 115 ? "…" : ""}</span><small>Help &amp; Support · {formatTime(item.created_at)}</small></span>
+              {!item.read_at && <span className="notification-unread-dot"/>}
+            </button>)}
             {attendanceItems.slice(0, 5).map(item => <button type="button" className={`notification-popover-item ${item.read_at ? "is-read" : "is-unread"}`} key={item.id}
               onClick={() => { setOpen(false); navigate("Notifications"); }}>
               <span className="notification-priority-dot priority-warning"/>
