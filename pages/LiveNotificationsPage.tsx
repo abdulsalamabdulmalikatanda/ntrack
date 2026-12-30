@@ -14,6 +14,7 @@ export default function LiveNotificationsPage({ role }: Props) {
   const [items, setItems] = useState<AwardAdminNotification[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementInboxItem[]>([]);
   const [attendanceNotifications, setAttendanceNotifications] = useState<InstitutionNotification[]>([]);
+  const [awardCertificateNotifications, setAwardCertificateNotifications] = useState<InstitutionNotification[]>([]);
   const [supportNotifications, setSupportNotifications] = useState<InstitutionNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,16 +42,17 @@ export default function LiveNotificationsPage({ role }: Props) {
         ]);
         setAnnouncements(messages);
         setAttendanceNotifications(institutionItems.filter(item => item.category === "Attendance"));
+        setAwardCertificateNotifications(institutionItems.filter(item => item.category === "Awards"));
         setSupportNotifications(institutionItems.filter(item => item.category === "Support"));
       }
     } catch (cause) {
-      setItems([]); setAnnouncements([]); setAttendanceNotifications([]); setSupportNotifications([]);
+      setItems([]); setAnnouncements([]); setAttendanceNotifications([]); setAwardCertificateNotifications([]); setSupportNotifications([]);
       setError(cause instanceof Error ? cause.message : "Unable to load notifications.");
     } finally { setLoading(false); }
   }, [supportedRole]);
   useEffect(() => { void load(); }, [load]);
 
-  const unread = supportedRole ? items.filter(item => !item.read_at).length + supportNotifications.filter(item => !item.read_at).length : announcements.filter(item => !item.read_at).length + attendanceNotifications.filter(item => !item.read_at).length + supportNotifications.filter(item => !item.read_at).length;
+  const unread = supportedRole ? items.filter(item => !item.read_at).length + supportNotifications.filter(item => !item.read_at).length : announcements.filter(item => !item.read_at).length + attendanceNotifications.filter(item => !item.read_at).length + awardCertificateNotifications.filter(item => !item.read_at).length + supportNotifications.filter(item => !item.read_at).length;
   const filtered = useMemo(() => items.filter(item =>
     (filter === "all" || (filter === "unread" ? !item.read_at : !!item.read_at)) &&
     (item.title + " " + item.message).toLowerCase().includes(query.toLowerCase())
@@ -63,6 +65,10 @@ export default function LiveNotificationsPage({ role }: Props) {
     (filter === "all" || (filter === "unread" ? !item.read_at : !!item.read_at)) &&
     (item.title + " " + item.message).toLowerCase().includes(query.toLowerCase())
   ), [attendanceNotifications, filter, query]);
+  const filteredAwards = useMemo(() => awardCertificateNotifications.filter(item =>
+    (filter === "all" || (filter === "unread" ? !item.read_at : !!item.read_at)) &&
+    (item.title + " " + item.message).toLowerCase().includes(query.toLowerCase())
+  ), [awardCertificateNotifications, filter, query]);
   const filteredSupport = useMemo(() => supportNotifications.filter(item =>
     (filter === "all" || (filter === "unread" ? !item.read_at : !!item.read_at)) &&
     (item.title + " " + item.message).toLowerCase().includes(query.toLowerCase())
@@ -105,6 +111,18 @@ export default function LiveNotificationsPage({ role }: Props) {
     }
   };
 
+  const openAwardsNotification = async (item: InstitutionNotification) => {
+    if (item.read_at) return;
+    try {
+      await markInstitutionNotificationRead(item.id);
+      const now = new Date().toISOString();
+      setAwardCertificateNotifications(current => current.map(row => row.id === item.id ? { ...row, read_at: now, popup_dismissed_at: now } : row));
+      window.dispatchEvent(new CustomEvent("ntrack:notifications-read"));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to mark award notification as read.");
+    }
+  };
+
   const openSupportNotification = async (item: InstitutionNotification) => {
     if (item.read_at) return;
     try {
@@ -124,6 +142,7 @@ export default function LiveNotificationsPage({ role }: Props) {
       const now = new Date().toISOString();
       setAnnouncements(current => current.map(row => row.read_at ? row : { ...row, read_at: now }));
       setAttendanceNotifications(current => current.map(row => row.read_at ? row : { ...row, read_at: now, popup_dismissed_at: row.popup_dismissed_at ?? now }));
+      setAwardCertificateNotifications(current => current.map(row => row.read_at ? row : { ...row, read_at: now, popup_dismissed_at: row.popup_dismissed_at ?? now }));
       setSupportNotifications(current => current.map(row => row.read_at ? row : { ...row, read_at: now, popup_dismissed_at: row.popup_dismissed_at ?? now }));
       window.dispatchEvent(new CustomEvent("ntrack:notifications-read"));
     } catch (cause) {
@@ -146,7 +165,7 @@ export default function LiveNotificationsPage({ role }: Props) {
   if (!supportedRole) return <>
     <div className="hero-row"><div><span className="page-title">Notifications</span><span className="page-subtitle">Announcements and important attendance updates from your academy.</span></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Action variant="secondary" icon="clock" disabled={loading} onClick={()=>void load()}>{loading?"Refreshing…":"Refresh"}</Action><Action variant="secondary" disabled={saving||unread===0} onClick={()=>void markAllStudentInstructor()}>{saving?"Saving…":"Mark all as read"}</Action></div></div>
     <div className="status-banner"><Icon name="shield"/><div><strong>Your institution inbox</strong><span>Only announcements addressed to your account are shown here. Open a message to read it and clear its unread status.</span></div><Badge tone="success">Live inbox</Badge></div>
-    <div className="staff-account-summary"><div><strong>{announcements.length+attendanceNotifications.length}</strong><span>Total notifications</span></div><div><strong>{unread}</strong><span>Unread</span></div><div><strong>{announcements.length+attendanceNotifications.length-unread}</strong><span>Read</span></div><div><strong>{filteredAnnouncements.length+filteredAttendance.length}</strong><span>Showing</span></div></div>
+    <div className="staff-account-summary"><div><strong>{announcements.length+attendanceNotifications.length+awardCertificateNotifications.length}</strong><span>Total notifications</span></div><div><strong>{unread}</strong><span>Unread</span></div><div><strong>{announcements.length+attendanceNotifications.length+awardCertificateNotifications.length-unread}</strong><span>Read</span></div><div><strong>{filteredAnnouncements.length+filteredAttendance.length+filteredAwards.length}</strong><span>Showing</span></div></div>
     <div className="toolbar card"><div className="search editable"><Icon name="search" size={17}/><input aria-label="Search notifications" placeholder="Search announcements and attendance…" value={query} onChange={event=>setQuery(event.target.value)}/></div><select className="field__control" value={filter} onChange={event=>setFilter(event.target.value as typeof filter)} aria-label="Notification read status"><option value="all">All notifications</option><option value="unread">Unread</option><option value="read">Read</option></select></div>
     {error&&<div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
     <div className="card notification-list">
@@ -167,6 +186,17 @@ export default function LiveNotificationsPage({ role }: Props) {
          <span className="announcement-inbox-icon"><Icon name="calendar"/></span>
          <span className="announcement-inbox-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{formatTime(item.created_at)}</small></span>
          <Badge tone={item.read_at?"neutral":"warning"}>{item.read_at?"Read":"Unread"}</Badge>
+         {!item.read_at&&<span className="announcement-inbox-dot"/>}
+       </button>)}
+    </div>
+    <div className="card notification-list" style={{marginTop:16}}>
+      <div style={{padding:"16px 18px 8px"}}><strong>Awards &amp; Certificates</strong><p className="page-subtitle">Updates when an attendance award certificate is issued to you.</p></div>
+      {loading ? <StateBlock icon="bell" title="Loading award updates" detail="Checking your certificate notifications."/> :
+       filteredAwards.length===0 ? <StateBlock icon="award" title={awardCertificateNotifications.length===0?"No award updates":"No matching award updates"} detail={awardCertificateNotifications.length===0?"A notification will appear here when a certificate is issued to you.":"Try another search or read-status filter."}/> :
+       filteredAwards.map(item=><button type="button" className={"announcement-inbox-row " + (item.read_at ? "is-read" : "is-unread")} key={item.id} onClick={()=>void openAwardsNotification(item)}>
+         <span className="announcement-inbox-icon"><Icon name="award"/></span>
+         <span className="announcement-inbox-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{formatTime(item.created_at)}</small></span>
+         <Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>
          {!item.read_at&&<span className="announcement-inbox-dot"/>}
        </button>)}
     </div>
