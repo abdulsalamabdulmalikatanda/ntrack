@@ -391,7 +391,7 @@ function CertificatePreview({ certificate, onClose }: { certificate: Certificate
         <div className="certificate__details">
           <div><span>STUDENT ID</span><strong>{studentNumber}</strong></div>
           <div><span>AWARD BASIS</span><strong>{course}</strong></div>
-          <div><span>ATTENDANCE GROUP</span><strong>{section}</strong></div>
+          <div><span>SHIFT</span><strong>{section}</strong></div>
           <div><span>AWARD PERIOD</span><strong>{period}</strong></div>
           <div><span>ATTENDANCE</span><strong>{certificate.attendance_percentage === null ? "—" : Number(certificate.attendance_percentage).toFixed(1) + "%"}</strong></div>
           {snapshot.on_time_percentage !== undefined && <div><span>ON-TIME ATTENDANCE</span><strong>{Number(snapshot.on_time_percentage).toFixed(1)}%</strong></div>}
