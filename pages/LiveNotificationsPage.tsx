@@ -175,7 +175,7 @@ export default function LiveNotificationsPage({ role }: Props) {
       {loading ? <StateBlock icon="bell" title="Loading support updates" detail="Checking your support notifications."/> :
        filteredSupport.length===0 ? <StateBlock icon="mail" title={supportNotifications.length===0?"No support updates":"No matching support updates"} detail={supportNotifications.length===0?"Replies and request status changes will appear here.":"Try another search or read-status filter."}/> :
        filteredSupport.map(item=><button type="button" className={"announcement-inbox-row " + (item.read_at ? "is-read" : "is-unread")} key={item.id} onClick={()=>void openSupportNotification(item)}>
-         <span className="announcement-inbox-icon"><Icon name="message-circle"/></span>
+         <span className="announcement-inbox-icon"><Icon name="mail"/></span>
          <span className="announcement-inbox-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{formatTime(item.created_at)}</small></span>
          <Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>
          {!item.read_at&&<span className="announcement-inbox-dot"/>}
@@ -202,7 +202,7 @@ export default function LiveNotificationsPage({ role }: Props) {
       {loading ? <StateBlock icon="bell" title="Loading support updates" detail="Checking your institution support notifications."/> :
        filteredSupport.length===0 ? <StateBlock icon="mail" title={supportNotifications.length===0?"No support updates":"No matching support updates"} detail={supportNotifications.length===0?"New student support requests will appear here.":"Try another search or read-status filter."}/> :
        filteredSupport.map(item=><button type="button" className={"announcement-inbox-row " + (item.read_at ? "is-read" : "is-unread")} key={item.id} onClick={()=>void openSupportNotification(item)}>
-         <span className="announcement-inbox-icon"><Icon name="message-circle"/></span>
+         <span className="announcement-inbox-icon"><Icon name="mail"/></span>
          <span className="announcement-inbox-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{formatTime(item.created_at)}</small></span>
          <Badge tone={item.read_at?"neutral":"info"}>{item.read_at?"Read":"Unread"}</Badge>
          {!item.read_at&&<span className="announcement-inbox-dot"/>}
