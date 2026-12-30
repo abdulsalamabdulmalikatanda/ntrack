@@ -32,7 +32,12 @@ function formatMinute(value: number) {
   const normalized = ((value % 1440) + 1440) % 1440;
   return displayTime(`${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(normalized % 60).padStart(2, "0")}`);
 }
-function getInstitutionDate(timezone: string) {\n  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());\n  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));\n  return `${values.year}-${values.month}-${values.day}`;\n}\nfunction getInstitutionClock(timezone: string) {
+function getInstitutionDate(timezone: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+function getInstitutionClock(timezone: string) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: timezone, weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).formatToParts(new Date());
@@ -219,7 +224,9 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
       <div className="student-checkin-sections">
         {orderedShifts.map(shift => {
           const schedule = getScheduleState(shift, timezone, earlyMinutes);
-          const recorded = attendanceByShift[shift.id];\n          const isAbsent = recorded?.status === "absent";\n          const isExcused = recorded?.status === "excused";
+          const recorded = attendanceByShift[shift.id];
+          const isAbsent = recorded?.status === "absent";
+          const isExcused = recorded?.status === "excused";
           const isBusy = busyShiftId === shift.id;
           return <section className="card student-checkin-section-card" key={shift.id}>
             <div className="student-checkin-section-top">
@@ -236,8 +243,8 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
               <div><span>Late window after closing</span><strong>{shift.late_window_minutes == null ? "Not set" : `${shift.late_window_minutes} minutes`}</strong></div>
             </div>
             <div className={`student-checkin-schedule student-checkin-schedule--${schedule.tone}`}>
-              <strong>{recorded ? "Successfully recorded" : !shift.isAssigned ? "This section is not assigned to your account" : schedule.label}</strong>
-              <span>{recorded || (!shift.isAssigned ? "You can view this section, but only students assigned to it can mark attendance." : schedule.detail)} {!recorded && `Times shown in institution timezone: ${timezone}.`}</span>
+              <strong>{recorded ? (isAbsent ? "Attendance finalised as absent" : isExcused ? "Attendance excused" : "Successfully recorded") : !shift.isAssigned ? "This section is not assigned to your account" : schedule.label}</strong>
+              <span>{recorded?.message || (!shift.isAssigned ? "You can view this section, but only students assigned to it can mark attendance." : schedule.detail)} {!recorded && `Times shown in institution timezone: ${timezone}.`}</span>
             </div>
             {recorded && <div className={`form-message ${isAbsent ? "error" : "success"}`} role="status">{recorded.message}</div>}
             <Action disabled={!shift.isAssigned || !schedule.canCheckIn || Boolean(busyShiftId) || Boolean(recorded)} onClick={() => void checkIn(shift)}>
