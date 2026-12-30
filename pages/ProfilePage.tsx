@@ -371,17 +371,6 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
       </section>
 
       <section className="card profile-card profile-card--account">
-        <div className="section-title"><div><span className="section-title__main">Account information</span><span className="section-title__sub">Verified details from your institutional record.</span></div></div>
-        <div className="profile-account-grid">
-          <div><span>Account role</span><strong>{roleLabels[role]}</strong></div>
-          <div><span>Member since</span><strong>{new Date(profile.created_at).toLocaleDateString()}</strong></div>
-          <div><span>Account status</span><strong>{status}</strong></div>
-          {profile.department && <div><span>Department</span><strong>{profile.department}</strong></div>}
-
-        </div>
-      </section>
-
-      <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
         <form className="profile-security-form" onSubmit={changePassword}>
           {!hasPassword && <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>You signed in with Google and do not have a password set yet. Create one below; you do not need to enter a current password.</span></div>}
@@ -395,7 +384,18 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
           <button className="action action--secondary" type="button" onClick={() => void signOutOtherSessions()} disabled={sessionBusy}>{sessionBusy ? "Signing out…" : "Sign out other sessions"}</button>
         </div>
         {securityMessage && <div className="profile-success" role="status">{securityMessage}</div>}
+      </section>      <section className="card profile-card profile-card--account">
+        <div className="section-title"><div><span className="section-title__main">Account information</span><span className="section-title__sub">Verified details from your institutional record.</span></div></div>
+        <div className="profile-account-grid">
+          <div><span>Account role</span><strong>{roleLabels[role]}</strong></div>
+          <div><span>Member since</span><strong>{new Date(profile.created_at).toLocaleDateString()}</strong></div>
+          <div><span>Account status</span><strong>{status}</strong></div>
+          {profile.department && <div><span>Department</span><strong>{profile.department}</strong></div>}
+
+        </div>
       </section>
+
+
 
       {role === "Super Admin" && <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Governance access</span><span className="section-title__sub">Your highest-level institutional administration responsibilities.</span></div></div>
