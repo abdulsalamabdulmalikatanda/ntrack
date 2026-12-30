@@ -129,6 +129,9 @@ export type OrganisationNotificationPreferences = {
   student_approved: boolean;
   student_rejected: boolean;
   student_absence: boolean;
+  support_ticket_created: boolean;
+  support_ticket_reply: boolean;
+  support_ticket_status_changed: boolean;
 };
 
 export async function getOrganisationNotificationPreferences(): Promise<OrganisationNotificationPreferences> {
@@ -138,6 +141,9 @@ export async function getOrganisationNotificationPreferences(): Promise<Organisa
     student_approved: true,
     student_rejected: true,
     student_absence: true,
+    support_ticket_created: true,
+    support_ticket_reply: true,
+    support_ticket_status_changed: true,
   };
   for (const row of (data ?? []) as Array<{ event_type: keyof OrganisationNotificationPreferences; enabled: boolean }>) {
     if (row.event_type in result) result[row.event_type] = row.enabled;
