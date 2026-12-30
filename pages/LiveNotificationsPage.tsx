@@ -111,9 +111,9 @@ export default function LiveNotificationsPage({ role }: Props) {
     <div className="card notification-list" style={{marginTop:16}}>
       <div style={{padding:"16px 18px 8px"}}><strong>Attendance notifications</strong><p className="page-subtitle">Important updates about your shift attendance.</p></div>
       {loading ? <StateBlock icon="bell" title="Loading attendance updates" detail="Checking your attendance notifications."/> :
-       attendanceNotifications.length===0 ? <StateBlock icon="calendar-check" title="No attendance alerts" detail="Absence and other attendance updates will appear here."/> :
+       attendanceNotifications.length===0 ? <StateBlock icon="calendar" title="No attendance alerts" detail="Absence and other attendance updates will appear here."/> :
        attendanceNotifications.map(item=><button type="button" className={`announcement-inbox-row ${item.read_at ? "is-read" : "is-unread"}`} key={item.id} onClick={()=>void openAttendanceNotification(item)}>
-         <span className="announcement-inbox-icon"><Icon name="calendar-x"/></span>
+         <span className="announcement-inbox-icon"><Icon name="calendar"/></span>
          <span className="announcement-inbox-copy"><strong>{item.title}</strong><span>{item.message}</span><small>{formatTime(item.created_at)}</small></span>
          <Badge tone={item.read_at?"neutral":"warning"}>{item.read_at?"Read":"Unread"}</Badge>
          {!item.read_at&&<span className="announcement-inbox-dot"/>}
