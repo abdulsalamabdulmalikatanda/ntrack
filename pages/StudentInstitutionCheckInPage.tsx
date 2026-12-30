@@ -85,7 +85,12 @@ function getBrowserLocation(): Promise<GeolocationPosition> {
 }
 
 function friendlyCheckInError(cause: unknown) {
-  const message = cause instanceof Error ? cause.message : "";
+  // Supabase/PostgREST errors are plain objects, not always native Error instances.
+  const message = cause instanceof Error
+    ? cause.message
+    : cause && typeof cause === "object" && "message" in cause && typeof (cause as { message?: unknown }).message === "string"
+      ? (cause as { message: string }).message
+      : "";
   if (/outside the approved institution attendance area/i.test(message)) return "You appear to be outside the institution's approved attendance area. Move to the institution and try again.";
   if (/approved device|registered device/i.test(message)) return "This device is not approved for your account. Open My Devices or contact the institution administrator for help.";
   if (/already been recorded/i.test(message)) return "Your attendance for this section has already been recorded today.";
