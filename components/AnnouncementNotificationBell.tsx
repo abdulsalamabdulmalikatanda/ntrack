@@ -40,8 +40,14 @@ export default function AnnouncementNotificationBell({ navigate }: Props) {
     void load();
     const refreshAfterRead = () => { void load(); };
     window.addEventListener("ntrack:announcements-read", refreshAfterRead);
+    window.addEventListener("ntrack:notifications-read", refreshAfterRead);
     const interval = window.setInterval(() => { void load(); }, 30000);
-    return () => { active = false; window.clearInterval(interval); window.removeEventListener("ntrack:announcements-read", refreshAfterRead); };
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("ntrack:announcements-read", refreshAfterRead);
+      window.removeEventListener("ntrack:notifications-read", refreshAfterRead);
+    };
   }, []);
 
   return <div className="notification-center">
