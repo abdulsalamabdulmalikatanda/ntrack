@@ -9,6 +9,19 @@ import AnnouncementDashboardPreview from "../components/AnnouncementDashboardPre
 import { listMyAnnouncementInbox, markAnnouncementRead, type AnnouncementInboxItem } from "../src/services/announcementService";
 import { listMyInstitutionNotifications, dismissInstitutionNotificationPopup, type InstitutionNotification } from "../src/services/notificationService";
 
+function getInstitutionDate(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(date);
+  const part = (type: string) => parts.find(item => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function getInstitutionDayNumber(date: Date) {
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Lagos", weekday: "short" }).format(date);
+  return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(weekday) + 1;
+}
+
 const sessionRows = [
   ["CSC-201", "Computer Studies", "Today · 09:00", "34 / 42", "In progress"],
   ["BUS-105", "Business Fundamentals", "Today · 11:00", "0 / 38", "Scheduled"],
@@ -115,19 +128,17 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       const uniqueShifts = [...new Map(shiftRows.map(shift => [shift.id, shift])).values()]
         .sort((a, b) => a.sort_order - b.sort_order);
 
-      const now = new Date();
-      const since = new Date(now.getTime() - 29 * 86400000);
-      const dateString = (date: Date) => [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0"),
-      ].join("-");
+      // Attendance dates are stored in the institution's Africa/Lagos timezone.
+      const todayDate = getInstitutionDate(new Date());
+      const since = new Date(`${todayDate}T00:00:00.000Z`);
+      since.setUTCDate(since.getUTCDate() - 29);
+      const sinceDate = since.toISOString().slice(0, 10);
       const { data: attendance, error: attendanceError } = await supabase
         .from("shift_attendance_records")
         .select("id,attendance_date,attendance_status,check_in_at,check_in_method,training_shifts!inner(name)")
         .eq("student_profile_id", auth.user.id)
-        .gte("attendance_date", dateString(since))
-        .lte("attendance_date", dateString(now))
+        .gte("attendance_date", sinceDate)
+        .lte("attendance_date", todayDate)
         .order("attendance_date", { ascending: false })
         .order("check_in_at", { ascending: false });
       if (attendanceError) throw attendanceError;
@@ -274,7 +285,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       : !studentProfile.is_active ? "Inactive"
       : studentProfile.approval_status === "approved" ? "Active"
       : studentProfile.approval_status.replaceAll("_", " ");
-    const today = dashboardNow.getDay() || 7;
+    const today = getInstitutionDayNumber(dashboardNow);
     const todayShifts = studentShifts.filter(shift => shift.operating_days?.includes(today));
     const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     const formatShiftTime = (value: string | null) => {
@@ -290,8 +301,8 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     return <>
       <div className="hero-row student-dashboard-hero">
         <div>
-          <span className="page-title">{dashboardNow.getHours() < 12 ? "Good morning" : dashboardNow.getHours() < 17 ? "Good afternoon" : "Good evening"}, {firstName}</span>
-          <span className="page-subtitle">Here’s your training overview for {dashboardNow.toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long" })}.</span>
+          <span className="page-title">{Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", hourCycle: "h23" }).format(dashboardNow)) < 12 ? "Good morning" : Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", hourCycle: "h23" }).format(dashboardNow)) < 17 ? "Good afternoon" : "Good evening"}, {firstName}</span>
+          <span className="page-subtitle">Here’s your training overview for {dashboardNow.toLocaleDateString("en-NG", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long" })}.</span>
         </div>
         <div className="hero-actions">
           <Badge tone={studentProfile?.is_active && studentProfile.approval_status === "approved" ? "success" : studentProfile ? "warning" : "neutral"}>{accountStatus}</Badge>
@@ -336,16 +347,14 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       </section>
 
       <div className="student-dashboard-columns">
-        <section className="card quick-card" id="student-my-shifts">
-          <SectionTitle title="My shifts" subtitle="Your current training schedule." action={<Action variant="ghost" compact onClick={() => navigate("My Profile")}>Profile <Icon name="arrow" size={14}/></Action>}/>
-          {studentWorkspaceLoading ? <div className="data-note">Loading shifts…</div> :
-            studentShifts.length ? studentShifts.map(shift => <div className="student-shift-list-row" key={shift.id}><div><strong>{shift.name}</strong><span>{formatOperatingDays(shift.operating_days)}</span></div><strong>{shift.suggested_start_time && shift.suggested_end_time ? formatShiftTime(shift.suggested_start_time) + " – " + formatShiftTime(shift.suggested_end_time) : "Hours not set"}</strong></div>) :
-            <div className="data-note">No active shifts are assigned to your account.</div>}
-        </section>
         <section className="card quick-card">
           <SectionTitle title="Attendance breakdown" subtitle="Your records by attendance status."/>
           {(["present", "late", "absent", "excused"] as const).map(status =>
             <div className="student-attendance-row" key={status}><span><i className={"attendance-dot attendance-dot-" + status}/>{status.charAt(0).toUpperCase() + status.slice(1)}</span><strong>{studentAttendance.filter(row => row.attendance_status === status).length}</strong></div>)}
+        </section>
+        <section className="card quick-card">
+          <SectionTitle title="Need assistance?" subtitle="Get help with your account or training."/>
+          <Quick icon="mail" title="Help & Support" detail="Send a message to your institution's support team." action="Get help" onClick={() => navigate("My Support Requests")}/>
         </section>
       </div>
 
