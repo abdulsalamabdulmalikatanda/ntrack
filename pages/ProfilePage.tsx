@@ -58,6 +58,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
   const [organisation, setOrganisation] = useState<OrganisationRecord | null>(null);
   const [studentShifts, setStudentShifts] = useState<StudentShift[]>([]);
   const [shiftsLoading, setShiftsLoading] = useState(false);
+  const [shiftsError, setShiftsError] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
@@ -136,13 +137,15 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
           .order("assigned_at", { ascending: true });
         if (shiftsError) {
           setStudentShifts([]);
-          setOrgMessage("Your account loaded, but your assigned training shifts could not be retrieved.");
+          setShiftsError("Your assigned training shifts could not be retrieved. Please refresh or contact your institution administrator.");
         } else {
           setStudentShifts((assignments ?? []) as unknown as StudentShift[]);
+          setShiftsError("");
         }
         setShiftsLoading(false);
       } else {
         setStudentShifts([]);
+        setShiftsError("");
         setShiftsLoading(false);
       }
     } catch (cause) {
@@ -409,7 +412,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
       </section>}
       {role === "Student" && <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Training shifts</span><span className="section-title__sub">Your active training section assignments.</span></div></div>
-        {shiftsLoading ? <div className="profile-readonly-note"><Icon name="clock" size={16}/><span>Loading your assigned training shifts…</span></div> : studentShifts.length ? <div className="profile-account-grid">{studentShifts.map((assignment) => { const shift = assignment.shift; const days = shift?.operating_days?.length ? shift.operating_days.map((day) => weekdayLabels[day - 1]).filter(Boolean).join(", ") : "Operating days not set"; return <div key={assignment.id}><span>{shift?.name || "Training section"}</span><strong>{shift?.suggested_start_time || shift?.suggested_end_time ? `${formatShiftTime(shift.suggested_start_time)} – ${formatShiftTime(shift.suggested_end_time)}` : "Hours not set"}</strong><span>{days}</span></div>; })}</div> : <div className="profile-readonly-note"><Icon name="book" size={16}/><span>No active training shift has been assigned to your account yet. Contact your institution administrator if you believe this is incorrect.</span></div>}
+        {shiftsLoading ? <div className="profile-readonly-note"><Icon name="clock" size={16}/><span>Loading your assigned training shifts…</span></div> : shiftsError ? <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>{shiftsError}</span></div> : studentShifts.length ? <div className="profile-account-grid">{studentShifts.map((assignment) => { const shift = assignment.shift; const days = shift?.operating_days?.length ? shift.operating_days.map((day) => weekdayLabels[day - 1]).filter(Boolean).join(", ") : "Operating days not set"; return <div key={assignment.id}><span>{shift?.name || "Training section"}</span><strong>{shift?.suggested_start_time || shift?.suggested_end_time ? `${formatShiftTime(shift.suggested_start_time)} – ${formatShiftTime(shift.suggested_end_time)}` : "Hours not set"}</strong><span>{days}</span></div>; })}</div> : <div className="profile-readonly-note"><Icon name="book" size={16}/><span>No active training shift has been assigned to your account yet. Contact your institution administrator if you believe this is incorrect.</span></div>}
       </section>}
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
