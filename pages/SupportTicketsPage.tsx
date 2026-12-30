@@ -181,7 +181,7 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
             <div style={{borderTop:"1px solid var(--border, #e5e7eb)",margin:"16px 0"}}/>
             <div style={{display:"grid",gap:12,maxHeight:420,overflowY:"auto",paddingRight:3}}>
               {detailLoading ? <StateBlock icon="clock" title="Loading conversation" detail="Retrieving messages for this request."/> :
-                messages.map(item=>{const own = item.sender_profile_id === selected.student?.id; return <div key={item.id} style={{padding:12,borderRadius:12,background:own?"var(--surface-muted, rgba(100,116,139,.08))":"var(--surface, rgba(37,99,235,.07))",border:"1px solid var(--border, #e5e7eb)"}}>
+                messages.map(item=>{const own = item.sender?.role === "student"; return <div key={item.id} style={{padding:12,borderRadius:12,background:own?"var(--surface-muted, rgba(100,116,139,.08))":"var(--surface, rgba(37,99,235,.07))",border:"1px solid var(--border, #e5e7eb)"}}>
                   <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><strong style={{fontSize:12}}>{item.sender?.full_name || (own ? "Student" : "Institution support")}</strong><span style={{fontSize:11,opacity:.65}}>{dateLabel(item.created_at)}</span></div>
                   <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",margin:"8px 0 0",fontSize:14,lineHeight:1.55}}>{item.message}</p>
                 </div>;})}
