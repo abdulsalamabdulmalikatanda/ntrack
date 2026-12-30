@@ -78,8 +78,14 @@ export async function registerCurrentDevice(): Promise<MyRegisteredDevice> {
   const result = Array.isArray(data) ? data[0] : data;
   if (!result?.id) throw new Error("The device registration was not confirmed by OnTells.");
   const registered = result as MyRegisteredDevice;
-  const current = await listMyRegisteredDevices();
-  return current.find(device => device.id === registered.id) ?? registered;
+  // The registration RPC is authoritative. A secondary list refresh must not
+  // turn a successful registration into a misleading "registration failed" state.
+  try {
+    const current = await listMyRegisteredDevices();
+    return current.find(device => device.id === registered.id) ?? registered;
+  } catch {
+    return registered;
+  }
 }
 export async function listMyRegisteredDevices(): Promise<MyRegisteredDevice[]> {
   const { data, error } = await getSupabaseClient().rpc("list_my_device_registrations_with_approval");
