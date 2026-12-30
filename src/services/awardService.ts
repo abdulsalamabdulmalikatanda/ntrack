@@ -266,7 +266,7 @@ export async function getShiftAwardWorkspace() {
   for (const result of [settingsResult, periodsResult, shiftsResult]) if (result.error) throw result.error;
   return {
     organisationId: profile.organisation_id as string,
-    settings: (settingsResult.data ?? { organisation_id: profile.organisation_id, period_months: 2, minimum_expected_shifts: 10 }) as ShiftAwardSettings,
+    settings: (settingsResult.data ?? { organisation_id: profile.organisation_id, period_months: 2, minimum_expected_shifts: 5 }) as ShiftAwardSettings,
     periods: (periodsResult.data ?? []) as ShiftAwardPeriod[],
     shifts: shiftsResult.data ?? [],
   };
