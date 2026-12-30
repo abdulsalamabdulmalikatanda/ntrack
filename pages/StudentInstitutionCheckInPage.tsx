@@ -272,9 +272,18 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
       </div>
     }
 
-    {error && <div className="student-checkin-alert-popup" role="alert" aria-live="assertive">
-      <div><strong>Check-in unsuccessful</strong><span>{error}</span></div>
-      <button type="button" aria-label="Dismiss check-in message" onClick={() => setError("")}>Dismiss</button>
+    {error && <div className="student-checkin-modal-backdrop" role="presentation" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) setError("");
+    }}>
+      <section className="student-checkin-error-modal" role="alertdialog" aria-modal="true" aria-labelledby="student-checkin-error-title" aria-describedby="student-checkin-error-description">
+        <div className="student-checkin-error-icon" aria-hidden="true">!</div>
+        <h2 id="student-checkin-error-title">Check-in unsuccessful</h2>
+        <p id="student-checkin-error-description">{error}</p>
+        <div className="student-checkin-error-actions">
+          <button type="button" className="student-checkin-error-secondary" onClick={() => { setError(""); void load(); }}>Refresh sections</button>
+          <button type="button" className="student-checkin-error-primary" autoFocus onClick={() => setError("")}>Got it</button>
+        </div>
+      </section>
     </div>}
     <div className="student-checkin-footer-actions">
       <Action variant="secondary" disabled={loading || Boolean(busyShiftId)} onClick={() => void load()}>Refresh sections</Action>
