@@ -37,6 +37,29 @@ const formatShiftTime = (value: string | null) => {
   return `${hour}:${String(minutes).padStart(2, "0")} ${suffix}`;
 };
 
+function getFriendlyDeviceName(label: string | null, platform: string): string {
+  const value = (label || "").split(" · ")[0].trim().toLowerCase();
+  if (/\\btecno\\b/.test(value)) return "TECNO";
+  if (/\\b(samsung|sm-[a-z0-9]+)/.test(value)) return "Samsung";
+  if (/\\binfinix\\b/.test(value)) return "Infinix";
+  if (/\\bitel\\b/.test(value)) return "itel";
+  if (/\\bpoco\\b/.test(value)) return "POCO";
+  if (/\\bredmi\\b/.test(value)) return "Redmi";
+  if (/\\b(xiaomi)\\b/.test(value)) return "Xiaomi";
+  if (/\\boppo\\b/.test(value)) return "OPPO";
+  if (/\\bvivo\\b/.test(value)) return "vivo";
+  if (/\\boneplus\\b/.test(value)) return "OnePlus";
+  if (/\\bhuawei\\b/.test(value)) return "HUAWEI";
+  if (/\\bhonor\\b/.test(value)) return "HONOR";
+  if (/\\b(pixel|google)\\b/.test(value)) return "Google";
+  if (/\\b(iphone|ipad|ipod|apple)\\b/.test(value)) return "Apple";
+  if (/\\bandroid\\b/.test(value) || platform === "android") return "Android";
+  if (/\\b(ios)\\b/.test(value) || platform === "ios") return "Apple";
+  if (/\\bwindows\\b/.test(value)) return "Windows device";
+  if (/\\b(mac|macintosh)\\b/.test(value)) return "Apple";
+  return value ? label!.split(" · ")[0].trim() : platform === "web" ? "Web device" : platform;
+}
+
 const roleLabels: Record<Role, string> = {
   "Super Admin": "Super Administrator",
   Admin: "Administrator",
@@ -415,7 +438,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
       </section>}
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Registered devices</span><span className="section-title__sub">Devices linked to your account for secure access and attendance.</span></div></div>
-        {devicesLoading ? <div className="profile-readonly-note"><Icon name="clock" size={16}/><span>Loading registered devices…</span></div> : devicesError ? <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>{devicesError}</span></div> : devices.length ? <div className="profile-account-grid">{devices.map((device) => <div key={device.id}><span>{device.device_label || device.platform || "Registered device"}</span><strong>{device.revoked_at ? "Revoked" : device.approval_status === "approved" ? "Approved" : device.approval_status}</strong><span>Last active: {new Date(device.last_seen_at).toLocaleString()}</span>{device.app_version && <span>App version: {device.app_version}</span>}</div>)}</div> : <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>No registered devices are currently linked to your account.</span></div>}
+        {devicesLoading ? <div className="profile-readonly-note"><Icon name="clock" size={16}/><span>Loading registered devices…</span></div> : devicesError ? <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>{devicesError}</span></div> : devices.length ? <div className="profile-account-grid">{devices.map((device) => <div key={device.id}><span>{getFriendlyDeviceName(device.device_label, device.platform)}</span><strong>{device.revoked_at ? "Revoked" : device.approval_status === "approved" ? "Approved" : device.approval_status}</strong><span>Last active: {new Date(device.last_seen_at).toLocaleString()}</span>{device.app_version && <span>App version: {device.app_version}</span>}</div>)}</div> : <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>No registered devices are currently linked to your account.</span></div>}
         <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>Device approval and removal are managed by your institution. Signing out a session does not revoke that device’s approval.</span></div>
       </section>
       <section className="card profile-card profile-card--account profile-support-card">
