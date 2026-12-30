@@ -2064,7 +2064,7 @@ export default function App() {
     if(realAccount && role==="Student" && qrSessionId && qrToken) return <StudentSessionCheckInPage sessionId={qrSessionId} token={qrToken}/>;
     if(realAccount && (role==="Admin" || role==="Super Admin") && active==="Digital ID Management") return <DigitalIdManagementPage mode="management"/>;
     if(realAccount && (role==="Student" || role==="Instructor") && active==="My Digital ID") return <DigitalIdManagementPage mode="self" role={role}/>;
-    if(realAccount && active==="My Profile") return <ProfilePage role={role} notify={notify} onProfileUpdated={setAccountName}/>;
+    if(realAccount && active==="My Profile") return <ProfilePage role={role} notify={notify} onProfileUpdated={setAccountName} onNavigate={navigate}/>;
     if(realAccount && role==="Instructor" && active==="Student Attendance") return <LiveAttendancePage role="Instructor" notify={notify}/>;
     if(realAccount && role!=="Student" && active.includes("Report")) return <LiveAttendanceReportsPage role={role as "Admin" | "Super Admin" | "Instructor"}/>;
     if(realAccount && active==="Awards & Certificates" && (role==="Admin" || role==="Super Admin" || role==="Student")) return <LiveAwardsCertificatesPage role={role} notify={notify}/>;
