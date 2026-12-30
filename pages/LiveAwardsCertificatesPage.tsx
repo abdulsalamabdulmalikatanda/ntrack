@@ -3,7 +3,7 @@ import type { Role } from "../types";
 import { Action, Badge, StateBlock } from "../components/ui";
 import {
   getAwardWorkspace, listAwardEligibility, listMyCertificates, getCertificateById,
-  getLatestSectionAwardRun, approveSectionAward, revokeAwardCertificate,
+  getLatestSectionAwardRun, approveSectionAward, issueAwardCertificate, revokeAwardCertificate,
   listAwardAdminNotifications, markAwardAdminNotificationRead, type AwardAdminNotification,
   type AwardSectionOption, type AwardPeriodOption, type AwardEligibilityRow,
 } from "../src/services/awardService";
@@ -67,6 +67,9 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const [awardsLoading, setAwardsLoading] = useState(false);
   const [error, setError] = useState("");
   const [approvalOpen, setApprovalOpen] = useState(false);
+  const [issueTarget, setIssueTarget] = useState<AwardEligibilityRow | null>(null);
+  const [signatoryName, setSignatoryName] = useState("");
+  const [signatoryDesignation, setSignatoryDesignation] = useState("");
 
   const selectedSection = useMemo(() => sections.find(item => item.id === selectedSectionId) ?? null, [sections, selectedSectionId]);
   const rankedWinners = useMemo(
@@ -74,6 +77,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     [rows],
   );
   const pendingWinners = rankedWinners.filter(row => row.review_status !== "approved" && !row.certificate_number);
+  const approvedAwaitingCertificate = rankedWinners.filter(row => row.review_status === "approved" && !row.certificate_number);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -159,6 +163,30 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         try { setRows(await listAwardEligibility(selectedRun)); } catch { /* keep the original action error */ }
       }
       setError(cause instanceof Error ? cause.message : "Unable to approve the selected award winners.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const issueCertificate = async () => {
+    if (!issueTarget || !signatoryName.trim() || !signatoryDesignation.trim()) return;
+    setSaving(true);
+    setError("");
+    try {
+      const issued = await issueAwardCertificate({
+        eligibilityId: issueTarget.eligibility_id,
+        signatoryName,
+        signatoryDesignation,
+      });
+      if (selectedRun) setRows(await listAwardEligibility(selectedRun));
+      setIssueTarget(null);
+      setSignatoryName("");
+      setSignatoryDesignation("");
+      notify("Certificate " + issued.certificate_number + " issued successfully.");
+      const certificate = await getCertificateById(issued.certificate_id);
+      setSelectedCertificate(certificate as CertificateRow);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to issue this certificate.");
     } finally {
       setSaving(false);
     }
@@ -264,6 +292,15 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           <div><strong>Approve the top three</strong><span>Approval confirms the system-ranked winners. Certificates will be issued separately after the certificate design is finalised.</span></div>
           <div className="award-criteria-actions"><Action onClick={() => setApprovalOpen(true)} disabled={saving}>Review and approve awards</Action></div>
         </div>}
+        {approvedAwaitingCertificate.length > 0 && <div className="award-issued-register award-awaiting-issue-register">
+          <h3>Approved — ready for certificate issuance</h3>
+          <p>These winners have been approved. Issue each certificate with the authorised signatory details.</p>
+          {approvedAwaitingCertificate.map(row => <div className="award-issued-row" key={row.eligibility_id}>
+            <div><strong>{row.student_name}</strong><span>{row.student_number} · {awardTitle(row.rank_position ?? 0)}</span></div>
+            <Badge tone="success">Approved</Badge>
+            <div className="award-issued-actions"><Action compact onClick={() => { setIssueTarget(row); setSignatoryName(""); setSignatoryDesignation(""); }}>Issue certificate</Action></div>
+          </div>)}
+        </div>}
         {rankedWinners.some(row => row.certificate_number && row.certificate_status === "issued") && <div className="award-issued-register">
           <h3>Issued attendance awards</h3>
           {rankedWinners.filter(row => row.certificate_number).map(row => <div className="award-issued-row" key={row.eligibility_id}>
@@ -275,6 +312,18 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       </>}
     </section>}
     {selectedCertificate && <CertificatePreview certificate={selectedCertificate} onClose={() => setSelectedCertificate(null)}/>}
+
+    {issueTarget && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) setIssueTarget(null); }}>
+      <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="certificate-issue-title">
+        <div className="modal__head"><div><span className="section-title__main" id="certificate-issue-title">Issue attendance certificate</span><span>Confirm the authorised signatory details for {issueTarget.student_name}.</span></div><button className="icon-action" type="button" onClick={() => setIssueTarget(null)} disabled={saving} aria-label="Close">×</button></div>
+        <div className="form-grid">
+          <label>Signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name" maxLength={120} required /></label>
+          <label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director" maxLength={120} required /></label>
+        </div>
+        <p className="page-subtitle">The certificate will be recorded as officially issued and become visible in the student’s Awards &amp; Certificates page.</p>
+        <div className="modal__actions"><Action variant="secondary" onClick={() => setIssueTarget(null)} disabled={saving}>Cancel</Action><Action onClick={() => void issueCertificate()} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>{saving ? "Issuing…" : "Issue certificate"}</Action></div>
+      </section>
+    </div>}
 
     {approvalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setApprovalOpen(false); }}>
       <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="section-award-approval-title">
