@@ -400,7 +400,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
       </section>
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Help &amp; institution support</span><span className="section-title__sub">Submit a support request in NTrack and track the response from your account.</span></div></div>
-        <div className="profile-readonly-note"><Icon name="message" size={16}/><span>Use <strong>My Support Requests</strong> in the main menu to submit a complaint, report an issue or ask for help. You can follow replies and request status there.</span></div><div className="profile-account-grid"><div><span>Backup support email</span><strong><a href="mailto:abdulsalamabdulmalikatanda@gmail.com">abdulsalamabdulmalikatanda@gmail.com</a></strong></div></div>
+        <div className="profile-readonly-note"><Icon name="mail" size={16}/><span>Use <strong>My Support Requests</strong> in the main menu to submit a complaint, report an issue or ask for help. You can follow replies and request status there.</span></div><div className="profile-account-grid"><div><span>Backup support email</span><strong><a href="mailto:abdulsalamabdulmalikatanda@gmail.com">abdulsalamabdulmalikatanda@gmail.com</a></strong></div></div>
       </section>
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
