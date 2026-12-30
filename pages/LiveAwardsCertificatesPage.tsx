@@ -52,6 +52,15 @@ function ModalSelect({ label, value, options, placeholder, onChange, searchable 
 
 const awardTitle = (rank: number) => rank === 1 ? "Outstanding Attendance Award" : rank === 2 ? "Excellent Attendance Award" : "Consistent Attendance Award";
 
+function formatAwardDate(value: string, style: "short" | "long" = "short") {
+  return new Intl.DateTimeFormat("en-NG", {
+    timeZone: "Africa/Lagos",
+    day: "numeric",
+    month: style === "long" ? "long" : "short",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
 export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
   const isStudent = role === "Student";
   const [sections, setSections] = useState<AwardSectionOption[]>([]);
@@ -234,11 +243,17 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         certificates.length === 0 ? <StateBlock icon="award" title="No awards issued yet" detail="When an administrator approves an attendance award for your Section, your certificate will appear here."/> :
         <div className="award-gallery">{certificates.map(cert => <div className="card award-card" key={cert.id}>
           <div className="award-seal award-seal--premium"><span className="icon-placeholder">✦</span></div>
-          <span className="award-card__eyebrow">ONTELLS ACADEMY · OFFICIAL RECOGNITION</span>
+          <span className="award-card__eyebrow">nTells · OFFICIAL RECOGNITION</span>
           <strong>{String(cert.criteria_snapshot?.award_name ?? cert.certificate_title ?? "Attendance Award")}</strong>
           <span className="award-card__number">{cert.certificate_number}</span>
           <Badge tone={cert.status === "issued" ? "success" : "danger"}>{cert.status === "issued" ? "Verified certificate" : "Revoked certificate"}</Badge>
-          <span>Issued {new Date(cert.issued_at).toLocaleDateString("en-NG")}</span>
+          <div className="award-card__details">
+            <span>{String(cert.criteria_snapshot?.course_title ?? "Course")}</span>
+            <span>{String(cert.criteria_snapshot?.section_name ?? "Section")}</span>
+            <span>{String(cert.criteria_snapshot?.academic_period_name ?? "Academic period")}</span>
+            <span>{cert.attendance_percentage === null ? "Attendance record unavailable" : Number(cert.attendance_percentage).toFixed(1) + "% attendance"}</span>
+          </div>
+          <span>Issued {formatAwardDate(cert.issued_at)}</span>
           <Action variant="secondary" disabled={cert.status !== "issued"} onClick={() => void openCertificate(cert.id)}>View &amp; print certificate</Action>
         </div>)}</div>}
       {selectedCertificate && <CertificatePreview certificate={selectedCertificate} onClose={() => setSelectedCertificate(null)}/>} 
@@ -356,10 +371,11 @@ function CertificatePreview({ certificate, onClose }: { certificate: Certificate
   const period = String(snapshot.academic_period_name ?? "Academic period");
   const signatory = certificate.signatory_name ?? String(snapshot.signatory_name ?? "Authorised signatory");
   const designation = certificate.signatory_designation ?? String(snapshot.signatory_designation ?? "");
+  const institutionName = String(snapshot.institution_name ?? "nTells");
   return <div className="modal-backdrop certificate-print-overlay">
     <div className="certificate-modal certificate-preview-shell">
       <div className="certificate certificate--premium">
-        <div className="certificate__topline"><img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/><span>OFFICIAL CERTIFICATE</span><span>nTells · ISSUING BODY</span></div>
+        <div className="certificate__topline"><img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/><span>OFFICIAL CERTIFICATE</span><span>{institutionName} · ISSUING BODY</span></div>
         <div className="certificate__ornament" aria-hidden="true"><span>✦</span></div>
         <span className="cert-kicker">CERTIFICATE OF RECOGNITION</span>
         <span className="cert-title">Award of Excellence</span>
@@ -373,7 +389,7 @@ function CertificatePreview({ certificate, onClose }: { certificate: Certificate
           <div><span>SECTION</span><strong>{section}</strong></div>
           <div><span>ACADEMIC PERIOD</span><strong>{period}</strong></div>
           <div><span>ATTENDANCE</span><strong>{certificate.attendance_percentage === null ? "—" : Number(certificate.attendance_percentage).toFixed(1) + "%"}</strong></div>
-          <div><span>DATE ISSUED</span><strong>{new Date(certificate.issued_at).toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric"})}</strong></div>
+          <div><span>DATE ISSUED</span><strong>{formatAwardDate(certificate.issued_at, "long")}</strong></div>
         </div>
         <div className="certificate__footer">
           <div className="certificate__signature"><span className="certificate__signature-line"></span><strong>{signatory}</strong><span>{designation}</span><small>Authorised Signatory</small></div>
