@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Role, IconName } from "../types";
 import { Action, Badge, DataTable, Icon, Kpi, Quick, SectionTitle } from "../components/ui";
 import { users } from "../data/demoData";
@@ -55,6 +55,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
   const [institutionActivityError, setInstitutionActivityError] = useState("");
   const [activityRefresh, setActivityRefresh] = useState(0);
   const [studentPopup, setStudentPopup] = useState<{ kind: "announcement"; item: AnnouncementInboxItem } | { kind: "institution"; item: InstitutionNotification } | null>(null);
+  const studentPopupOpenRef = useRef(false);
   const [studentPopupRefresh, setStudentPopupRefresh] = useState(0);
   const [dashboardNow, setDashboardNow] = useState(() => new Date());
   useEffect(() => {
@@ -68,18 +69,18 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     const loadPopup = async () => {
       try {
         const [announcements, notifications] = await Promise.all([listMyAnnouncementInbox(), listMyInstitutionNotifications()]);
-        if (!active) return;
+        if (!active || studentPopupOpenRef.current) return;
         const nextAnnouncement = announcements.find(item => !item.read_at);
         const nextNotification = notifications.find(item => !item.read_at && !item.popup_dismissed_at);
-        if (nextAnnouncement) setStudentPopup({ kind: "announcement", item: nextAnnouncement });
-        else if (nextNotification) setStudentPopup({ kind: "institution", item: nextNotification });
+        if (nextAnnouncement) { studentPopupOpenRef.current = true; setStudentPopup({ kind: "announcement", item: nextAnnouncement }); }
+        else if (nextNotification) { studentPopupOpenRef.current = true; setStudentPopup({ kind: "institution", item: nextNotification }); }
         else setStudentPopup(null);
       } catch { /* Keep the dashboard usable if the inbox is temporarily unavailable. */ }
     };
     void loadPopup();
-    const interval = window.setInterval(() => { if (!studentPopup) void loadPopup(); }, 60000);
+    const interval = window.setInterval(() => { if (!studentPopupOpenRef.current) void loadPopup(); }, 60000);
     return () => { active = false; window.clearInterval(interval); };
-  }, [isLiveAccount, isSignedIn, role, studentPopupRefresh, studentPopup]);
+  }, [isLiveAccount, isSignedIn, role, studentPopupRefresh]);
 
   useEffect(() => {
     if (!isLiveAccount || !isSignedIn || role !== "Student") return;
@@ -364,7 +365,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
         <div className="modal__head"><div><span className="section-title__main" id="student-dashboard-popup-title">{studentPopup.kind === "announcement" ? studentPopup.item.subject : studentPopup.item.title}</span><span>{studentPopup.kind === "announcement" ? "From " + studentPopup.item.sender_name : studentPopup.item.category} · {new Date(studentPopup.item.created_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</span></div><span className="announcement-preview-icon"><Icon name="bell" size={17}/></span></div>
         <div className="announcement-detail-body">{studentPopup.kind === "announcement" ? studentPopup.item.body : studentPopup.item.message}</div>
         <div className="modal__actions">
-          <Action variant="secondary" onClick={async () => { const popup = studentPopup; setStudentPopup(null); try { if (popup.kind === "announcement") await markAnnouncementRead(popup.item.recipient_id); else await dismissInstitutionNotificationPopup(popup.item.id); } finally { setStudentPopupRefresh(value => value + 1); } }}>Dismiss</Action>
+          <Action variant="secondary" onClick={async () => { const popup = studentPopup; studentPopupOpenRef.current = false; setStudentPopup(null); try { if (popup.kind === "announcement") await markAnnouncementRead(popup.item.recipient_id); else await dismissInstitutionNotificationPopup(popup.item.id); } finally { setStudentPopupRefresh(value => value + 1); } }}>Dismiss</Action>
           <Action onClick={async () => { const popup = studentPopup; setStudentPopup(null); try { if (popup.kind === "announcement") await markAnnouncementRead(popup.item.recipient_id); else await dismissInstitutionNotificationPopup(popup.item.id); } finally { setStudentPopupRefresh(value => value + 1); navigate("Notifications"); } }}>View notifications</Action>
         </div>
       </div></div>}
