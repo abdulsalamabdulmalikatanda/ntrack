@@ -4,7 +4,14 @@ import { listMyRegisteredDevices, registerCurrentDevice, requestCurrentDeviceRea
 
 function formatDate(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function formatDeviceName(label: string | null) {
+  if (!label) return "Unnamed device";
+  if (/^android$/i.test(label.trim())) return "Android device (model unavailable)";
+  if (/^(ios|iphone\/ipad)$/i.test(label.trim())) return "Apple device";
+  return label;
 }
 
 export default function LiveMyDevicesPage() {
@@ -71,7 +78,7 @@ export default function LiveMyDevicesPage() {
        devices.length === 0 ? <StateBlock icon="id" title="No registered devices yet" detail="Register this browser or app installation to see it listed here."/> :
        <div className="device-record-list">{devices.map(device => <div className="device-record" key={device.id}>
          <div className="device-record__icon"><Icon name="id" size={21}/></div>
-         <div className="device-record__main"><strong>{device.device_label || "Unnamed device"}</strong><small>{device.platform}{device.app_version ? " · App " + device.app_version : ""}</small><small>Last seen: {formatDate(device.last_seen_at)} · Registered: {formatDate(device.created_at)}</small></div>
+         <div className="device-record__main"><strong>{formatDeviceName(device.device_label)}</strong><small>{device.platform}{device.app_version ? " · App " + device.app_version : ""}</small><small>Last seen: {formatDate(device.last_seen_at)} · Registered: {formatDate(device.created_at)}</small></div>
          <div className="device-record__status"><Badge tone={device.revoked_at ? "danger" : device.approval_status === "approved" ? "success" : device.approval_status === "pending" ? "warning" : "danger"}>{device.revoked_at ? "Revoked" : device.approval_status === "pending" ? "Reactivation review" : device.approval_status === "approved" ? "Approved" : "Not approved"}</Badge>{device.revoked_at && <small>Revoked: {formatDate(device.revoked_at)}</small>}</div>
        </div>)}</div>}
     </div>
