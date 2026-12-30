@@ -6,6 +6,8 @@ import { listInstitutionActivity, type InstitutionActivity, type InstitutionOver
 import { getSupabaseClient } from "../src/lib/supabase";
 import { getInstructorWorkspace, type InstructorWorkspaceData } from "../src/services/instructorWorkspaceService";
 import AnnouncementDashboardPreview from "../components/AnnouncementDashboardPreview";
+import { listMyAnnouncementInbox, markAnnouncementRead, type AnnouncementInboxItem } from "../src/services/announcementService";
+import { listMyInstitutionNotifications, dismissInstitutionNotificationPopup, type InstitutionNotification } from "../src/services/notificationService";
 
 const sessionRows = [
   ["CSC-201", "Computer Studies", "Today · 09:00", "34 / 42", "In progress"],
@@ -52,6 +54,33 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
   const [institutionActivityLoading, setInstitutionActivityLoading] = useState(false);
   const [institutionActivityError, setInstitutionActivityError] = useState("");
   const [activityRefresh, setActivityRefresh] = useState(0);
+  const [studentPopup, setStudentPopup] = useState<{ kind: "announcement"; item: AnnouncementInboxItem } | { kind: "institution"; item: InstitutionNotification } | null>(null);
+  const [studentPopupRefresh, setStudentPopupRefresh] = useState(0);
+  const [dashboardNow, setDashboardNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setDashboardNow(new Date()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isLiveAccount || !isSignedIn || role !== "Student") return;
+    let active = true;
+    const loadPopup = async () => {
+      try {
+        const [announcements, notifications] = await Promise.all([listMyAnnouncementInbox(), listMyInstitutionNotifications()]);
+        if (!active) return;
+        const nextAnnouncement = announcements.find(item => !item.read_at);
+        const nextNotification = notifications.find(item => !item.read_at && !item.popup_dismissed_at);
+        if (nextAnnouncement) setStudentPopup({ kind: "announcement", item: nextAnnouncement });
+        else if (nextNotification) setStudentPopup({ kind: "institution", item: nextNotification });
+        else setStudentPopup(null);
+      } catch { /* Keep the dashboard usable if the inbox is temporarily unavailable. */ }
+    };
+    void loadPopup();
+    const interval = window.setInterval(() => { if (!studentPopup) void loadPopup(); }, 60000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [isLiveAccount, isSignedIn, role, studentPopupRefresh]);
+
   useEffect(() => {
     if (!isLiveAccount || !isSignedIn || role !== "Student") return;
     let active = true;
@@ -99,8 +128,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
         .gte("attendance_date", dateString(since))
         .lte("attendance_date", dateString(now))
         .order("attendance_date", { ascending: false })
-        .order("check_in_at", { ascending: false })
-        .limit(8);
+        .order("check_in_at", { ascending: false });
       if (attendanceError) throw attendanceError;
 
       if (active) {
@@ -236,9 +264,10 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     </div>
   </>;
   if (isLiveAccount && role === "Student") {
-    const presentCount = studentAttendance.filter(row => row.attendance_status === "present" || row.attendance_status === "late").length;
-    const attendanceRate = studentAttendance.length
-      ? (presentCount / studentAttendance.length * 100).toFixed(1) + "%"
+    const eligibleAttendance = studentAttendance.filter(row => row.attendance_status !== "excused");
+    const presentCount = eligibleAttendance.filter(row => row.attendance_status === "present" || row.attendance_status === "late").length;
+    const attendanceRate = eligibleAttendance.length
+      ? (presentCount / eligibleAttendance.length * 100).toFixed(1) + "%"
       : "—";
     const accountStatus = !studentProfile?.is_active ? "Inactive"
       : studentProfile.approval_status === "approved" ? "Active"
@@ -246,7 +275,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
     return <>
       <div className="hero-row">
         <div>
-          <span className="page-title">Welcome, {firstName}</span>
+          <span className="page-title">{dashboardNow.getHours() < 12 ? "Good morning" : dashboardNow.getHours() < 17 ? "Good afternoon" : "Good evening"}, {firstName}</span>
           <span className="page-subtitle">Your NTrack student dashboard and attendance overview.</span>
         </div>
         <div className="hero-actions">
@@ -266,14 +295,21 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
         {studentIdentity?.admission_date && <div className="dashboard-stat-row"><span>Admission date</span><strong>{new Date(studentIdentity.admission_date + "T00:00:00").toLocaleDateString("en-NG", { dateStyle: "medium" })}</strong></div>}
       </section>
 
+      <div className="student-dashboard-actions">
+        <Quick icon="scan" title="Check In" detail="Record your attendance for an assigned shift." action="Check in" onClick={() => navigate("Check In")}/>
+        <Quick icon="clock" title="Session History" detail="Review your previous attendance records." action="View history" onClick={() => navigate("Session History")}/>
+        <Quick icon="bell" title="Notifications" detail="Read announcements and important attendance updates." action="Open" onClick={() => navigate("Notifications")}/>
+        <Quick icon="calendar" title="My Shifts" detail="See the shifts currently assigned to you." action="View shifts" onClick={() => document.getElementById("student-my-shifts")?.scrollIntoView({ behavior: "smooth", block: "start" })}/>
+      </div>
+
       <div className="kpi-grid">
-        <Kpi label="Attendance rate" value={attendanceRate} change="Present and late ÷ recorded entries · last 30 days" icon="chart" tone="blue"/>
+        <Kpi label="Attendance rate" value={attendanceRate} change="Present and late ÷ non-excused records · last 30 days" icon="chart" tone="blue"/>
         <Kpi label="Attendance records" value={String(studentAttendance.length)} change="Recent records · last 30 days" icon="calendar" tone="green"/>
         <Kpi label="Assigned shifts" value={String(studentShifts.length)} change="Active shifts assigned by the institution" icon="clock" tone="coral"/>
       </div>
 
       <div className="analytics-grid">
-        <div className="card quick-card">
+        <div className="card quick-card" id="student-my-shifts">
           <SectionTitle title="My shifts" subtitle="The active shifts assigned to your student account." action={<Action variant="ghost" compact onClick={() => navigate("My Profile")}>Profile <Icon name="arrow" size={15}/></Action>}/>
           {studentWorkspaceLoading ? <div className="data-note">Loading assigned shifts…</div> :
             studentShifts.length ? studentShifts.map(shift => <div className="dashboard-stat-row" key={shift.id}><span>{shift.name}</span><Badge tone="success">Assigned</Badge></div>) :
@@ -307,6 +343,11 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
       </div>
 
       <AnnouncementDashboardPreview navigate={navigate}/>
+      {studentPopup && <div className="modal-backdrop" role="presentation"><div className="modal compact-modal announcement-detail-modal" role="dialog" aria-modal="true" aria-labelledby="student-dashboard-popup-title">
+        <div className="modal__head"><div><span className="section-title__main" id="student-dashboard-popup-title">{studentPopup.kind === "announcement" ? studentPopup.item.subject : studentPopup.item.title}</span><span>{studentPopup.kind === "announcement" ? "From " + studentPopup.item.sender_name : studentPopup.item.category} · {new Date(studentPopup.item.created_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</span></div><span className="announcement-preview-icon"><Icon name="bell" size={17}/></span></div>
+        <div className="announcement-detail-body">{studentPopup.kind === "announcement" ? studentPopup.item.body : studentPopup.item.message}</div>
+        <div className="modal__actions"><Action variant="secondary" onClick={async () => { const popup = studentPopup; setStudentPopup(null); try { if (popup.kind === "announcement") await markAnnouncementRead(popup.item.recipient_id); else await dismissInstitutionNotificationPopup(popup.item.id); } finally { setStudentPopupRefresh(value => value + 1); } }}>Dismiss</Action><Action onClick={() => { setStudentPopup(null); navigate("Notifications"); }}>View notifications</Action></div>
+      </div></div>}
       <div className="card quick-card">
         <SectionTitle title="Stay up to date" subtitle="Keep track of important messages from your institution."/>
         <Quick icon="bell" title="Notifications" detail="View messages, updates and announcements from the institution." action="Open" onClick={() => navigate("Notifications")}/>
