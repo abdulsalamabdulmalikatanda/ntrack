@@ -20,6 +20,7 @@ import { listStudentRegistrations, reviewStudentRegistration, type StudentRegist
 import { listStaffAccounts, createStaffInvitation, updateAdminAccount, setAdminAccountStatus, updateInstructorAccount, setInstructorAccountStatus, resendStaffInvitation, cancelStaffInvitation, type StaffAccount } from "./src/services/staffManagementService";
 import { getInstructorWorkspace, type InstructorWorkspaceData, type InstructorBatch } from "./src/services/instructorWorkspaceService";
 import ProfilePage from "./pages/ProfilePage";
+import SupportTicketsPage from "./pages/SupportTicketsPage";
 import AcademicPeriodsPage from "./pages/AcademicPeriodsPage"; // Live Super Admin academic-period workspace
 import AcademicCataloguePage from "./pages/AcademicCataloguePage";
 import DigitalIdManagementPage from "./pages/DigitalIdManagementPage";
@@ -61,13 +62,13 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" }, { label: "Training Shifts", icon: "clock" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Attendance Audit History", icon: "file" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
-    { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Institution Settings", icon: "settings" },
+    { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Support Inbox", icon: "message" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Shift Assignments", icon: "clock" }, { label: "Student Approvals", icon: "person" },
     { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" }, { label: "Training Shifts", icon: "clock" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" },
-    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Institution QR Poster", icon: "scan" },
+    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Support Inbox", icon: "message" }, { label: "Institution QR Poster", icon: "scan" },
   ],
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Class Sections", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
@@ -77,7 +78,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   Student: [
     { label: "Dashboard", icon: "grid" }, { label: "Check In", icon: "scan" },
     { label: "Session History", icon: "clock" },
-    { label: "Notifications", icon: "bell" }, { label: "Awards & Certificates", icon: "award" }, { label: "My Devices", icon: "id" }, { label: "My Profile", icon: "person" },
+    { label: "Notifications", icon: "bell" }, { label: "My Support Requests", icon: "message" }, { label: "Awards & Certificates", icon: "award" }, { label: "My Devices", icon: "id" }, { label: "My Profile", icon: "person" },
   ],
 };
 
@@ -2100,6 +2101,8 @@ export default function App() {
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Training Shifts") return <LiveTrainingShiftsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Shift Assignments") return <LiveStudentShiftAssignmentsPage role={role} notify={notify}/>;
     if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Notifications") return <LiveAdminNotificationsPage role={role} notify={notify}/>;
+    if(realAccount && role==="Student" && active==="My Support Requests") return <SupportTicketsPage role="Student" notify={notify}/>;
+    if(realAccount && (role==="Admin"||role==="Super Admin") && active==="Support Inbox") return <SupportTicketsPage role={role} notify={notify}/>;
     if(realAccount && active==="Notifications") return <LiveNotificationsPage role={role}/>;
     if(realAccount && active==="Device Management" && role==="Super Admin") return <LiveDeviceManagementPage role={role}/>;
     if(realAccount && active==="Device Management" && role!=="Super Admin") return <LiveMyDevicesPage/>;
