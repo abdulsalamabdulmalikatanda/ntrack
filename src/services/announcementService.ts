@@ -77,3 +77,11 @@ export async function markAnnouncementRead(recipientId: string) {
     .is("read_at", null);
   if (error) throw error;
 }
+
+export async function markAllAnnouncementsRead(): Promise<void> {
+  const { error } = await getSupabaseClient()
+    .from("institution_announcement_recipients")
+    .update({ read_at: new Date().toISOString() })
+    .is("read_at", null);
+  if (error) throw error;
+}
