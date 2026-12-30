@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Action, Badge, Icon, StateBlock } from "../components/ui";
 import { listMyRegisteredDevices, registerCurrentDevice, requestCurrentDeviceReactivation, type MyRegisteredDevice } from "../src/services/deviceManagementService";
-import { listStudentAttendanceLocations, type StudentAttendanceLocation } from "../src/services/organisationSettingsService";
 
 function formatDate(value: string) {
   const date = new Date(value);
@@ -17,8 +16,6 @@ function formatDeviceName(label: string | null) {
 
 export default function LiveMyDevicesPage() {
   const [devices, setDevices] = useState<MyRegisteredDevice[]>([]);
-  const [attendanceLocations, setAttendanceLocations] = useState<StudentAttendanceLocation[]>([]);
-  const [locationsError, setLocationsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [registering, setRegistering] = useState(false);
   const [requestingReview, setRequestingReview] = useState(false);
@@ -29,12 +26,7 @@ export default function LiveMyDevicesPage() {
     setLoading(true); setError("");
     try { setDevices(await listMyRegisteredDevices()); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load your registered devices."); }
-    try {
-      setAttendanceLocations(await listStudentAttendanceLocations());
-      setLocationsError("");
-    } catch (cause) {
-      setLocationsError(cause instanceof Error ? cause.message : "Unable to load institution attendance locations.");
-    } finally { setLoading(false); }
+    finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -80,18 +72,6 @@ export default function LiveMyDevicesPage() {
         <Action icon="shield" disabled={requestingReview} onClick={() => void requestReview()}>{requestingReview ? "Sending request…" : "Request device review"}</Action>
       </div>
     </div>}
-    <div className="card" style={{ padding: 16, marginBottom: 14 }}>
-      <div className="section-title">
-        <div><span className="section-title__main">Institution attendance location</span><span className="page-subtitle">Approved physical locations used for student attendance. This is the institution's location, not your phone's live location.</span></div>
-      </div>
-      {locationsError ? <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{locationsError}</div>
-        : attendanceLocations.length === 0 ? <StateBlock icon="scan" title="No active student attendance location" detail="Your institution has not enabled a physical attendance location for students." />
-        : <div className="device-record-list">{attendanceLocations.map((location, index) => <div className="device-record" key={location.name + index}>
-          <div className="device-record__icon"><Icon name="map-pin" size={21}/></div>
-          <div className="device-record__main"><strong>{location.name}</strong><small>{location.address}</small><small>Latitude: {Number(location.latitude).toFixed(7)}</small><small>Longitude: {Number(location.longitude).toFixed(7)}</small></div>
-          <div className="device-record__status"><Badge tone="success">Active</Badge><small>{location.radius_meters} m attendance radius</small></div>
-        </div>)}</div>}
-    </div>
     <div className="card device-list-card">
       <div className="section-title"><div><span className="section-title__main">Your registered devices</span><span className="page-subtitle">Only devices linked to your signed-in profile are shown.</span></div></div>
       {loading ? <StateBlock icon="id" title="Loading your devices" detail="Checking your private device register."/> :
