@@ -7,6 +7,15 @@ type VerificationResult = {
   institution_name: string | null; student_name: string | null; issued_at: string | null;
 };
 
+function formatLagosDate(value: string) {
+  return new Intl.DateTimeFormat("en-NG", {
+    timeZone: "Africa/Lagos",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
 export default function CertificateVerificationPage({ certificateNumber = "" }: { certificateNumber?: string }) {
   const [value, setValue] = useState(certificateNumber);
   const [result, setResult] = useState<VerificationResult | null>(null);
@@ -33,7 +42,7 @@ export default function CertificateVerificationPage({ certificateNumber = "" }: 
       {error && <StateBlock icon="alert" title="Verification could not be completed" detail={error}/>}
       {result && <div className="verification-result">
         <Badge tone={result.is_valid ? "success" : "danger"}>{result.is_valid ? "Valid certificate" : result.status === "revoked" ? "Certificate revoked" : "No matching certificate"}</Badge>
-        {result.certificate_number && <><h3>{result.certificate_title}</h3><p><strong>Certificate number:</strong> {result.certificate_number}</p><p><strong>Student:</strong> {result.student_name}</p><p><strong>Institution:</strong> {result.institution_name}</p><p><strong>Issued:</strong> {result.issued_at ? new Date(result.issued_at).toLocaleDateString("en-NG") : "—"}</p></>}
+        {result.certificate_number && <><h3>{result.certificate_title}</h3><p><strong>Certificate number:</strong> {result.certificate_number}</p><p><strong>Student:</strong> {result.student_name}</p><p><strong>Institution:</strong> {result.institution_name}</p><p><strong>Issued:</strong> {result.issued_at ? formatLagosDate(result.issued_at) : "—"}</p></>}
         {!result.certificate_number && <p>No certificate record matches the number entered. Check the number and try again.</p>}
       </div>}
       <p className="page-subtitle">This check confirms the certificate record only. It does not display attendance history or private student contact information.</p>
