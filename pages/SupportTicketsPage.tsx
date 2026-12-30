@@ -142,7 +142,7 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
   return <div className="support-page">
     <div className="hero-row">
       <div><span className="page-title">{isStudent ? "My Support Requests" : "Support Inbox"}</span><span className="page-subtitle">{isStudent ? "Send a complaint or request help, then follow replies and progress here." : "Review student requests, reply to conversations and update their status."}</span></div>
-      {isStudent && <Action icon="plus" onClick={() => { setComposeOpen(true); setError(""); }}>New request</Action>}
+
       {!isStudent && <Action variant="secondary" icon="clock" onClick={() => void loadTickets()}>Refresh</Action>}
     </div>
     {!isStudent && <div className="kpi-grid">
@@ -151,6 +151,15 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
       <div className="card" style={{padding:16}}><span className="page-subtitle">Resolved / closed</span><strong style={{display:"block",fontSize:28,marginTop:6}}>{counts.resolved}</strong></div>
     </div>}
     {error && <div className="form-message error" role="alert"><Icon name="alert" size={15}/>{error}</div>}
+    {isStudent && <section className="card" style={{padding:18,marginBottom:16}}>
+      <SectionTitle title="Send a message to support" subtitle="Describe your issue below. Admin or Super Admin will review it and reply here."/>
+      <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,2fr)",gap:12,marginTop:14}}>
+        <label className="field"><span className="field__label">Category</span><select className="field__control" value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label className="field"><span className="field__label">Subject</span><input className="field__control" maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Briefly describe what you need help with"/></label>
+      </div>
+      <label className="field" style={{display:"block",marginTop:12}}><span className="field__label">Your message</span><textarea className="field__control" rows={5} maxLength={10000} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Write your complaint, question or feedback here…" style={{resize:"vertical",minHeight:120}}/></label>
+      <div style={{display:"flex",justifyContent:"flex-end",marginTop:12}}><Action icon="mail" disabled={saving||subject.trim().length<4||!message.trim()} onClick={()=>void createTicket()}>{saving?"Sending…":"Send message"}</Action></div>
+    </section>}
     <div className="support-layout" style={{display:"grid",gridTemplateColumns:"minmax(280px, .9fr) minmax(0,1.3fr)",gap:16,alignItems:"start"}}>
       <section className="card" style={{padding:16,minWidth:0}}>
         <SectionTitle title={isStudent ? "Your requests" : "Student requests"} subtitle={`${tickets.length} request(s) in this inbox`}/>
@@ -195,17 +204,6 @@ export default function SupportTicketsPage({ role, notify }: { role: Role; notif
           </>}
       </section>
     </div>
-    {composeOpen && <div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setComposeOpen(false);}}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="support-new-title">
-        <div className="modal__head"><div><span className="section-title__main" id="support-new-title">Submit a support request</span><span>Our institution team will review your message.</span></div><button className="icon-action" type="button" onClick={()=>setComposeOpen(false)} aria-label="Close"><Icon name="close"/></button></div>
-        <div style={{display:"grid",gap:14,padding:"16px 0"}}>
-          <label className="field"><span className="field__label">Category</span><select className="field__control" value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(value=><option key={value}>{value}</option>)}</select></label>
-          <label className="field"><span className="field__label">Subject</span><input className="field__control" maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Briefly describe what you need help with"/></label>
-          <label className="field"><span className="field__label">Description</span><textarea className="field__control" rows={6} maxLength={10000} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Explain the issue and include any details that can help us resolve it." style={{resize:"vertical",minHeight:130}}/></label>
-        </div>
-        <div className="modal__actions"><Action variant="secondary" onClick={()=>setComposeOpen(false)}>Cancel</Action><Action icon="mail" disabled={saving||subject.trim().length<4||!message.trim()} onClick={()=>void createTicket()}>{saving?"Submitting…":"Submit request"}</Action></div>
-      </div>
-    </div>}
     <div className="security-note" style={{marginTop:16}}><Icon name="shield"/><div><strong>Private institution support</strong><span>{isStudent ? "Only you and authorised Admin/Super Admin staff at your institution can view this conversation." : "This inbox is restricted to authorised Admin and Super Admin staff in your institution."}</span></div></div>
     <style>{`@media(max-width:760px){.support-layout{grid-template-columns:minmax(0,1fr)!important}.support-page .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.support-page .kpi-grid .card{padding:10px!important}.support-page .kpi-grid strong{font-size:22px!important}}@media(max-width:420px){.support-page .kpi-grid{grid-template-columns:1fr}}`}</style>
   </div>;
