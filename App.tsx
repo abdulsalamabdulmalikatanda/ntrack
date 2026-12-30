@@ -2107,7 +2107,7 @@ export default function App() {
     if(realAccount && role==="Student" && active==="Session History") return <StudentShiftAttendanceHistoryPage />;
     if(realAccount && role==="Student" && active==="Notifications") return <LiveNotificationsPage role="Student"/>;
     // Dedicated Student support page must be resolved before the generic workspace fallback.
-    if(realAccount && role==="Student" && active==="My Support Requests") return <SupportTicketsPage role="Student" notify={notify}/>;
+    if(realAccount && role==="Student" && active.trim().toLowerCase().includes("support")) return <SupportTicketsPage role="Student" notify={notify}/>;
     if(realAccount && role==="Student" && active!=="Dashboard") return <StudentLiveWorkspacePage page={active}/>;
     if(realAccount && role==="Instructor" && ["Dashboard","My Students","My Courses","My Timetable","My Class Sections","Class Sessions","Student Attendance"].includes(active)) return <InstructorWorkspacePage page={active} notify={notify}/>;
     if(active==="Dashboard") return <Dashboard role={role} navigate={navigate} openModal={(type)=>type==="sync"&&setOfflineOpen(true)} liveOverview={realAccount?liveOverview:null} displayName={realAccount?accountName:undefined} isLiveAccount={realAccount} isSignedIn={signedIn}/>;
