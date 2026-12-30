@@ -62,13 +62,13 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
     { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" }, { label: "Training Shifts", icon: "clock" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "Attendance Audit History", icon: "file" }, { label: "Device Management", icon: "id" },
     { label: "Reports & Analytics", icon: "chart" }, { label: "Awards & Certificates", icon: "award" }, { label: "Audit Logs", icon: "file" },
-    { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Support Inbox", icon: "message" }, { label: "Institution Settings", icon: "settings" },
+    { label: "Institution QR Poster", icon: "scan" }, { label: "Notifications", icon: "bell" }, { label: "Support Inbox", icon: "mail" }, { label: "Institution Settings", icon: "settings" },
   ],
   Admin: [
     { label: "Dashboard", icon: "grid" }, { label: "Students", icon: "users" }, { label: "Shift Assignments", icon: "clock" }, { label: "Student Approvals", icon: "person" },
     { label: "Instructors", icon: "users" }, { label: "Academic Periods", icon: "calendar" }, { label: "Programmes", icon: "book" }, { label: "Courses", icon: "book" }, { label: "Sections", icon: "book" }, { label: "Instructor Assignments", icon: "users" }, { label: "Timetable", icon: "calendar" }, { label: "Enrolments", icon: "book" }, { label: "Training Shifts", icon: "clock" },
     { label: "Class Sessions", icon: "calendar" }, { label: "Attendance Management", icon: "scan" }, { label: "My Devices", icon: "id" }, { label: "Reports", icon: "chart" },
-    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Support Inbox", icon: "message" }, { label: "Institution QR Poster", icon: "scan" },
+    { label: "Awards & Certificates", icon: "award" }, { label: "Notifications", icon: "bell" }, { label: "Support Inbox", icon: "mail" }, { label: "Institution QR Poster", icon: "scan" },
   ],
   Instructor: [
     { label: "Dashboard", icon: "grid" }, { label: "My Courses", icon: "book" }, { label: "My Class Sections", icon: "book" }, { label: "My Students", icon: "users" }, { label: "My Timetable", icon: "calendar" },
@@ -78,7 +78,7 @@ const navByRole: Record<Role, { label: string; icon: IconName }[]> = {
   Student: [
     { label: "Dashboard", icon: "grid" }, { label: "Check In", icon: "scan" },
     { label: "Session History", icon: "clock" },
-    { label: "Notifications", icon: "bell" }, { label: "My Support Requests", icon: "message" }, { label: "Awards & Certificates", icon: "award" }, { label: "My Devices", icon: "id" }, { label: "My Profile", icon: "person" },
+    { label: "Notifications", icon: "bell" }, { label: "My Support Requests", icon: "mail" }, { label: "Awards & Certificates", icon: "award" }, { label: "My Devices", icon: "id" }, { label: "My Profile", icon: "person" },
   ],
 };
 
