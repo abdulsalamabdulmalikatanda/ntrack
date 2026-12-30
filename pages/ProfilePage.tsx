@@ -75,15 +75,15 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
     setError("");
     const supabase = getSupabaseClient();
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
-      if (!session?.user) throw new Error("Your session has expired. Please sign in again.");
-      const authProviders = (session.user.app_metadata?.providers as string[] | undefined) ?? session.user.identities?.map(identity => identity.provider) ?? [];
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) throw new Error("Your session has expired. Please sign in again.");
+      const authProviders = (user.app_metadata?.providers as string[] | undefined) ?? user.identities?.map(identity => identity.provider) ?? [];
       setHasPassword(authProviders.includes("email"));
       const { data, error: profileError } = await supabase
         .from("profiles")
         .select(profileFields)
-        .eq("id", session.user.id)
+        .eq("id", user.id)
         .single();
       if (profileError) throw profileError;
       const record = data as ProfileRecord;
