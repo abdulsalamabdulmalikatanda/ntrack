@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, Icon, StateBlock } from "../components/ui";
-import { listMyNotifications, listMyInstitutionNotifications, markAllNotificationsRead, markAllInstitutionNotificationsRead, markNotificationRead, markInstitutionNotificationRead, type AwardAdminNotification, type InstitutionNotification } from "../src/services/notificationService";
+import { listMyNotifications, listMyInstitutionNotifications, markAllNotificationsRead, markAllInstitutionNotificationsRead, markAllSupportNotificationsRead, markNotificationRead, markInstitutionNotificationRead, type AwardAdminNotification, type InstitutionNotification } from "../src/services/notificationService";
 import { listMyAnnouncementInbox, markAnnouncementRead, markAllAnnouncementsRead, type AnnouncementInboxItem } from "../src/services/announcementService";
 
 
@@ -134,7 +134,7 @@ export default function LiveNotificationsPage({ role }: Props) {
   const markAll = async () => {
     setSaving(true); setError("");
     try {
-      await Promise.all([markAllNotificationsRead(), markAllInstitutionNotificationsRead()]);
+      await Promise.all([markAllNotificationsRead(), markAllSupportNotificationsRead()]);
       const now = new Date().toISOString();
       setItems(current => current.map(row => row.read_at ? row : { ...row, read_at: now }));
       setSupportNotifications(current => current.map(row => row.read_at ? row : { ...row, read_at: now, popup_dismissed_at: row.popup_dismissed_at ?? now }));
