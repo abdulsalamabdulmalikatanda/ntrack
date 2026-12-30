@@ -257,7 +257,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           <span>Issued {formatAwardDate(cert.issued_at)}</span>
           <Action variant="secondary" disabled={cert.status !== "issued"} onClick={() => void openCertificate(cert.id)}>View &amp; print certificate</Action>
         </div>)}</div>}
-      {selectedCertificate && <CertificatePreview certificate={selectedCertificate} onClose={() => setSelectedCertificate(null)}/>} 
+      {selectedCertificate && <CertificatePreview certificate={selectedCertificate!} onClose={() => setSelectedCertificate(null)}/>} 
     </div>;
   }
 
@@ -293,7 +293,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
               <ModalSelect label="Section" value={selectedSectionId} placeholder="Choose a Section" options={sectionOptions}
                 onChange={value => { setSelectedSectionId(value); setSelectedRun(""); setRows([]); }} />
             </div>}
-      {selectedSection && <div className="award-category-context"><strong>{selectedSection.display_name}</strong><span>·</span>{selectedSection.course_title}<span>·</span>{selectedSection.active_student_count} active student{selectedSection.active_student_count === 1 ? "" : "s"}<span>·</span>{periods.find(item => item.id === selectedSection.academic_period_id)?.name ?? "Academic period"}{/test/i.test(selectedSection.display_name) && <Badge tone="warning">Development/test Section</Badge>}</div>}
+      {selectedSection && <div className="award-category-context"><strong>{selectedSection?.display_name}</strong><span>·</span>{selectedSection?.course_title}<span>·</span>{selectedSection?.active_student_count} active student{selectedSection?.active_student_count === 1 ? "" : "s"}<span>·</span>{periods.find(item => item.id === selectedSection?.academic_period_id)?.name ?? "Academic period"}{/test/i.test(selectedSection?.display_name ?? "") && <Badge tone="warning">Development/test Section</Badge>}</div>}
     </section>
     {selectedSection?.status === "completed" && !selectedRun && <section className="card"><StateBlock icon="clock" title={awardsLoading ? "Checking award results" : "Waiting for attendance finalisation"} detail="Awards will appear once the Section is completed and all relevant attendance sessions have been finalised."/></section>}
     {selectedRun && <section className="card award-performance-panel">
@@ -346,7 +346,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 
     {issueTarget && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) setIssueTarget(null); }}>
       <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="certificate-issue-title">
-        <div className="modal__head"><div><span className="section-title__main" id="certificate-issue-title">Issue attendance certificate</span><span>Confirm the authorised signatory details for {issueTarget.student_name}.</span></div><button className="icon-action" type="button" onClick={() => setIssueTarget(null)} disabled={saving} aria-label="Close">×</button></div>
+        <div className="modal__head"><div><span className="section-title__main" id="certificate-issue-title">Issue attendance certificate</span><span>Confirm the authorised signatory details for {issueTarget?.student_name}.</span></div><button className="icon-action" type="button" onClick={() => setIssueTarget(null)} disabled={saving} aria-label="Close">×</button></div>
         <div className="form-grid">
           <label>Signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name" maxLength={120} required /></label>
           <label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director" maxLength={120} required /></label>
