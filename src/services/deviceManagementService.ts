@@ -56,8 +56,15 @@ function getDeviceDescription(): { platform: "web" | "android" | "ios"; label: s
     [/\b(iphone|ipad|ipod)\b/, "Apple"],
   ];
   const detectedBrand = brandRules.find(([pattern]) => pattern.test(deviceText))?.[1];
-  // Prefer the exact model when the browser exposes it; otherwise use a detected brand.
-  const deviceName = model || detectedBrand || (isIOS ? "Apple" : isAndroid ? "Android" : os);
+  // iOS browsers commonly hide the hardware model. Identify the device
+  // family where possible instead of reducing every iPhone/iPad to "Apple".
+  const appleDevice = ua.includes("iPhone")
+    ? "iPhone (model unavailable)"
+    : ua.includes("iPad") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      ? "iPad (model unavailable)"
+      : "Apple device (model unavailable)";
+  // Prefer an exposed model; otherwise show only the family the browser can prove.
+  const deviceName = model || (isIOS ? appleDevice : detectedBrand || (isAndroid ? "Android device (model unavailable)" : os));
   return { platform, label: deviceName };
 }
 export async function registerCurrentDevice(): Promise<MyRegisteredDevice> {
