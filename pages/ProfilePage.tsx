@@ -24,10 +24,24 @@ type OrganisationRecord = {
   contact_phone: string | null;
   is_active: boolean;
 };
-type StudentIdentity = {
-  student_number: string;
-  admission_date: string;
-  status: string;
+type StudentShift = {
+  id: string;
+  shift: {
+    name: string;
+    suggested_start_time: string | null;
+    suggested_end_time: string | null;
+    operating_days: number[] | null;
+  } | null;
+};
+
+const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const formatShiftTime = (value: string | null) => {
+  if (!value) return "Time not set";
+  const [hours, minutes] = value.split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return value;
+  const suffix = hours >= 12 ? "PM" : "AM";
+  const hour = hours % 12 || 12;
+  return `${hour}:${String(minutes).padStart(2, "0")} ${suffix}`;
 };
 
 const roleLabels: Record<Role, string> = {
@@ -42,7 +56,8 @@ const profileFields = "id,organisation_id,full_name,email,phone,avatar_url,depar
 export default function ProfilePage({ role, notify, onProfileUpdated }: { role: Role; notify: (message: string) => void; onProfileUpdated?: (name: string) => void }) {
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [organisation, setOrganisation] = useState<OrganisationRecord | null>(null);
-  const [studentIdentity, setStudentIdentity] = useState<StudentIdentity | null>(null);
+  const [studentShifts, setStudentShifts] = useState<StudentShift[]>([]);
+  const [shiftsLoading, setShiftsLoading] = useState(false);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
@@ -110,15 +125,25 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
         setOrgMessage(record.organisation_id ? "" : "No institution is currently linked to this profile.");
       }
 
-      if (record.role === "student") {
-        const { data: identity } = await supabase
-          .from("student_profiles")
-          .select("student_number,admission_date,status")
-          .eq("profile_id", record.id)
-          .maybeSingle();
-        setStudentIdentity(identity as StudentIdentity | null);
+      if (record.role === "student" && record.organisation_id) {
+        setShiftsLoading(true);
+        const { data: assignments, error: shiftsError } = await supabase
+          .from("student_shift_assignments")
+          .select("id,shift:training_shifts(name,suggested_start_time,suggested_end_time,operating_days)")
+          .eq("student_profile_id", record.id)
+          .eq("organisation_id", record.organisation_id)
+          .is("ended_at", null)
+          .order("assigned_at", { ascending: true });
+        if (shiftsError) {
+          setStudentShifts([]);
+          setOrgMessage("Your account loaded, but your assigned training shifts could not be retrieved.");
+        } else {
+          setStudentShifts((assignments ?? []) as unknown as StudentShift[]);
+        }
+        setShiftsLoading(false);
       } else {
-        setStudentIdentity(null);
+        setStudentShifts([]);
+        setShiftsLoading(false);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load your profile.");
@@ -315,7 +340,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
   const status = profile.is_active ? profile.approval_status === "approved" ? "Active" : profile.approval_status : "Inactive";
   return <div className="profile-page">
     <div className="hero-row">
-      <div><span className="page-title">My Profile</span><span className="page-subtitle">Manage your personal account details for OnTells Academy.</span></div>
+      <div><span className="page-title">My Profile</span><span className="page-subtitle">Manage your personal NTrack account details.</span></div>
       <Badge tone={profile.is_active ? "success" : "danger"}>{status}</Badge>
     </div>
     <div className="profile-layout">
@@ -354,9 +379,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
           <div><span>Member since</span><strong>{new Date(profile.created_at).toLocaleDateString()}</strong></div>
           <div><span>Account status</span><strong>{status}</strong></div>
           {profile.department && <div><span>Department</span><strong>{profile.department}</strong></div>}
-          {role === "Student" && <div><span>Student ID</span><strong>{studentIdentity?.student_number || "Not issued"}</strong></div>}
-          {role === "Student" && <div><span>Admission date</span><strong>{studentIdentity?.admission_date ? new Date(studentIdentity.admission_date + "T00:00:00").toLocaleDateString() : "Pending"}</strong></div>}
-          {role === "Student" && <div><span>Academic status</span><strong>{studentIdentity?.status || "Awaiting enrolment"}</strong></div>}
+
         </div>
       </section>
 
@@ -378,15 +401,15 @@ export default function ProfilePage({ role, notify, onProfileUpdated }: { role: 
       </section>}
       {role === "Admin" && <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Administrative responsibilities</span><span className="section-title__sub">Your access is limited to the institution linked to your account.</span></div></div>
-        <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>You can manage student applications, student and instructor records, academic programmes, courses, sections, enrolments, schedules, attendance, reports and announcements. You cannot create or manage Admin accounts, change institution-wide security settings, or access unrestricted audit history.</span></div>
+        <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>You can manage student and instructor records, training sections, attendance, reports and institution announcements. You cannot create or manage Admin accounts, change institution-wide security settings, or access unrestricted audit history.</span></div>
       </section>}
       {role === "Instructor" && <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Teaching profile</span><span className="section-title__sub">Your teaching access follows the active assignments approved by your institution.</span></div></div>
-        <div className="profile-readonly-note"><Icon name="book" size={16}/><span>Your assigned courses, sections, students and timetable are available in My Courses, My Students and My Timetable. Attendance actions are limited to sessions you are authorised to teach.</span></div>
+        <div className="profile-readonly-note"><Icon name="book" size={16}/><span>Your teaching access is based on assignments approved by your institution. Attendance actions are limited to the students and training activities you are authorised to manage.</span></div>
       </section>}
       {role === "Student" && <section className="card profile-card profile-card--account">
-        <div className="section-title"><div><span className="section-title__main">Learner profile</span><span className="section-title__sub">Your academic identity and access are managed by OnTells Academy.</span></div></div>
-        <div className="profile-readonly-note"><Icon name="book" size={16}/><span>Your programme, approved course enrolments, timetable, attendance history and certificates are available in your student workspace when records are assigned to your account.</span></div>
+        <div className="section-title"><div><span className="section-title__main">Training shifts</span><span className="section-title__sub">Your active training section assignments.</span></div></div>
+        {shiftsLoading ? <div className="profile-readonly-note"><Icon name="clock" size={16}/><span>Loading your assigned training shifts…</span></div> : studentShifts.length ? <div className="profile-account-grid">{studentShifts.map((assignment) => { const shift = assignment.shift; const days = shift?.operating_days?.length ? shift.operating_days.map((day) => weekdayLabels[day - 1]).filter(Boolean).join(", ") : "Operating days not set"; return <div key={assignment.id}><span>{shift?.name || "Training section"}</span><strong>{shift?.suggested_start_time || shift?.suggested_end_time ? `${formatShiftTime(shift.suggested_start_time)} – ${formatShiftTime(shift.suggested_end_time)}` : "Hours not set"}</strong><span>{days}</span></div>; })}</div> : <div className="profile-readonly-note"><Icon name="book" size={16}/><span>No active training shift has been assigned to your account yet. Contact your institution administrator if you believe this is incorrect.</span></div>}
       </section>}
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
