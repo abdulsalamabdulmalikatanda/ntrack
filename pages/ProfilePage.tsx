@@ -64,6 +64,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
   const [securityBusy, setSecurityBusy] = useState(false);
   const [sessionBusy, setSessionBusy] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
+  const [hasPassword, setHasPassword] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
@@ -77,6 +78,8 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!session?.user) throw new Error("Your session has expired. Please sign in again.");
+      const authProviders = (session.user.app_metadata?.providers as string[] | undefined) ?? session.user.identities?.map(identity => identity.provider) ?? [];
+      setHasPassword(authProviders.includes("email"));
       const { data, error: profileError } = await supabase
         .from("profiles")
         .select(profileFields)
@@ -272,16 +275,17 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
       setError("The new password and confirmation do not match.");
       return;
     }
-    if (!profile?.email) return;
+    if (hasPassword && !currentPassword) {
+      setError("Enter your current password.");
+      return;
+    }
     setSecurityBusy(true);
     try {
       const supabase = getSupabaseClient();
-      const { error: verifyError } = await supabase.auth.signInWithPassword({
-        email: profile.email,
-        password: currentPassword,
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword,
+        ...(hasPassword ? { current_password: currentPassword } : {}),
       });
-      if (verifyError) throw new Error("Your current password could not be verified. Check it and try again.");
-      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
       if (updateError) throw updateError;
       setCurrentPassword("");
       setNewPassword("");
@@ -380,10 +384,11 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Account security</span><span className="section-title__sub">Manage your password and protect access to this account.</span></div></div>
         <form className="profile-security-form" onSubmit={changePassword}>
-          <Field label="Current password" value={currentPassword} onChange={setCurrentPassword} secret placeholder="Enter your current password" required/>
-          <Field label="New password" value={newPassword} onChange={setNewPassword} secret placeholder="At least 8 characters" required/>
+          {!hasPassword && <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>You signed in with Google and do not have a password set yet. Create one below; you do not need to enter a current password.</span></div>}
+          {hasPassword && <Field label="Current password" value={currentPassword} onChange={setCurrentPassword} secret placeholder="Enter your current password" required/>}
+          <Field label={hasPassword ? "New password" : "Create password"} value={newPassword} onChange={setNewPassword} secret placeholder="At least 8 characters" required/>
           <Field label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} secret placeholder="Re-enter your new password" required/>
-          <div className="profile-security-actions"><button className="action action--primary" type="submit" disabled={securityBusy}>{securityBusy ? "Updating…" : "Change password"}</button><button className="action action--secondary" type="button" onClick={() => void sendPasswordRecovery()} disabled={securityBusy}>Email password reset link</button></div>
+          <div className="profile-security-actions"><button className="action action--primary" type="submit" disabled={securityBusy}>{securityBusy ? "Updating…" : hasPassword ? "Change password" : "Set password"}</button>{hasPassword && <button className="action action--secondary" type="button" onClick={() => void sendPasswordRecovery()} disabled={securityBusy}>Email password reset link</button>}</div>
         </form>
         <div className="profile-session-row">
           <div><strong>Other signed-in sessions</strong><span>Sign out other devices while keeping this session active. This does not display a list of devices.</span></div>
@@ -417,7 +422,6 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
         <div className="section-title"><div><span className="section-title__main">Help &amp; Support</span><span className="section-title__sub">Tell the institution what you are experiencing and get help.</span></div></div>
         <div className="profile-readonly-note"><Icon name="mail" size={16}/><span>{role === "Student" ? "Have a complaint, question, attendance issue or feedback? Send a message to your institution. Admin and Super Admin can review it and reply to you here in NTrack." : role === "Instructor" ? "For assistance with your account or teaching access, contact your institution administrator." : "Review student complaints, feedback and support requests in the Support Inbox."}</span></div>
         {(role === "Student" || role === "Admin" || role === "Super Admin") && <div className="profile-support-actions"><button className="action action--primary" type="button" onClick={() => onNavigate?.(role === "Student" ? "My Support Requests" : "Support Inbox")}><Icon name="mail" size={16}/>{role === "Student" ? "Send feedback or request help" : "Open Support Inbox"}</button></div>}
-        <div className="profile-account-grid"><div><span>Backup support email</span><strong><a href="mailto:abdulsalamabdulmalikatanda@gmail.com">abdulsalamabdulmalikatanda@gmail.com</a></strong></div></div>
       </section>
 
     </div>
