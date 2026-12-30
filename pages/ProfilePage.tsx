@@ -340,7 +340,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
   return <div className="profile-page">
     <div className="hero-row">
       <div><span className="page-title">My Profile</span><span className="page-subtitle">Manage your personal NTrack account details.</span></div>
-      <Badge tone={profile.is_active ? "success" : "danger"}>{status}</Badge>
+      <Badge tone={status === "Active" ? "success" : status === "pending" ? "warning" : "danger"}>{status}</Badge>
     </div>
     <div className="profile-layout">
       <section className="card profile-card profile-card--identity">
@@ -355,7 +355,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
         <strong className="profile-display-name">{profile.full_name}</strong>
         <span className="profile-role">{roleLabels[role]}</span>
         <span className="profile-email">{profile.email}</span>
-        <div className="profile-account-status"><Badge tone={profile.is_active ? "success" : "danger"}>{status}</Badge></div>
+        <div className="profile-account-status"><Badge tone={status === "Active" ? "success" : status === "pending" ? "warning" : "danger"}>{status}</Badge></div>
         <p className="profile-photo-hint">JPG, PNG or WebP · Maximum 3 MB</p>
       </section>
 
@@ -365,7 +365,6 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
           <Field label="Full name" value={fullName} onChange={setFullName} placeholder="Enter your full name" required/>
           <label className="field"><span>Email address</span><input className="field__control" type="email" value={profile.email} readOnly/></label>
           <Field label="Phone number" value={phone} onChange={setPhone} placeholder="Enter your phone number" inputType="tel"/>
-          {profile.department && <label className="field"><span>Department</span><input className="field__control" value={profile.department} readOnly/></label>}
           <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>Email, role and account status are controlled by OnTells administrators and cannot be changed from this page.</span></div>
           <div className="profile-form__actions"><button className="action action--primary" type="submit" disabled={saving || photoBusy}>{saving ? "Saving…" : "Save changes"}</button></div>
         </form>
@@ -392,7 +391,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
           <div className="profile-security-actions"><button className="action action--primary" type="submit" disabled={securityBusy}>{securityBusy ? "Updating…" : hasPassword ? "Change password" : "Set password"}</button>{hasPassword && <button className="action action--secondary" type="button" onClick={() => void sendPasswordRecovery()} disabled={securityBusy}>Email password reset link</button>}</div>
         </form>
         <div className="profile-session-row">
-          <div><strong>Other signed-in sessions</strong><span>Sign out other devices while keeping this session active. This does not display a list of devices.</span></div>
+          <div><strong>Other signed-in sessions</strong><span>Sign out other active sessions while keeping this session active. This action does not remove a device registration.</span></div>
           <button className="action action--secondary" type="button" onClick={() => void signOutOtherSessions()} disabled={sessionBusy}>{sessionBusy ? "Signing out…" : "Sign out other sessions"}</button>
         </div>
         {securityMessage && <div className="profile-success" role="status">{securityMessage}</div>}
@@ -417,7 +416,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
       <section className="card profile-card profile-card--account">
         <div className="section-title"><div><span className="section-title__main">Registered devices</span><span className="section-title__sub">Devices linked to your account for secure access and attendance.</span></div></div>
         {devicesLoading ? <div className="profile-readonly-note"><Icon name="clock" size={16}/><span>Loading registered devices…</span></div> : devicesError ? <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>{devicesError}</span></div> : devices.length ? <div className="profile-account-grid">{devices.map((device) => <div key={device.id}><span>{device.device_label || device.platform || "Registered device"}</span><strong>{device.revoked_at ? "Revoked" : device.approval_status === "approved" ? "Approved" : device.approval_status}</strong><span>Last active: {new Date(device.last_seen_at).toLocaleString()}</span>{device.app_version && <span>App version: {device.app_version}</span>}</div>)}</div> : <div className="profile-readonly-note"><Icon name="shield" size={16}/><span>No registered devices are currently linked to your account.</span></div>}
-        <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>Device approval and removal are managed by your institution. You can sign out other active sessions in Account security.</span></div>
+        <div className="profile-readonly-note"><Icon name="alert" size={16}/><span>Device approval and removal are managed by your institution. Signing out a session does not revoke that device’s approval.</span></div>
       </section>
       <section className="card profile-card profile-card--account profile-support-card">
         <div className="section-title"><div><span className="section-title__main">Help &amp; Support</span><span className="section-title__sub">Tell the institution what you are experiencing and get help.</span></div></div>
