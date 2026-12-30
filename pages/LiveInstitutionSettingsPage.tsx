@@ -432,7 +432,7 @@ export default function LiveInstitutionSettingsPage() {
         </div>
       </form>
 
-      <form className="card settings-card" onSubmit={saveNotifications}
+      <form className="card settings-card" onSubmit={saveNotifications}>
         <div className="section-title">
           <span className="section-title__main">Notification preferences</span>
           <span className="section-title__sub">Manage student email notices and in-app support updates. Critical security and audit alerts remain protected.</span>
