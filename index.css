@@ -4314,11 +4314,18 @@ button {
   .student-shift-list-row > strong { text-align:left; }
 }
 
-/* Student check-in failure notification */
-.student-checkin-alert-popup{position:fixed;z-index:1200;top:18px;right:18px;width:min(440px,calc(100vw - 32px));display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:15px 16px;border:1px solid #f0c9c6;border-left:4px solid #c94b45;border-radius:13px;background:#fff8f7;color:#873b36;box-shadow:0 14px 38px rgba(30,35,50,.18);animation:studentCheckinNoticeIn .2s ease-out}
-.student-checkin-alert-popup>div{display:grid;gap:5px;min-width:0}
-.student-checkin-alert-popup strong{font-size:13px;line-height:1.35}
-.student-checkin-alert-popup span{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
-.student-checkin-alert-popup button{flex:0 0 auto;border:0;border-radius:8px;padding:6px 8px;background:#f8e5e3;color:#873b36;font:700 11px inherit;cursor:pointer}
-@keyframes studentCheckinNoticeIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:520px){.student-checkin-alert-popup{top:10px;right:10px;width:calc(100vw - 20px);padding:13px}}
+/* Student check-in failure modal */
+.student-checkin-modal-backdrop{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:20px;background:rgba(13,18,32,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:studentCheckinBackdropIn .18s ease-out}
+.student-checkin-error-modal{width:min(440px,100%);display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 26px 22px;border:1px solid var(--border);border-radius:20px;background:var(--surface,#fff);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.28);text-align:center;animation:studentCheckinModalIn .2s ease-out}
+.student-checkin-error-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#fff0ee;color:#c94b45;font-size:25px;font-weight:800;line-height:1}
+.student-checkin-error-modal h2{margin:2px 0 0;color:var(--text);font-size:19px;font-weight:750;letter-spacing:-.3px}
+.student-checkin-error-modal p{margin:0;color:var(--muted);font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.student-checkin-error-actions{width:100%;display:flex;justify-content:center;gap:10px;margin-top:8px}
+.student-checkin-error-actions button{min-height:42px;padding:0 17px;border:1px solid var(--border);border-radius:10px;font:700 12px inherit;cursor:pointer}
+.student-checkin-error-primary{border-color:var(--coral)!important;background:var(--coral);color:#fff}
+.student-checkin-error-secondary{background:var(--surface,#fff);color:var(--text)}
+.student-checkin-error-actions button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@keyframes studentCheckinBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes studentCheckinModalIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:520px){.student-checkin-modal-backdrop{padding:16px}.student-checkin-error-modal{padding:24px 19px 19px;border-radius:17px}.student-checkin-error-actions{flex-direction:column-reverse}.student-checkin-error-actions button{width:100%}}
+@media(prefers-reduced-motion:reduce){.student-checkin-modal-backdrop,.student-checkin-error-modal{animation:none}}
