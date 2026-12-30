@@ -280,7 +280,6 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
         </div>
         <div className="hero-actions">
           <Badge tone={studentProfile?.is_active && studentProfile.approval_status === "approved" ? "success" : "warning"}>{accountStatus}</Badge>
-          <Action icon="scan" onClick={() => navigate("Check In")}>Check in</Action>
         </div>
       </div>
       {studentWorkspaceError && <div className="data-note">{studentWorkspaceError}</div>}
@@ -295,7 +294,7 @@ export default function Dashboard({ role, navigate, openModal, liveOverview, dis
         {studentIdentity?.admission_date && <div className="dashboard-stat-row"><span>Admission date</span><strong>{new Date(studentIdentity.admission_date + "T00:00:00").toLocaleDateString("en-NG", { dateStyle: "medium" })}</strong></div>}
       </section>
 
-      <div className="student-dashboard-actions">
+      <div className="analytics-grid">
         <Quick icon="scan" title="Check In" detail="Record your attendance for an assigned shift." action="Check in" onClick={() => navigate("Check In")}/>
         <Quick icon="clock" title="Session History" detail="Review your previous attendance records." action="View history" onClick={() => navigate("Session History")}/>
         <Quick icon="bell" title="Notifications" detail="Read announcements and important attendance updates." action="Open" onClick={() => navigate("Notifications")}/>
