@@ -60,7 +60,7 @@ export default function StaffAttendanceLocationsManager() {
         radius_meters: draft.radius_meters, is_active: draft.is_active,
         supports_student_attendance: draft.supports_student_attendance, supports_staff_attendance: draft.supports_staff_attendance,
         max_location_accuracy_meters: draft.max_location_accuracy_meters });
-      await load(); setEditing(false); setSuccess("Attendance location saved.");
+      await load(); setEditing(false); setSuccess("Branch attendance location saved.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to save this location."); }
     finally { setSaving(false); }
   };
@@ -81,15 +81,15 @@ export default function StaffAttendanceLocationsManager() {
   const activeCount = locations.filter(x => x.is_active && x.latitude != null && x.longitude != null).length;
   return <section className="card settings-card attendance-location-manager" aria-labelledby="attendance-locations-heading">
     <div className="section-title">
-      <span className="section-title__main" id="attendance-locations-heading">Physical attendance locations</span>
-      <span className="section-title__sub">Manage multiple institution areas. Each branch can independently allow student attendance, staff attendance, or both.</span>
+      <span className="section-title__main" id="attendance-locations-heading">Branch & attendance locations</span>
+      <span className="section-title__sub">Manage each campus or office branch and its attendance boundary. Each branch can independently allow student attendance, staff attendance, or both.</span>
     </div>
     <div className="status-banner"><Icon name="scan" /><div>
       <strong>{activeCount} active geofence{activeCount === 1 ? "" : "s"}</strong>
       <span>Each active location needs verified coordinates. Address and Google Maps Place ID identify a place but do not replace GPS coordinates.</span>
     </div></div>
     {loading ? <StateBlock icon="clock" title="Loading attendance locations" detail="Retrieving saved physical attendance areas." />
-      : locations.length === 0 ? <StateBlock icon="scan" title="No attendance locations" detail="Add the institution's first location." />
+      : locations.length === 0 ? <StateBlock icon="scan" title="No attendance locations" detail="Add the institution's first branch location." />
       : <div className="settings-list">{locations.map(item => {
         const ready = item.latitude != null && item.longitude != null;
         return <article className="setting-row attendance-location-row" key={item.id}>
@@ -114,7 +114,7 @@ export default function StaffAttendanceLocationsManager() {
         <span className="section-title__main">{draft.id ? "Edit attendance location" : "Add attendance location"}</span>
         <span className="section-title__sub">You can save the address now and add coordinates later. Keep the geofence inactive until coordinates are confirmed at the actual building.</span>
       </div>
-      <label className="field"><span>Location name</span><input className="field__control" required maxLength={100} value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} placeholder="Main Office" /></label>
+      <label className="field"><span>Branch name</span><input className="field__control" required maxLength={100} value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} placeholder="Main Office Branch" /></label>
       <label className="field"><span>Full address</span><textarea className="field__control" required maxLength={250} rows={2} value={draft.address} onChange={e => setDraft(d => ({ ...d, address: e.target.value }))} /></label>
       <label className="field"><span>Google Maps Place ID (optional)</span><input className="field__control" maxLength={200} value={draft.google_maps_place_id} onChange={e => setDraft(d => ({ ...d, google_maps_place_id: e.target.value }))} /></label>
       <div className="settings-grid attendance-location-coordinate-grid">
