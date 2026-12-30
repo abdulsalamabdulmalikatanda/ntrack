@@ -138,10 +138,32 @@ export default function StudentInstitutionCheckInPage({ institutionSlug }: Props
       if (shiftsError) throw shiftsError;
 
       // Only render sections the student is actively assigned to.
-      // Unassigned institution sections must not appear on the student's check-in page.
-      setShifts((shiftRows ?? [])
-        .filter(row => assignedIds.has(row.id))
-        .map(row => ({ ...row, isAssigned: true })) as AssignedShift[]);
+      // Also load today's saved attendance so refreshing cannot re-enable a completed check-in.
+      const assignedShifts = (shiftRows ?? []).filter(row => assignedIds.has(row.id));
+      const attendanceDate = getInstitutionDate(org.timezone || "Africa/Lagos");
+      const { data: todayRecords, error: attendanceError } = assignedShifts.length
+        ? await supabase.from("shift_attendance_records")
+            .select("shift_id,attendance_status")
+            .eq("student_profile_id", auth.user.id)
+            .eq("attendance_date", attendanceDate)
+            .in("shift_id", assignedShifts.map(row => row.id))
+        : { data: [], error: null };
+      if (attendanceError) throw attendanceError;
+      const attendanceState: Record<string, { status: string; message: string }> = {};
+      for (const record of todayRecords ?? []) {
+        const status = String(record.attendance_status || "").toLowerCase();
+        const label = status === "late" ? "Late" : status === "present" ? "Present" : status === "absent" ? "Absent" : status === "excused" ? "Excused" : status;
+        attendanceState[record.shift_id] = {
+          status,
+          message: status === "absent"
+            ? "Your attendance has been finalised as absent for this section today."
+            : status === "excused"
+              ? "This section has been marked as excused for you today."
+              : `Attendance recorded: ${label}. Your ${assignedShifts.find(row => row.id === record.shift_id)?.name || "section"} check-in is saved.`,
+        };
+      }
+      setAttendanceByShift(attendanceState);
+      setShifts(assignedShifts.map(row => ({ ...row, isAssigned: true })) as AssignedShift[]);
     } catch (cause) {
       setError(friendlyCheckInError(cause));
     } finally {
