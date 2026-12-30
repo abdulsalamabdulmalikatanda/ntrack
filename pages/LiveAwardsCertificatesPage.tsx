@@ -157,7 +157,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       }
       if (selectedRun) setRows(await listAwardEligibility(selectedRun));
       setApprovalOpen(false);
-      notify(pendingWinners.length + " attendance award winner(s) approved. Certificate issuance will be enabled after the certificate design is ready.");
+      notify(pendingWinners.length + " attendance award winner(s) approved. You can now issue their certificates.");
     } catch (cause) {
       if (selectedRun) {
         try { setRows(await listAwardEligibility(selectedRun)); } catch { /* keep the original action error */ }
@@ -218,7 +218,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 
   if (isStudent) {
     return <div className="live-workspace">
-      <div className="hero-row"><div><span className="page-title">My Awards &amp; Certificates</span><span className="page-subtitle">Your officially approved OnTells Academy awards and certificates.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>
+      <div className="hero-row"><div><span className="page-title">My Awards &amp; Certificates</span><span className="page-subtitle">Your officially approved nTells awards and certificates.</span></div><Action variant="secondary" icon="arrow" onClick={() => void load()}>Refresh</Action></div>
       {error && <StateBlock icon="alert" title="Certificates could not be loaded" detail={error}/>}
       {loading ? <StateBlock icon="clock" title="Loading certificates" detail="Checking your issued certificate records."/> :
         certificates.length === 0 ? <StateBlock icon="award" title="No awards issued yet" detail="When an administrator approves an attendance award for your Section, your certificate will appear here."/> :
@@ -289,7 +289,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           </table>
         </div>
         {pendingWinners.length > 0 && <div className="award-issue-panel">
-          <div><strong>Approve the top three</strong><span>Approval confirms the system-ranked winners. Certificates will be issued separately after the certificate design is finalised.</span></div>
+          <div><strong>Approve the top three</strong><span>Approval confirms the system-ranked winners. You can issue each certificate after confirming the authorised signatory details.</span></div>
           <div className="award-criteria-actions"><Action onClick={() => setApprovalOpen(true)} disabled={saving}>Review and approve awards</Action></div>
         </div>}
         {approvedAwaitingCertificate.length > 0 && <div className="award-issued-register award-awaiting-issue-register">
@@ -320,7 +320,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           <label>Signatory name<input value={signatoryName} onChange={event => setSignatoryName(event.target.value)} placeholder="Full name" maxLength={120} required /></label>
           <label>Signatory designation<input value={signatoryDesignation} onChange={event => setSignatoryDesignation(event.target.value)} placeholder="e.g. Academic Director" maxLength={120} required /></label>
         </div>
-        <p className="page-subtitle">The certificate will be recorded as officially issued and become visible in the student’s Awards &amp; Certificates page.</p>
+        <p className="page-subtitle">The certificate will be recorded as officially issued and appear in the student’s Awards &amp; Certificates page.</p>
         <div className="modal__actions"><Action variant="secondary" onClick={() => setIssueTarget(null)} disabled={saving}>Cancel</Action><Action onClick={() => void issueCertificate()} disabled={saving || !signatoryName.trim() || !signatoryDesignation.trim()}>{saving ? "Issuing…" : "Issue certificate"}</Action></div>
       </section>
     </div>}
@@ -347,7 +347,7 @@ function CertificatePreview({ certificate, onClose }: { certificate: Certificate
   return <div className="modal-backdrop certificate-print-overlay">
     <div className="certificate-modal certificate-preview-shell">
       <div className="certificate certificate--premium">
-        <div className="certificate__topline"><img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/><span>ONTELLS ACADEMY</span><span>NTELLS · ISSUING BODY</span></div>
+        <div className="certificate__topline"><img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/><span>OFFICIAL CERTIFICATE</span><span>nTells · ISSUING BODY</span></div>
         <div className="certificate__ornament" aria-hidden="true"><span>✦</span></div>
         <span className="cert-kicker">CERTIFICATE OF RECOGNITION</span>
         <span className="cert-title">Award of Excellence</span>
