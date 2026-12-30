@@ -76,7 +76,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
     () => rows.filter(row => row.is_eligible && row.rank_position !== null).sort((a, b) => (a.rank_position ?? 99) - (b.rank_position ?? 99)),
     [rows],
   );
-  const pendingWinners = rankedWinners.filter(row => row.review_status !== "approved" && !row.certificate_number);
+  const pendingWinners = rankedWinners.filter(row => row.review_status === "pending" && !row.certificate_number);
   const approvedAwaitingCertificate = rankedWinners.filter(row => row.review_status === "approved" && !row.certificate_number);
 
   const load = useCallback(async () => {
@@ -123,7 +123,9 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           return;
         }
         setSelectedRun(run.id);
-        setRows(await listAwardEligibility(run.id));
+        const eligibilityRows = await listAwardEligibility(run.id);
+        if (cancelled) return;
+        setRows(eligibilityRows);
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "Unable to load the automatic Section award results.");
       } finally {
@@ -183,8 +185,12 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
       setSignatoryName("");
       setSignatoryDesignation("");
       notify("Certificate " + issued.certificate_number + " issued successfully.");
-      const certificate = await getCertificateById(issued.certificate_id);
-      setSelectedCertificate(certificate as CertificateRow);
+      try {
+        const certificate = await getCertificateById(issued.certificate_id);
+        setSelectedCertificate(certificate as CertificateRow);
+      } catch {
+        setError("The certificate was issued successfully, but its preview could not be loaded. Refresh the page and open it from the issued register.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to issue this certificate.");
     } finally {
@@ -284,7 +290,9 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
                 ? <Badge tone={row.certificate_status === "issued" ? "success" : "danger"}>{row.certificate_status === "issued" ? "Approved · certificate issued" : "Certificate revoked"}</Badge>
                 : row.review_status === "approved"
                   ? <Badge tone="success">Approved</Badge>
-                  : <Badge tone="warning">Awaiting approval</Badge>}</td>
+                  : row.review_status === "excluded"
+                    ? <Badge tone="danger">Excluded</Badge>
+                    : <Badge tone="warning">Awaiting approval</Badge>}</td>
             </tr>)}</tbody>
           </table>
         </div>
