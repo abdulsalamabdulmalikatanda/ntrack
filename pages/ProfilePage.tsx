@@ -290,6 +290,7 @@ export default function ProfilePage({ role, notify, onProfileUpdated, onNavigate
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      setHasPassword(true);
       setSecurityMessage("Your password has been changed successfully.");
       notify("Your account password has been updated.");
     } catch (cause) {
