@@ -342,7 +342,7 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
         </div>}
       </>}
     </section>}
-    {selectedCertificate && <CertificatePreview certificate={selectedCertificate} onClose={() => setSelectedCertificate(null)}/>}
+    {selectedCertificate && <CertificatePreview certificate={selectedCertificate!} onClose={() => setSelectedCertificate(null)}/>}
 
     {issueTarget && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) setIssueTarget(null); }}>
       <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="certificate-issue-title">
