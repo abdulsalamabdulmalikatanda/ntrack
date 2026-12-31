@@ -249,9 +249,14 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
           <span className="award-card__number">{cert.certificate_number}</span>
           <Badge tone={cert.status === "issued" ? "success" : "danger"}>{cert.status === "issued" ? "Verified certificate" : "Revoked certificate"}</Badge>
           <div className="award-card__details">
-            <span>{String(cert.criteria_snapshot?.course_title ?? "Course")}</span>
-            <span>{String(cert.criteria_snapshot?.section_name ?? "Section")}</span>
-            <span>{String(cert.criteria_snapshot?.academic_period_name ?? "Academic period")}</span>
+            {cert.criteria_snapshot?.award_mode === "shift_attendance_period" ? <>
+              <span>Shift: {String(cert.criteria_snapshot?.shift_name ?? "Shift not recorded")}</span>
+              <span>Period: {String(cert.criteria_snapshot?.period_name ?? "Attendance award period")}</span>
+            </> : <>
+              <span>{String(cert.criteria_snapshot?.course_title ?? "Course")}</span>
+              <span>{String(cert.criteria_snapshot?.section_name ?? "Section")}</span>
+              <span>{String(cert.criteria_snapshot?.academic_period_name ?? "Academic period")}</span>
+            </>}
             <span>{cert.attendance_percentage === null ? "Attendance record unavailable" : Number(cert.attendance_percentage).toFixed(1) + "% attendance"}</span>
           </div>
           <span>Issued {formatAwardDate(cert.issued_at)}</span>
@@ -372,8 +377,9 @@ function CertificatePreview({ certificate, onClose }: { certificate: Certificate
   const snapshot = certificate.criteria_snapshot ?? {};
   const studentName = String(snapshot.student_name ?? "Student");
   const studentNumber = String(snapshot.student_number ?? "—");
-  const course = snapshot.course_title ? String(snapshot.course_title) : "Shift-based attendance";
-  const section = snapshot.section_name ? String(snapshot.section_name) : "Institution attendance";
+  const isShiftAward = snapshot.award_mode === "shift_attendance_period";
+  const course = isShiftAward ? "Shift attendance" : (snapshot.course_title ? String(snapshot.course_title) : "Course attendance");
+  const section = isShiftAward ? String(snapshot.shift_name ?? "Shift not recorded") : (snapshot.section_name ? String(snapshot.section_name) : "Section not recorded");
   const period = String(snapshot.period_name ?? snapshot.academic_period_name ?? "Attendance award period");
   const signatory = certificate.signatory_name ?? String(snapshot.signatory_name ?? "Authorised signatory");
   const designation = certificate.signatory_designation ?? String(snapshot.signatory_designation ?? "");
