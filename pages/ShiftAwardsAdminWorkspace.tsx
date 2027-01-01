@@ -31,6 +31,8 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
 
   const selected=useMemo(()=>periods.find(p=>p.id===selectedId)??null,[periods,selectedId]);
   const winners=rows.filter(r=>r.is_winner);
+  const latestPeriod=periods.reduce<ShiftAwardPeriod|null>((latest,p)=>!latest||p.ends_on>latest.ends_on?p:latest,null);
+  const nextPeriodStart=latestPeriod?(()=>{const date=new Date(latestPeriod.ends_on+"T12:00:00");date.setDate(date.getDate()+1);return date.toISOString().slice(0,10);})():null;
   const load=useCallback(async()=>{
     setLoading(true);setError("");
     try{
@@ -134,6 +136,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
         </label>
       </div>}
       {selected&&<div className="award-category-context"><strong>{selected.name}</strong><span>·</span>{selected.period_months} months<span>·</span>{dateLabel(selected.starts_on)} – {dateLabel(selected.ends_on)}<Badge tone={selected.status==="ready_for_review"||selected.status==="closed"?"success":selected.status==="active"?"info":"neutral"}>{selected.status.replaceAll("_"," ")}</Badge></div>}
+      {nextPeriodStart&&<p className="page-subtitle">Next award period starts: <strong>{dateLabel(nextPeriodStart)}</strong>. The saved duration and minimum-shift setting will be applied when that future period is created; existing periods remain unchanged.</p>}
       {selected&&!run&&<div className="award-issue-panel"><div><strong>Ready to calculate?</strong><span>Calculation becomes available after the award period ends. Only expected shifts within this period and each student's active shift assignment are counted.</span></div><div className="award-criteria-actions"><Action onClick={()=>void calculate()} disabled={saving||selected.ends_on>=new Date().toISOString().slice(0,10)}>{saving?"Calculating…":"Calculate attendance awards"}</Action></div></div>}
     </section>
     {run&&selected&&<section className="card award-performance-panel">
