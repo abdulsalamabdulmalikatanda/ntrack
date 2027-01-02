@@ -4329,3 +4329,35 @@ button {
 @keyframes studentCheckinModalIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:520px){.student-checkin-modal-backdrop{padding:16px}.student-checkin-error-modal{padding:24px 19px 19px;border-radius:17px}.student-checkin-error-actions{flex-direction:column-reverse}.student-checkin-error-actions button{width:100%}}
 @media(prefers-reduced-motion:reduce){.student-checkin-modal-backdrop,.student-checkin-error-modal{animation:none}}
+
+/* nTells official shift-attendance certificate */
+.award-template-preview-actions{display:flex;flex-direction:column;gap:7px;margin-top:14px;padding:14px 16px;border:1px solid #e6edf6;border-radius:13px;background:#fbfdff}
+.award-template-preview-actions>strong{font-size:12px;color:#172b4d}
+.award-template-preview-actions>span{font-size:11px;color:#78859a}
+.award-template-preview-actions>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.certificate-preview-shell{width:min(1100px,96vw);display:flex;flex-direction:column;gap:14px;max-height:94vh;overflow:auto;padding:12px}
+.shift-certificate{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.414/1;width:100%;min-height:480px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:5.5% 7%;border:1.5px solid #b9cde6;border-radius:13px;background:radial-gradient(ellipse at 50% 45%,#fff 0%,#fff 64%,#f5f9ff 100%);color:#142f59;box-shadow:0 16px 50px rgba(19,47,87,.12);text-align:center}
+.shift-certificate:before{content:"";position:absolute;z-index:-1;inset:10px;border:1px solid #d8e5f4;border-radius:8px;pointer-events:none}
+.shift-certificate__accent{position:absolute;z-index:-1;pointer-events:none}
+.shift-certificate__accent--top{top:-130px;left:-115px;width:440px;height:250px;border-radius:50%;border-top:2px solid rgba(20,94,160,.22);border-bottom:7px solid rgba(20,94,160,.08);transform:rotate(-17deg)}
+.shift-certificate__accent--bottom{right:-150px;bottom:-170px;width:530px;height:270px;border-radius:50%;border-top:7px solid rgba(20,94,160,.10);border-bottom:2px solid rgba(237,38,56,.48);transform:rotate(-15deg)}
+.shift-certificate__brand{display:flex;flex-direction:column;align-items:center;gap:3px;margin-bottom:1.2%;width:100%}
+.shift-certificate__brand img{display:block;width:min(250px,29%);max-height:78px;object-fit:contain}
+.shift-certificate__brand span{font-size:clamp(8px,.9vw,11px);font-weight:650;letter-spacing:1.8px;text-transform:uppercase;color:#7386a2}
+.shift-certificate__rule{width:52%;height:1px;margin:1.2% 0 1.6%;background:linear-gradient(90deg,transparent,#9bb6d6,transparent)}
+.shift-certificate__rule i{display:block;width:7px;height:7px;margin:-3px auto 0;background:#ed2638;transform:rotate(45deg)}
+.shift-certificate__eyebrow{margin:0;color:#183b69;font-size:clamp(12px,1.55vw,19px);font-weight:650;letter-spacing:clamp(2px,.55vw,6px)}
+.shift-certificate h1{margin:1.1% 0 1.5%;color:#183b69;font-family:Georgia,"Times New Roman",serif;font-size:clamp(23px,3.3vw,43px);font-weight:500;font-style:italic;line-height:1.12}
+.shift-certificate__presented{margin:1.1% 0 .8%;font-size:clamp(11px,1.35vw,17px);color:#425b7c}
+.shift-certificate__recipient{width:88%;padding:0 0 1%;border-bottom:1px solid #294f7c;color:#122e57;font-family:Georgia,"Times New Roman",serif;font-size:clamp(23px,3.5vw,46px);font-weight:700;line-height:1.2}
+.shift-certificate__recognition{max-width:78%;margin:1.7% auto 3%;color:#536782;font-family:Georgia,"Times New Roman",serif;font-size:clamp(11px,1.3vw,16px);font-style:italic;line-height:1.55}
+.shift-certificate__footer{display:grid;grid-template-columns:1fr .8fr 1fr;align-items:end;gap:5%;width:100%;margin-top:auto}
+.shift-certificate__signature{display:flex;flex-direction:column;align-items:center;gap:5px;color:#183b69}
+.shift-certificate__signature span{width:100%;height:1px;background:#294f7c}
+.shift-certificate__signature strong{font-size:clamp(10px,1.2vw,15px);font-weight:650}
+.shift-certificate__issue{display:flex;flex-direction:column;gap:5px;padding:0 8px 4px;border-left:1px solid #d9e4f2;border-right:1px solid #d9e4f2}
+.shift-certificate__issue small{font-size:9px;letter-spacing:1.5px;color:#8798ae}
+.shift-certificate__issue strong{font-size:clamp(10px,1.1vw,14px);font-weight:600;color:#263f63}
+.shift-certificate__sample{position:absolute;right:3%;top:3%;color:#9aa9bb;font-size:8px;letter-spacing:1px}
+@media(max-width:650px){.certificate-preview-shell{padding:0}.shift-certificate{min-height:340px;padding:7% 6%;border-radius:8px}.shift-certificate__brand img{width:32%;max-height:48px}.shift-certificate__recognition{max-width:90%;margin-bottom:5%}.shift-certificate__footer{gap:3%}.shift-certificate__issue{padding:0 3px}.shift-certificate__sample{font-size:6px}}
+@media print{@page{size:A4 landscape;margin:0}body *{visibility:hidden!important}.shift-certificate,.shift-certificate *{visibility:visible!important}.shift-certificate{position:fixed;inset:0;width:100vw;height:100vh;min-height:0;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;padding:5% 7%}.shift-certificate__sample{display:none!important}.certificate-print-overlay{position:static!important;display:block!important;padding:0!important;background:#fff!important}.certificate-preview-shell{width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important}.modal__actions{display:none!important}}
