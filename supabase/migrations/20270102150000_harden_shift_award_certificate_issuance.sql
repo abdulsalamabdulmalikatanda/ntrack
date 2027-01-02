@@ -239,8 +239,8 @@ begin
       v_email:=pg_catalog.lower(pg_catalog.btrim(coalesce(v_student.email,'')));
       if new.attendance_award_period_id is not null
          and v_email<> ''
-         and pg_catalog.position('@' in v_email)>1
-         and pg_catalog.position('.' in pg_catalog.split_part(v_email,'@',2))>1
+         and pg_catalog.strpos(v_email,'@')>1
+         and pg_catalog.strpos(pg_catalog.split_part(v_email,'@',2),'.')>1
          and v_email !~ '[[:space:]<>]' then
         v_period_name:=coalesce(new.criteria_snapshot->>'period_name','the award period');
         v_shift_name:=coalesce(new.criteria_snapshot->>'shift_name','your assigned shift');
