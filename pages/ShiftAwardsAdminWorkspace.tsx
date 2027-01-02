@@ -27,6 +27,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
   const [issueTarget,setIssueTarget]=useState<ShiftAwardResult|null>(null);
+  const [issueError,setIssueError]=useState("");
   const [signatoryName,setSignatoryName]=useState("");
   const [signatoryDesignation,setSignatoryDesignation]=useState("");
   const [previewRank,setPreviewRank]=useState<1|2|null>(null);
@@ -133,7 +134,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
   };
   const issue=async()=>{
     if(!issueTarget||!signatoryName.trim()||!signatoryDesignation.trim())return;
-    setSaving(true);setError("");
+    setSaving(true);setError("");setIssueError("");
     try{
       const result=await issueShiftAttendanceAwardCertificate({resultId:issueTarget.id,signatoryName,signatoryDesignation});
       setIssueTarget(null);setSignatoryName("");setSignatoryDesignation("");
@@ -145,7 +146,11 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
           setError("Certificate "+result.certificate_number+" was issued and verified, but the award table could not refresh. Use Refresh to reload the latest certificate status. "+(refreshCause instanceof Error?refreshCause.message:""));
         }
       }
-    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to issue this certificate.");}
+    }catch(cause){
+      const message=cause instanceof Error?cause.message:"Unable to issue this certificate. Please try again.";
+      setIssueError(message);
+      setError("Certificate not issued: "+message);
+    }
     finally{setSaving(false);}
   };
 
@@ -218,7 +223,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
               )}
               {row.is_winner && row.review_status === "approved" && !row.certificate_number ? (
                 <div className="award-issued-actions">
-                  <Action compact onClick={() => { setIssueTarget(row); setSignatoryName(""); setSignatoryDesignation(""); }} disabled={saving}>Issue certificate</Action>
+                  <Action compact onClick={() => { setIssueTarget(row); setIssueError(""); setSignatoryName(""); setSignatoryDesignation(""); }} disabled={saving}>Issue certificate</Action>
                 </div>
               ) : null}
             </td>
@@ -228,11 +233,16 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
     </section>}
     {previewRank&&<div className="modal-backdrop certificate-print-overlay"><div className="certificate-preview-shell"><ShiftAttendanceCertificate studentName="" awardTitle={awardName(previewRank)} rank={previewRank} issuedDate="2 January 2027" sample/><div className="modal__actions"><Action variant="secondary" onClick={()=>setPreviewRank(null)}>Close preview</Action><Action variant="secondary" onClick={()=>setPreviewRank(previewRank===1?2:1)}>Preview {previewRank===1?"second":"first"} award</Action><Action onClick={downloadCertificatePdf}>Download PDF</Action></div></div></div>}
     {issueTarget&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setIssueTarget(null);}}>
-      <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="shift-award-issue-title">
-        <div className="modal__head"><div><span className="section-title__main" id="shift-award-issue-title">Issue attendance certificate</span><span>{issueTarget.student_name} · {awardName(issueTarget.rank_position)}</span></div><button className="icon-action" type="button" onClick={()=>setIssueTarget(null)} aria-label="Close">×</button></div>
-        <div className="form-grid"><label>Director name<input value={signatoryName} onChange={e=>setSignatoryName(e.target.value)} maxLength={120}/></label><label>Director designation<input value={signatoryDesignation} onChange={e=>setSignatoryDesignation(e.target.value)} maxLength={120}/></label></div>
-        <div className="modal__actions"><Action variant="secondary" onClick={()=>setIssueTarget(null)}>Cancel</Action><Action onClick={()=>void issue()} disabled={saving||!signatoryName.trim()||!signatoryDesignation.trim()}>{saving?"Issuing…":"Issue certificate"}</Action></div>
-      </section>
+      <form className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="shift-award-issue-title" onSubmit={e=>{e.preventDefault();void issue();}}>
+        <div className="modal__head"><div><span className="section-title__main" id="shift-award-issue-title">Issue attendance certificate</span><span>{issueTarget.student_name} · {awardName(issueTarget.rank_position)}</span></div><button className="icon-action" type="button" onClick={()=>setIssueTarget(null)} aria-label="Close" disabled={saving}>×</button></div>
+        <p className="page-subtitle">Enter the Director's details exactly as they should appear on this certificate. The certificate is saved only after you confirm below.</p>
+        <div className="form-grid">
+          <label>Director name<input name="directorName" autoComplete="name" value={signatoryName} onChange={e=>{setSignatoryName(e.target.value);setIssueError("");}} maxLength={120} required disabled={saving}/></label>
+          <label>Director designation<input name="directorDesignation" value={signatoryDesignation} onChange={e=>{setSignatoryDesignation(e.target.value);setIssueError("");}} maxLength={120} required disabled={saving}/></label>
+        </div>
+        {issueError&&<div className="form-error" role="alert" aria-live="assertive"><strong>Certificate was not confirmed as issued.</strong><span>{issueError}</span></div>}
+        <div className="modal__actions"><button type="button" className="action action--secondary" onClick={()=>setIssueTarget(null)} disabled={saving}>Cancel</button><button type="submit" className="action action--primary" disabled={saving||!signatoryName.trim()||!signatoryDesignation.trim()}>{saving?"Issuing certificate…":"Confirm and issue certificate"}</button></div>
+      </form>
     </div>}
   </div>;
 }
