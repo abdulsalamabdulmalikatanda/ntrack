@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Action, Badge, StateBlock } from "../components/ui";
+import ShiftAttendanceCertificate from "../components/ShiftAttendanceCertificate";
 import {
   getShiftAwardWorkspace, saveShiftAwardSettings, createShiftAwardPeriod,
   calculateShiftAttendanceAwards, listShiftAwardResults, reviewShiftAttendanceAward,
@@ -11,7 +12,7 @@ type Props = { notify: (message: string) => void };
 type Run = { id: string; calculated_at: string; result_count: number };
 
 const ordinal = (rank: number | null) => rank === 1 ? "1st" : rank === 2 ? "2nd" : rank === 3 ? "3rd" : rank ? rank + "th" : "—";
-const awardName = (rank: number | null) => rank === 1 ? "Outstanding Attendance Award" : rank === 2 ? "Excellent Attendance Award" : "Consistent Attendance Award";
+const awardName = (rank: number | null) => rank === 1 ? "Outstanding Attendance Award" : "Excellent Attendance Award";
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(new Date(value+"T12:00:00"));
 
 export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
@@ -28,6 +29,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
   const [issueTarget,setIssueTarget]=useState<ShiftAwardResult|null>(null);
   const [signatoryName,setSignatoryName]=useState("");
   const [signatoryDesignation,setSignatoryDesignation]=useState("");
+  const [previewRank,setPreviewRank]=useState<1|2|null>(null);
 
   const selected=useMemo(()=>periods.find(p=>p.id===selectedId)??null,[periods,selectedId]);
   const winners=rows.filter(r=>r.is_winner);
@@ -125,7 +127,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
       </div>
     </section>
     <section className="card award-category-picker">
-      <div className="award-category-picker__heading"><div><h3>Attendance award periods</h3><p>Review completed periods and calculate the top attendance performers.</p></div></div>
+      <div className="award-category-picker__heading"><div><h3>Attendance award periods</h3><p>Review completed periods and recognise the top two attendance performers in each shift.</p></div></div>
       {loading?<StateBlock icon="clock" title="Loading award periods" detail="Reading institution award settings and shift periods."/>:
       periods.length===0?<StateBlock icon="award" title="No award periods yet" detail="Save the award settings, then create the first attendance award period."/>:
       <div className="award-category-picker__controls">
@@ -135,6 +137,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
           </select>
         </label>
       </div>}
+      <div className="award-template-preview-actions"><strong>Certificate design preview</strong><span>Preview both award positions before issuing certificates.</span><div><Action variant="secondary" onClick={()=>setPreviewRank(1)}>Preview first award</Action><Action variant="secondary" onClick={()=>setPreviewRank(2)}>Preview second award</Action></div></div>
       {selected&&<div className="award-category-context"><strong>{selected.name}</strong><span>·</span>{selected.period_months} months<span>·</span>{dateLabel(selected.starts_on)} – {dateLabel(selected.ends_on)}<Badge tone={selected.status==="ready_for_review"||selected.status==="closed"?"success":selected.status==="active"?"info":"neutral"}>{selected.status.replaceAll("_"," ")}</Badge></div>}
       {nextPeriodStart&&<p className="page-subtitle">Next award period starts: <strong>{dateLabel(nextPeriodStart)}</strong>. The saved duration and minimum-shift setting will be applied when that future period is created; existing periods remain unchanged.</p>}
       {selected&&!run&&<div className="award-issue-panel"><div><strong>Ready to calculate?</strong><span>Calculation becomes available after the award period ends. Only expected shifts within this period and each student's active shift assignment are counted.</span></div><div className="award-criteria-actions"><Action onClick={()=>void calculate()} disabled={saving||selected.ends_on>=new Date().toISOString().slice(0,10)}>{saving?"Calculating…":"Calculate attendance awards"}</Action></div></div>}
@@ -164,7 +167,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
               ) : row.is_winner ? (
                 <Action compact onClick={() => void approve(row)} disabled={saving}>Approve</Action>
               ) : (
-                <Badge tone="neutral">Not in top three</Badge>
+                <Badge tone="neutral">Not in top two</Badge>
               )}
               {row.is_winner && row.review_status === "approved" && !row.certificate_number ? (
                 <div className="award-issued-actions">
@@ -174,8 +177,9 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
             </td>
           </tr>
         ))}</tbody></table></div>}
-      <p className="page-subtitle">Rankings are calculated separately within each shift. Equal scores share the same rank, and every student tied within the first three positions remains eligible for the same award.</p>
+      <p className="page-subtitle">Rankings are calculated separately within each shift. The two highest-ranked students are eligible for awards.</p>
     </section>}
+    {previewRank&&<div className="modal-backdrop certificate-print-overlay"><div className="certificate-preview-shell"><ShiftAttendanceCertificate studentName="Sample Student" awardTitle={awardName(previewRank)} rank={previewRank} issuedDate="2 January 2027" sample/><div className="modal__actions"><Action variant="secondary" onClick={()=>setPreviewRank(null)}>Close preview</Action><Action variant="secondary" onClick={()=>setPreviewRank(previewRank===1?2:1)}>Preview {previewRank===1?"second":"first"} award</Action></div></div></div>}
     {issueTarget&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setIssueTarget(null);}}>
       <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="shift-award-issue-title">
         <div className="modal__head"><div><span className="section-title__main" id="shift-award-issue-title">Issue attendance certificate</span><span>{issueTarget.student_name} · {awardName(issueTarget.rank_position)}</span></div><button className="icon-action" type="button" onClick={()=>setIssueTarget(null)} aria-label="Close">×</button></div>
