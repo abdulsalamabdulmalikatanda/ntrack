@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 type Notification = {
   id: string;
-  event_type: "student_approved" | "student_rejected" | "student_absence" | "announcement";
+  event_type: "student_approved" | "student_rejected" | "student_absence" | "announcement" | "shift_awards_ready" | "shift_award_approved";
   recipient_email: string;
   payload: Record<string, unknown>;
   attempt_count: number;
@@ -65,6 +65,23 @@ function emailContent(item: Notification): { subject: string; html: string; text
     const text = "Hello " + name + ", an absence has been recorded for your " + courseTitle + (sectionName ? " (" + sectionName + ")" : "") + (sessionDate ? " on " + sessionDate : "") + ". Student ID: " + studentNumber + ". If you believe this record is incorrect, please contact your instructor or the academy office.";
     const body = '<p>Hello ' + name + ',</p><p>An absence has been recorded for one of your scheduled class sessions.</p><div style="margin:22px 0;padding:18px 20px;background:#f0f5fb;border-left:4px solid #ed2638;border-radius:8px"><strong style="color:#102b52">' + courseTitle + '</strong><br>' + sectionName + '<br>' + sessionDate + '</div><p>Student ID: <strong>' + studentNumber + '</strong></p><p>If you believe this record is incorrect, please contact your instructor or the academy office.</p>';
     return { subject, text, html: brandedEmail("Attendance notice", body) };
+  }
+  if (item.event_type === "shift_awards_ready") {
+    const periodName = escapeHtml(item.payload.period_name || "the completed award period");
+    const winnerCount = Number(item.payload.winner_count || 0);
+    const subject = "Action required: attendance awards ready for review";
+    const text = "Hello " + name + ", attendance award results for " + String(item.payload.period_name || "the completed period") + " are ready for your institution to review. " + winnerCount + " award position(s) were calculated. Sign in to NTrack to review and approve eligible winners.";
+    const body = '<p>Hello ' + name + ',</p><p>The attendance award period <strong>' + periodName + '</strong> has ended, and NTrack has completed the automatic attendance ranking.</p><div style="margin:22px 0;padding:18px 20px;background:#f0f5fb;border-left:4px solid #ed2638;border-radius:8px"><span style="font-size:12px;color:#667085">AWARD POSITIONS READY FOR REVIEW</span><br><strong style="font-size:25px;color:#102b52">' + winnerCount + '</strong></div><p>Please sign in to NTrack and review the results. Certificates will only become available to students after an administrator approves the award and issues the certificate.</p><p style="margin:24px 0"><a href="' + escapeHtml((Deno.env.get("PUBLIC_APP_URL") || "https://ntrack-git-ontells-implementation-phase-1-matech2.vercel.app").replace(/\\/$/, "")) + '" style="display:inline-block;padding:12px 20px;background:#102b52;color:#fff;text-decoration:none;border-radius:7px;font-weight:700">Review awards in NTrack</a></p>';
+    return { subject, text, html: brandedEmail("Attendance awards are ready for review", body) };
+  }
+  if (item.event_type === "shift_award_approved") {
+    const awardTitle = escapeHtml(item.payload.award_title || "Attendance Award");
+    const shiftName = escapeHtml(item.payload.shift_name || "your assigned shift");
+    const periodName = escapeHtml(item.payload.period_name || "the award period");
+    const subject = "Congratulations! Your NTrack attendance award is ready";
+    const text = "Congratulations " + name + "! Your " + String(item.payload.award_title || "Attendance Award") + " for " + String(item.payload.shift_name || "your shift") + " during " + String(item.payload.period_name || "the award period") + " has been approved. Your certificate is now available in Awards & Certificates.";
+    const body = '<p>Hello ' + name + ',</p><p>Congratulations! Your attendance award has been approved by the institution.</p><div style="margin:22px 0;padding:18px 20px;background:#f0f5fb;border-left:4px solid #ed2638;border-radius:8px"><span style="font-size:12px;color:#667085">YOUR AWARD</span><br><strong style="font-size:20px;color:#102b52">' + awardTitle + '</strong><p style="margin:8px 0 0;color:#475467">Shift: ' + shiftName + '<br>Period: ' + periodName + '</p></div><p>Your certificate is now available in the Awards &amp; Certificates section of your NTrack student dashboard.</p><p style="margin:24px 0"><a href="' + escapeHtml((Deno.env.get("PUBLIC_APP_URL") || "https://ntrack-git-ontells-implementation-phase-1-matech2.vercel.app").replace(/\\/$/, "")) + '" style="display:inline-block;padding:12px 20px;background:#102b52;color:#fff;text-decoration:none;border-radius:7px;font-weight:700">View my certificate</a></p>';
+    return { subject, text, html: brandedEmail("Congratulations on your attendance award", body) };
   }
   if (item.event_type === "announcement") {
     const subject = String(item.payload.subject || "nTells Academy announcement").replace(/[\r\n]/g, " ").slice(0, 180);
@@ -132,7 +149,7 @@ async function sendGmailSmtp(item: Notification, content: { subject: string; htm
     const boundary = "ontels-" + item.id.replace(/[^a-zA-Z0-9]/g, "");
     const messageId = "<notification-" + item.id + "@ontells.academy>";
     const message = [
-      "From: OnTels Academy <" + fromAddress + ">",
+      "From: nTells | NTrack <" + fromAddress + ">",
       "To: <" + item.recipient_email + ">",
       "Subject: " + content.subject, "Date: " + new Date().toUTCString(),
       "Message-ID: " + messageId, "MIME-Version: 1.0",
