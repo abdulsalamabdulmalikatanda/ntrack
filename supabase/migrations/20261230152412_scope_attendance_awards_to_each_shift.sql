@@ -1,0 +1,4 @@
+alter table public.attendance_award_results add column if not exists shift_id uuid references public.training_shifts(id) on delete restrict;
+alter table public.attendance_award_results drop constraint if exists attendance_award_results_calculation_run_id_student_profile_key;
+create unique index if not exists attendance_award_results_run_student_shift_uidx on public.attendance_award_results(calculation_run_id,student_profile_id,shift_id);
+create index if not exists attendance_award_results_run_shift_rank_idx on public.attendance_award_results(calculation_run_id,shift_id,rank_position);

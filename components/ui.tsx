@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { IconName } from "../types";
 
 const iconPaths: Record<IconName, ReactNode> = {
@@ -47,7 +47,8 @@ export function SectionTitle({ title, subtitle, action }: { title: string; subti
   return <div className="section-title"><div><span className="section-title__main">{title}</span>{subtitle && <span className="section-title__sub">{subtitle}</span>}</div>{action}</div>;
 }
 export function Field({ label, value, placeholder, onChange, secret = false, inputType = "text", autoComplete, required = false }: { label: string; value: string; placeholder?: string; onChange: (value: string) => void; secret?: boolean; inputType?: "text" | "email" | "tel"; autoComplete?: string; required?: boolean }) {
-  return <label className="field"><span>{label}</span><input className="field__control" type={secret ? "password" : inputType} value={value} placeholder={placeholder} autoComplete={autoComplete} required={required} onChange={(event) => onChange(event.target.value)} /></label>;
+  const [visible, setVisible] = useState(false);
+  return <label className="field"><span>{label}</span><span style={{ position: "relative", display: "block" }}><input className="field__control" style={secret ? { paddingRight: 76 } : undefined} type={secret && !visible ? "password" : inputType} value={value} placeholder={placeholder} autoComplete={autoComplete} required={required} onChange={(event) => onChange(event.target.value)} />{secret && <button type="button" aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible} onClick={() => setVisible((current: boolean) => !current)} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", border: 0, background: "transparent", color: "var(--muted, #667085)", padding: "6px 4px", cursor: "pointer", fontSize: 12, fontWeight: 600 }}>{visible ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11.5 11.5 0 0 1 12 5c5 0 8.5 4.5 9.5 7-.4 1.1-1.3 2.4-2.6 3.5"/><path d="M6.2 6.2C4.1 7.5 2.8 9.5 2.5 12c1 2.5 4.5 7 9.5 7 1.3 0 2.5-.3 3.6-.8"/></svg> : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg>}</button>}</span></label>;
 }
 export function SelectControl({ label, options, value, onChange }: { label?: string; options: string[]; value: string; onChange: (value: string) => void }) {
   return <label className="field">{label && <span>{label}</span>}<select className="select-control" value={value} onChange={(event) => onChange(event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>;
@@ -61,7 +62,14 @@ export function Quick({ icon, title, detail, action, onClick }: { icon: IconName
   return <div className="quick-row"><div className="quick-row__icon"><Icon name={icon}/></div><div><strong>{title}</strong><span>{detail}</span></div><Action variant="ghost" compact onClick={onClick}>{action}</Action></div>;
 }
 export function DataTable({ headers, rows, onRow }: { headers: string[]; rows: string[][]; onRow?: (row: string[]) => void }) {
-  return <div className="data-table"><div className="data-table__head">{headers.map((h) => <span key={h}>{h}</span>)}</div>{rows.map((row,i) => <div className="data-table__row" key={`${row[0]}-${i}`} role={onRow ? "button" : undefined} tabIndex={onRow ? 0 : undefined} onClick={() => onRow?.(row)}>{row.map((cell,j) => j === row.length-1 ? <Badge key={j} tone={toneFor(cell)}>{cell}</Badge> : <span key={j} className={j === 0 ? "strong-cell" : ""}>{cell}</span>)}</div>)}</div>;
+  return <div className="data-table">
+    <div className="data-table__head">{headers.map((h) => <span key={h}>{h}</span>)}</div>
+    {rows.map((row,i) => <div className="data-table__row" key={`${row[0]}-${i}`} role={onRow ? "button" : undefined} tabIndex={onRow ? 0 : undefined} onClick={() => onRow?.(row)}>
+      {row.map((cell,j) => <span key={j} className={`data-table__cell ${j === 0 ? "strong-cell" : ""}`} data-label={headers[j] || `Column ${j + 1}`}>
+        {j === row.length-1 ? <Badge tone={toneFor(cell)}>{cell}</Badge> : cell}
+      </span>)}
+    </div>)}
+  </div>;
 }
 
 export function StateBlock({icon,title,detail}:{icon:IconName;title:string;detail:string}) { return <div className="state-block"><Icon name={icon} size={28}/><strong>{title}</strong><span>{detail}</span></div>; }

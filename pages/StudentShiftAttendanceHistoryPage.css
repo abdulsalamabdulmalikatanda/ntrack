@@ -1,0 +1,201 @@
+.student-history {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  min-width: 0;
+}
+.student-history__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+  min-width: 0;
+}
+.student-history__intro { display: grid; gap: 6px; min-width: 0; }
+.student-history__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.student-history__summary {
+  padding: 20px 22px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.student-history__summary-heading,
+.student-history__records-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.student-history__summary-heading > span,
+.student-history__records-heading p {
+  color: var(--muted, #737373);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+.student-history__summary-items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.student-history__summary-items > div {
+  min-width: 0;
+}
+.student-history__stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  min-height: 88px;
+  padding: 15px 17px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.student-history__stat-card strong {
+  font-size: 23px;
+  line-height: 1.1;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground, inherit);
+}
+.student-history__stat-card span {
+  color: var(--muted, #737373);
+  font-size: 13px;
+}
+.student-history__date-search {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 0 18px;
+  padding: 17px 18px;
+  min-width: 0;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  box-sizing: border-box;
+}
+.student-history__date-search-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.student-history__date-search-heading > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.student-history__date-search-heading strong { font-size: 14px; }
+.student-history__date-search-heading > div > span {
+  color: var(--muted, #737373);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.student-history__date-mode-label {
+  color: var(--muted, #737373);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.student-history__date-search-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.student-history__date-mode,
+.student-history__calendar-field {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--foreground, inherit);
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+}
+.student-history__date-mode {
+  padding: 0 38px 0 13px;
+  cursor: pointer;
+}
+.student-history__calendar-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+.student-history__calendar-icon {
+  color: var(--muted, #737373);
+  font-size: 18px;
+  line-height: 1;
+}
+.student-history__calendar-field input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+.student-history__calendar-field button {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--muted, #737373);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 2px;
+}
+.student-history__records { min-width: 0; }
+.student-history__records-heading { padding: 2px 0 16px; }
+.student-history__records-heading h3 { margin: 0; }
+.student-history__records-heading p { margin-top: 5px; }
+.student-history__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.student-history__record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  min-width: 0;
+}
+.student-history__record-main { display: grid; gap: 4px; min-width: 0; }
+.student-history__record-main strong { font-size: 15px; overflow-wrap: anywhere; }
+.student-history__record-main > span { font-size: 13px; color: var(--muted, #737373); }
+.student-history__record-main small { font-size: 12px; color: var(--muted, #737373); overflow-wrap: anywhere; }
+.student-history__record > *:last-child { flex: 0 0 auto; }
+@media (min-width: 1500px) {
+  .student-history { max-width: 1520px; }
+  .student-history__summary { padding: 24px 28px; }
+  .student-history__record { padding: 19px; }
+}
+@media (max-width: 900px) {
+  .student-history__header { align-items: stretch; flex-direction: column; }
+  .student-history__actions { justify-content: flex-start; }
+  .student-history__summary-items { gap: 14px; }
+}
+@media (max-width: 600px) {
+  .student-history__summary { padding: 16px; }
+  .student-history__summary-items { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+  .student-history__summary-items strong { font-size: 18px; }
+  .student-history__date-search { padding: 15px; }
+  .student-history__date-search-heading { flex-direction: column; gap: 8px; }
+  .student-history__list { grid-template-columns: minmax(0, 1fr); }
+  .student-history__record { align-items: flex-start; gap: 10px; }
+  .student-history__record-main small { line-height: 1.45; }
+  .student-history__records-heading { align-items: flex-start; }
+}

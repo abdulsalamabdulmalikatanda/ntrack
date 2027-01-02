@@ -1,4 +1,4 @@
-const CACHE = "ntrack-shell-v3";
+const CACHE = "ntrack-shell-v4";
 const SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -43,9 +43,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate for same-origin static assets. Hashed Vite assets
-  // remain safe to cache, while named assets can refresh after a deployment.
-  if (/\.(?:css|js|mjs|png|jpg|jpeg|svg|webp|woff2?|ico|webmanifest)$/i.test(url.pathname)) {
+  // Network-first for named CSS/JS so deployed UI fixes are not hidden by
+  // stale installed-app assets. Keep a cached fallback for offline use.
+  if (/\.(?:css|js|mjs)$/i.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cached = await caches.match(request);
+      try {
+        const response = await fetch(request, { cache: "no-store" });
+        if (response.ok && response.type === "basic") {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        return cached || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Stale-while-revalidate for images, fonts, and other static assets.
+  if (/\.(?:png|jpg|jpeg|svg|webp|woff2?|ico|webmanifest)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cached = await caches.match(request);
       const refresh = fetch(request).then(async (response) => {
