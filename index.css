@@ -4348,8 +4348,9 @@ button {
 .shift-certificate__rule i{display:block;width:7px;height:7px;margin:-3px auto 0;background:#ed2638;transform:rotate(45deg)}
 .shift-certificate__eyebrow{margin:0;color:#183b69;font-size:clamp(12px,1.55vw,19px);font-weight:650;letter-spacing:clamp(2px,.55vw,6px)}
 .shift-certificate h1{margin:1.1% 0 1.5%;color:#183b69;font-family:Georgia,"Times New Roman",serif;font-size:clamp(23px,3.3vw,43px);font-weight:500;font-style:italic;line-height:1.12}
-.shift-certificate__presented{margin:1.1% 0 .8%;font-size:clamp(11px,1.35vw,17px);color:#425b7c}
-.shift-certificate__recipient{width:88%;padding:0 0 1%;border-bottom:1px solid #294f7c;color:#122e57;font-family:Georgia,"Times New Roman",serif;font-size:clamp(23px,3.5vw,46px);font-weight:700;line-height:1.2}
+.shift-certificate__name-block{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:1.1%}
+.shift-certificate__presented{margin:0 0 1.1%;font-size:clamp(11px,1.35vw,17px);line-height:1.35;color:#425b7c}
+.shift-certificate__recipient{display:block;width:88%;min-height:1.35em;padding:0 0 .5%;border-bottom:1px solid #294f7c;color:#122e57;font-family:Georgia,"Times New Roman",serif;font-size:clamp(23px,3.5vw,46px);font-weight:700;line-height:1.2}
 .shift-certificate__recognition{max-width:78%;margin:1.7% auto 3%;color:#536782;font-family:Georgia,"Times New Roman",serif;font-size:clamp(11px,1.3vw,16px);font-style:italic;line-height:1.55}
 .shift-certificate__footer{display:grid;grid-template-columns:1fr .8fr 1fr;align-items:end;gap:5%;width:100%;margin-top:auto}
 .shift-certificate__signature{display:flex;flex-direction:column;align-items:center;gap:5px;color:#183b69}
