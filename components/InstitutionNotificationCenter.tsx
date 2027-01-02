@@ -14,6 +14,7 @@ function destinationFor(item: InstitutionNotification): string {
   if (item.category === "Applications") return "Student Approvals";
   if (item.category === "Security") return "Device Management";
   if (item.category === "Academic operations") return "Class Sessions";
+  if (item.category === "Awards") return "Awards & Certificates";
   if (item.category === "Accounts") {
     if (item.title.toLowerCase().includes("student")) return "Students";
     if (item.title.toLowerCase().includes("instructor")) return "Instructors";
