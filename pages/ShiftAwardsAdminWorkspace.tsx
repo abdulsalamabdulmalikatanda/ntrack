@@ -183,7 +183,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
     {issueTarget&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setIssueTarget(null);}}>
       <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="shift-award-issue-title">
         <div className="modal__head"><div><span className="section-title__main" id="shift-award-issue-title">Issue attendance certificate</span><span>{issueTarget.student_name} · {awardName(issueTarget.rank_position)}</span></div><button className="icon-action" type="button" onClick={()=>setIssueTarget(null)} aria-label="Close">×</button></div>
-        <div className="form-grid"><label>Signatory name<input value={signatoryName} onChange={e=>setSignatoryName(e.target.value)} maxLength={120}/></label><label>Signatory designation<input value={signatoryDesignation} onChange={e=>setSignatoryDesignation(e.target.value)} maxLength={120}/></label></div>
+        <div className="form-grid"><label>Director name<input value={signatoryName} onChange={e=>setSignatoryName(e.target.value)} maxLength={120}/></label><label>Director designation<input value={signatoryDesignation} onChange={e=>setSignatoryDesignation(e.target.value)} maxLength={120}/></label></div>
         <div className="modal__actions"><Action variant="secondary" onClick={()=>setIssueTarget(null)}>Cancel</Action><Action onClick={()=>void issue()} disabled={saving||!signatoryName.trim()||!signatoryDesignation.trim()}>{saving?"Issuing…":"Issue certificate"}</Action></div>
       </section>
     </div>}
