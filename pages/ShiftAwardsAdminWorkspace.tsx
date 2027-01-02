@@ -40,35 +40,47 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
       .map(link=>link.outerHTML).join("\\n");
     const inlineStyles=Array.from(document.querySelectorAll("style"))
       .map(style=>style.outerHTML).join("\\n");
-    printWindow.document.open();
-    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>NTrack Attendance Award Certificate</title>${stylesheetLinks}${inlineStyles}<style>
+    const printStyles=`
       @page{size:A4 landscape;margin:0}
-      html,body{margin:0!important;padding:0!important;width:297mm!important;height:210mm!important;background:#fff!important;overflow:hidden!important}
+      *{box-sizing:border-box!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+      html,body{margin:0!important;padding:0!important;width:297mm!important;height:210mm!important;min-width:297mm!important;min-height:210mm!important;background:#fff!important;overflow:hidden!important}
       body{display:block!important}
-      body *{visibility:visible!important}
-      .shift-certificate{box-sizing:border-box!important;position:relative!important;inset:auto!important;display:flex!important;width:297mm!important;height:210mm!important;min-height:0!important;max-height:210mm!important;aspect-ratio:auto!important;margin:0!important;padding:14mm 20mm!important;border:1px solid #b9cde6!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important}
+      .shift-certificate{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:center!important;gap:0!important;width:297mm!important;height:210mm!important;min-width:297mm!important;min-height:210mm!important;max-width:297mm!important;max-height:210mm!important;aspect-ratio:auto!important;margin:0!important;padding:13mm 20mm 34mm!important;overflow:hidden!important;border:1px solid #b9cde6!important;border-radius:0!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important}
       .shift-certificate:before{inset:3mm!important}
-      .shift-certificate__brand img{width:58mm!important;max-height:22mm!important}
-      .shift-certificate__brand span{font-size:9pt!important}
-      .shift-certificate__eyebrow{font-size:15pt!important}
-      .shift-certificate h1{font-size:30pt!important}
-      .shift-certificate__presented{font-size:13pt!important}
-      .shift-certificate__recipient{font-size:30pt!important;min-height:13mm!important}
-      .shift-certificate__recognition{font-size:12pt!important;max-width:78%!important}
-      .shift-certificate__signature strong{font-size:11pt!important}
+      .shift-certificate__brand{flex:0 0 auto!important;margin:0 0 3mm!important}
+      .shift-certificate__brand img{display:block!important;width:54mm!important;height:19mm!important;max-height:19mm!important;object-fit:contain!important}
+      .shift-certificate__brand span{font-size:8pt!important}
+      .shift-certificate__rule{flex:0 0 auto!important;margin:2mm 0 3mm!important}
+      .shift-certificate__eyebrow{font-size:13pt!important;margin:0!important}
+      .shift-certificate h1{font-size:28pt!important;margin:3mm 0!important;line-height:1.1!important}
+      .shift-certificate__name-block{flex:0 0 auto!important;margin-top:2mm!important}
+      .shift-certificate__presented{font-size:11pt!important;margin-bottom:2mm!important}
+      .shift-certificate__recipient{font-size:27pt!important;min-height:13mm!important}
+      .shift-certificate__recognition{font-size:11pt!important;line-height:1.4!important;max-width:78%!important;margin:4mm auto 0!important}
+      .shift-certificate__footer{position:absolute!important;left:20mm!important;right:20mm!important;bottom:17mm!important;display:grid!important;grid-template-columns:1fr .8fr 1fr!important;align-items:end!important;gap:12mm!important;width:auto!important;margin:0!important}
+      .shift-certificate__signature{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2mm!important}
+      .shift-certificate__signature span{display:block!important;width:100%!important;height:1px!important;background:#294f7c!important}
+      .shift-certificate__signature strong{font-size:10pt!important}
+      .shift-certificate__issue{display:flex!important;flex-direction:column!important;gap:2mm!important;padding:0 3mm 1mm!important}
       .shift-certificate__issue small{font-size:8pt!important}
       .shift-certificate__issue strong{font-size:10pt!important}
       .shift-certificate__sample{display:none!important}
-      *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-    </style></head><body>${source.outerHTML}</body></html>`);
-    printWindow.document.close();
-    const print=async()=>{
+      .shift-certificate__accent{pointer-events:none!important}
+      @media print{html,body{width:297mm!important;height:210mm!important}.shift-certificate{break-after:avoid!important;page-break-after:avoid!important}}
+    `;
+    printWindow.onload=()=>{
       const images=Array.from(printWindow.document.images);
-      await Promise.all(images.map(image=>image.decode().catch(()=>undefined)));
-      printWindow.focus();
-      printWindow.print();
+      void Promise.all([
+        ...images.map(image=>image.decode().catch(()=>undefined)),
+        printWindow.document.fonts?.ready??Promise.resolve()
+      ]).then(()=>{
+        printWindow.focus();
+        printWindow.print();
+      });
     };
-    printWindow.addEventListener("load",()=>{void print();},{once:true});
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>NTrack Attendance Award Certificate</title>${stylesheetLinks}${inlineStyles}<style>${printStyles}</style></head><body>${source.outerHTML}</body></html>`);
+    printWindow.document.close();
     printWindow.addEventListener("afterprint",()=>printWindow.close(),{once:true});
   };
 
