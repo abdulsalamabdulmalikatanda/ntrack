@@ -137,8 +137,14 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
     try{
       const result=await issueShiftAttendanceAwardCertificate({resultId:issueTarget.id,signatoryName,signatoryDesignation});
       setIssueTarget(null);setSignatoryName("");setSignatoryDesignation("");
-      if(run)setRows(await listShiftAwardResults(run.id));
-      notify("Certificate "+result.certificate_number+" issued successfully.");
+      notify("Certificate "+result.certificate_number+" was saved and verified successfully.");
+      if(run){
+        try{
+          setRows(await listShiftAwardResults(run.id));
+        }catch(refreshCause){
+          setError("Certificate "+result.certificate_number+" was issued and verified, but the award table could not refresh. Use Refresh to reload the latest certificate status. "+(refreshCause instanceof Error?refreshCause.message:""));
+        }
+      }
     }catch(cause){setError(cause instanceof Error?cause.message:"Unable to issue this certificate.");}
     finally{setSaving(false);}
   };
