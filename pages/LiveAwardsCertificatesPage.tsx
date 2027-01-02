@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Role } from "../types";
 import { Action, Badge, StateBlock } from "../components/ui";
 import ShiftAwardsAdminWorkspace from "./ShiftAwardsAdminWorkspace";
+import ShiftAttendanceCertificate from "../components/ShiftAttendanceCertificate";
 import {
   getAwardWorkspace, listAwardEligibility, listMyCertificates, getCertificateById,
   getLatestSectionAwardRun, approveSectionAward, issueAwardCertificate, revokeAwardCertificate,
@@ -371,46 +372,23 @@ export default function LiveAwardsCertificatesPage({ role, notify }: Props) {
 }
 
 
-function ordinalAwardPosition(rank: number) { return rank === 1 ? "1st" : rank === 2 ? "2nd" : rank === 3 ? "3rd" : rank + "th"; }
+function ordinalAwardPosition(rank: number) { return rank === 1 ? "1st" : "2nd"; }
 
 function CertificatePreview({ certificate, onClose }: { certificate: CertificateRow; onClose: () => void }) {
   const snapshot = certificate.criteria_snapshot ?? {};
-  const studentName = String(snapshot.student_name ?? "Student");
-  const studentNumber = String(snapshot.student_number ?? "—");
-  const isShiftAward = snapshot.award_mode === "shift_attendance_period";
-  const course = isShiftAward ? "Shift attendance" : (snapshot.course_title ? String(snapshot.course_title) : "Course attendance");
-  const section = isShiftAward ? String(snapshot.shift_name ?? "Shift not recorded") : (snapshot.section_name ? String(snapshot.section_name) : "Section not recorded");
-  const period = String(snapshot.period_name ?? snapshot.academic_period_name ?? "Attendance award period");
-  const signatory = certificate.signatory_name ?? String(snapshot.signatory_name ?? "Authorised signatory");
-  const designation = certificate.signatory_designation ?? String(snapshot.signatory_designation ?? "");
-  const institutionName = String(snapshot.institution_name ?? "nTells");
+  const rank = Number(snapshot.rank_position) === 1 ? 1 : 2;
   return <div className="modal-backdrop certificate-print-overlay">
-    <div className="certificate-modal certificate-preview-shell">
-      <div className="certificate certificate--premium">
-        <div className="certificate__topline"><img className="certificate-brand-logo" src="/ntells-logo.svg" alt="Ntells company logo"/><span>OFFICIAL CERTIFICATE</span><span>{institutionName} · ISSUING BODY</span></div>
-        <div className="certificate__ornament" aria-hidden="true"><span>✦</span></div>
-        <span className="cert-kicker">CERTIFICATE OF RECOGNITION</span>
-        <span className="cert-title">Award of Excellence</span>
-        <span className="cert-copy">This certificate is proudly presented to</span>
-        <strong className="certificate__student">{studentName}</strong>
-        <span className="cert-award">{certificate.certificate_title || String(snapshot.award_name ?? "Attendance Award")}</span>
-        <span className="cert-copy">In recognition of verified attendance, punctuality and consistency throughout the award period.</span>
-        <div className="certificate__details">
-          <div><span>STUDENT ID</span><strong>{studentNumber}</strong></div>
-          <div><span>AWARD BASIS</span><strong>{course}</strong></div>
-          <div><span>SHIFT</span><strong>{section}</strong></div>
-          <div><span>AWARD PERIOD</span><strong>{period}</strong></div>
-          <div><span>ATTENDANCE</span><strong>{certificate.attendance_percentage === null ? "—" : Number(certificate.attendance_percentage).toFixed(1) + "%"}</strong></div>
-          {snapshot.on_time_percentage !== undefined && <div><span>ON-TIME ATTENDANCE</span><strong>{Number(snapshot.on_time_percentage).toFixed(1)}%</strong></div>}
-          {snapshot.rank_position !== undefined && <div><span>AWARD POSITION</span><strong>{ordinalAwardPosition(Number(snapshot.rank_position))}</strong></div>}
-          <div><span>DATE ISSUED</span><strong>{formatAwardDate(certificate.issued_at, "long")}</strong></div>
-        </div>
-        <div className="certificate__footer">
-          <div className="certificate__signature"><span className="certificate__signature-line"></span><strong>{signatory}</strong><span>{designation}</span><small>Authorised Signatory</small></div>
-          <div className="certificate__verification"><span className="certificate__seal">N</span><strong>{certificate.certificate_number}</strong><span>Verify authenticity online</span><small>{window.location.origin}/verify-certificate/{certificate.certificate_number}</small></div>
-        </div>
+    <div className="certificate-preview-shell">
+      <ShiftAttendanceCertificate
+        studentName={String(snapshot.student_name ?? "Student")}
+        awardTitle={certificate.certificate_title || String(snapshot.award_name ?? (rank === 1 ? "Outstanding Attendance Award" : "Excellent Attendance Award"))}
+        rank={rank}
+        issuedDate={formatAwardDate(certificate.issued_at, "long")}
+      />
+      <div className="modal__actions">
+        <Action variant="secondary" onClick={onClose}>Close</Action>
+        <Action icon="download" onClick={() => window.print()}>Print / save as PDF</Action>
       </div>
-      <div className="modal__actions"><Action variant="secondary" onClick={onClose}>Close</Action><Action icon="download" onClick={() => window.print()}>Print / save as PDF</Action></div>
     </div>
   </div>;
 }
