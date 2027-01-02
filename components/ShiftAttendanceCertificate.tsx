@@ -16,13 +16,13 @@ export default function ShiftAttendanceCertificate({studentName,awardTitle,rank,
     <div className="shift-certificate__accent shift-certificate__accent--top" aria-hidden="true"/>
     <header className="shift-certificate__brand">
       <img src="/ntells-logo.svg" alt="nTells" />
-      <span>Presented through NTrack</span>
+      <span>Presented by NTrack</span>
     </header>
     <div className="shift-certificate__rule"><i/></div>
     <p className="shift-certificate__eyebrow">CERTIFICATE OF RECOGNITION</p>
     <h1>{awardTitle}</h1>
     <p className="shift-certificate__presented">This certificate is proudly presented to</p>
-    <div className="shift-certificate__recipient">{studentName}</div>
+    <div className="shift-certificate__recipient">{sample ? "" : studentName}</div>
     <p className="shift-certificate__recognition">{recognition}</p>
     <footer className="shift-certificate__footer">
       <div className="shift-certificate__signature"><span/><strong>Instructor</strong></div>
