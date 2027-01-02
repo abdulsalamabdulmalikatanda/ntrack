@@ -310,14 +310,33 @@ export async function reviewShiftAttendanceAward(resultId: string, status: "appr
 }
 
 export async function issueShiftAttendanceAwardCertificate(input: { resultId: string; signatoryName: string; signatoryDesignation: string }) {
-  const { data, error } = await getSupabaseClient().rpc("issue_shift_attendance_award_certificate", {
+  const client = getSupabaseClient();
+  const { data, error } = await client.rpc("issue_shift_attendance_award_certificate", {
     p_result_id: input.resultId, p_signatory_name: input.signatoryName.trim(),
     p_signatory_designation: input.signatoryDesignation.trim(),
   });
   if (error) throw error;
-  return (Array.isArray(data) ? data[0] : data) as {
+
+  const issued = (Array.isArray(data) ? data[0] : data) as {
     certificate_id: string; certificate_number: string; certificate_title: string; issued_at: string; attendance_percentage: number;
-  };
+  } | null;
+  if (!issued?.certificate_id || !issued.certificate_number) {
+    throw new Error("The database did not confirm certificate issuance. No success has been reported.");
+  }
+
+  // Verify persistence before telling the administrator that issuance succeeded.
+  const { data: saved, error: verifyError } = await client.from("certificates")
+    .select("id,certificate_number,status,issued_at,attendance_award_result_id")
+    .eq("id", issued.certificate_id)
+    .eq("attendance_award_result_id", input.resultId)
+    .maybeSingle();
+  if (verifyError) {
+    throw new Error("The issuance request returned a certificate, but the saved record could not be verified: " + verifyError.message);
+  }
+  if (!saved || saved.status !== "issued" || saved.certificate_number !== issued.certificate_number) {
+    throw new Error("The certificate was not found in the saved issued-certificate records. Please refresh and check the award register.");
+  }
+  return issued;
 }
 
 export async function getLatestShiftAwardRun(periodId: string): Promise<{ id: string; calculated_at: string; result_count: number } | null> {
