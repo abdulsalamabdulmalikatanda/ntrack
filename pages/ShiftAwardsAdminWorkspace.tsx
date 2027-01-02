@@ -30,6 +30,47 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
   const [signatoryName,setSignatoryName]=useState("");
   const [signatoryDesignation,setSignatoryDesignation]=useState("");
   const [previewRank,setPreviewRank]=useState<1|2|null>(null);
+  const downloadCertificatePdf=()=>{
+    const source=document.querySelector(".certificate-preview-shell .shift-certificate");
+    if(!source){notify("Open a certificate preview before downloading.");return;}
+    const printWindow=window.open("","_blank");
+    if(!printWindow){notify("Allow pop-ups for NTrack to download the certificate PDF.");return;}
+    const stylesheetLinks=Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))
+      .map(link=>link.outerHTML).join("\\n");
+    const inlineStyles=Array.from(document.querySelectorAll("style"))
+      .map(style=>style.outerHTML).join("\\n");
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>NTrack Attendance Award Certificate</title>${stylesheetLinks}${inlineStyles}<style>
+      @page{size:A4 landscape;margin:0}
+      html,body{margin:0!important;padding:0!important;width:297mm!important;height:210mm!important;background:#fff!important;overflow:hidden!important}
+      body{display:block!important}
+      body *{visibility:visible!important}
+      .shift-certificate{box-sizing:border-box!important;position:relative!important;inset:auto!important;display:flex!important;width:297mm!important;height:210mm!important;min-height:0!important;max-height:210mm!important;aspect-ratio:auto!important;margin:0!important;padding:14mm 20mm!important;border:1px solid #b9cde6!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important}
+      .shift-certificate:before{inset:3mm!important}
+      .shift-certificate__brand img{width:58mm!important;max-height:22mm!important}
+      .shift-certificate__brand span{font-size:9pt!important}
+      .shift-certificate__eyebrow{font-size:15pt!important}
+      .shift-certificate h1{font-size:30pt!important}
+      .shift-certificate__presented{font-size:13pt!important}
+      .shift-certificate__recipient{font-size:30pt!important;min-height:13mm!important}
+      .shift-certificate__recognition{font-size:12pt!important;max-width:78%!important}
+      .shift-certificate__signature strong{font-size:11pt!important}
+      .shift-certificate__issue small{font-size:8pt!important}
+      .shift-certificate__issue strong{font-size:10pt!important}
+      .shift-certificate__sample{display:none!important}
+      *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+    </style></head><body>${source.outerHTML}</body></html>`);
+    printWindow.document.close();
+    const print=async()=>{
+      const images=Array.from(printWindow.document.images);
+      await Promise.all(images.map(image=>image.decode().catch(()=>undefined)));
+      printWindow.focus();
+      printWindow.print();
+    };
+    printWindow.addEventListener("load",()=>{void print();},{once:true});
+    printWindow.addEventListener("afterprint",()=>printWindow.close(),{once:true});
+  };
+
 
   const selected=useMemo(()=>periods.find(p=>p.id===selectedId)??null,[periods,selectedId]);
   const winners=rows.filter(r=>r.is_winner);
@@ -179,7 +220,7 @@ export default function ShiftAwardsAdminWorkspace({ notify }: Props) {
         ))}</tbody></table></div>}
       <p className="page-subtitle">Rankings are calculated separately within each shift. The two highest-ranked students are eligible for awards.</p>
     </section>}
-    {previewRank&&<div className="modal-backdrop certificate-print-overlay"><div className="certificate-preview-shell"><ShiftAttendanceCertificate studentName="" awardTitle={awardName(previewRank)} rank={previewRank} issuedDate="2 January 2027" sample/><div className="modal__actions"><Action variant="secondary" onClick={()=>setPreviewRank(null)}>Close preview</Action><Action variant="secondary" onClick={()=>setPreviewRank(previewRank===1?2:1)}>Preview {previewRank===1?"second":"first"} award</Action><Action onClick={()=>window.print()}>Download PDF</Action></div></div></div>}
+    {previewRank&&<div className="modal-backdrop certificate-print-overlay"><div className="certificate-preview-shell"><ShiftAttendanceCertificate studentName="" awardTitle={awardName(previewRank)} rank={previewRank} issuedDate="2 January 2027" sample/><div className="modal__actions"><Action variant="secondary" onClick={()=>setPreviewRank(null)}>Close preview</Action><Action variant="secondary" onClick={()=>setPreviewRank(previewRank===1?2:1)}>Preview {previewRank===1?"second":"first"} award</Action><Action onClick={downloadCertificatePdf}>Download PDF</Action></div></div></div>}
     {issueTarget&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setIssueTarget(null);}}>
       <section className="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="shift-award-issue-title">
         <div className="modal__head"><div><span className="section-title__main" id="shift-award-issue-title">Issue attendance certificate</span><span>{issueTarget.student_name} · {awardName(issueTarget.rank_position)}</span></div><button className="icon-action" type="button" onClick={()=>setIssueTarget(null)} aria-label="Close">×</button></div>
